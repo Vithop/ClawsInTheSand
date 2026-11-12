@@ -44,6 +44,7 @@ export class CatPaws {
   public isTracking = false;
   public isHoveringCell = false;
   private currentClawExt = 0;
+  private happyWaveTimer = 0;
 
   // Animation interpolation points
   private startPos = new THREE.Vector3();
@@ -222,6 +223,29 @@ export class CatPaws {
   }
 
   /**
+   * Immediately resets cat paws to idle resting state, cancelling any in-flight callbacks.
+   */
+  public resetToIdle() {
+    this.phase = 'idle';
+    this.phaseTimer = 0;
+    this.callbacks = null;
+    this.happyWaveTimer = 0;
+    this.rightPaw.position.copy(this.restPosRight);
+    this.leftPaw.position.copy(this.restPosLeft);
+    this.rightPaw.rotation.set(-0.05, 0, 0);
+    this.leftPaw.rotation.set(-0.05, 0, 0);
+    this.setClawExtension(0);
+    this.updateArms();
+  }
+
+  /**
+   * Triggers a playful feline paw wave and toe-bean wiggle when petted or celebrating.
+   */
+  public triggerHappyWave() {
+    this.happyWaveTimer = 0.85;
+  }
+
+  /**
    * Triggers the full claw scratching sequence for a target cell in 3D
    */
   public startDrawAnimation(
@@ -247,11 +271,18 @@ export class CatPaws {
   public update(dt: number, totalTime: number) {
     // Idle phase: dynamically track the player's mouse cursor across the sand
     if (this.phase === 'idle') {
+      const clampedDt = Math.min(Math.max(dt, 0), 0.05);
       const breath = Math.sin(totalTime * 2.5) * 0.012;
+      if (this.happyWaveTimer > 0) {
+        this.happyWaveTimer = Math.max(0, this.happyWaveTimer - clampedDt);
+      }
+      const waveOffset =
+        this.happyWaveTimer > 0 ? Math.sin(this.happyWaveTimer * 22) * 0.08 : 0;
+      const waveLift = this.happyWaveTimer > 0 ? Math.sin(this.happyWaveTimer * Math.PI) * 0.14 : 0;
 
       if (this.isTracking) {
         // High-fidelity exponential lerp
-        const t = 1 - Math.exp(-15 * dt);
+        const t = 1 - Math.exp(-15 * clampedDt);
         this.rightPaw.position.lerp(this.targetTrackPos, t);
         this.rightPaw.position.y += breath * 0.3;
 
@@ -273,23 +304,26 @@ export class CatPaws {
         // Sympathetic left paw bracing
         const shiftX = (this.rightPaw.position.x - this.restPosRight.x) * 0.05;
         const shiftZ = (this.rightPaw.position.z - this.restPosRight.z) * 0.04;
-        this.leftPaw.position.x = this.restPosLeft.x - shiftX;
+        this.leftPaw.position.x = this.restPosLeft.x - shiftX + waveOffset;
         this.leftPaw.position.z = this.restPosLeft.z - shiftZ;
-        this.leftPaw.position.y = this.restPosLeft.y + breath;
+        this.leftPaw.position.y = this.restPosLeft.y + breath + waveLift;
+        this.leftPaw.rotation.z = waveOffset * 2.2;
       } else {
         // Smoothly ease back to resting pose
-        const t = 1 - Math.exp(-9 * dt);
+        const t = 1 - Math.exp(-9 * clampedDt);
         this.rightPaw.position.lerp(this.restPosRight, t);
-        this.rightPaw.position.y = this.restPosRight.y + breath;
+        this.rightPaw.position.y = this.restPosRight.y + breath + waveLift * 0.5;
         this.rightPaw.rotation.x = THREE.MathUtils.lerp(this.rightPaw.rotation.x, -0.05, t);
         this.rightPaw.rotation.y = THREE.MathUtils.lerp(this.rightPaw.rotation.y, 0, t);
-        this.rightPaw.rotation.z = THREE.MathUtils.lerp(this.rightPaw.rotation.z, 0, t);
+        this.rightPaw.rotation.z = THREE.MathUtils.lerp(this.rightPaw.rotation.z, waveOffset * 1.8, t);
 
-        this.currentClawExt = THREE.MathUtils.lerp(this.currentClawExt, 0, t);
+        this.currentClawExt = THREE.MathUtils.lerp(this.currentClawExt, this.happyWaveTimer > 0 ? 0.45 : 0, t);
         this.setClawExtension(this.currentClawExt);
 
         this.leftPaw.position.lerp(this.restPosLeft, t);
-        this.leftPaw.position.y = this.restPosLeft.y + breath;
+        this.leftPaw.position.x += waveOffset;
+        this.leftPaw.position.y = this.restPosLeft.y + breath + waveLift;
+        this.leftPaw.rotation.z = waveOffset * 2.2;
       }
 
       this.updateArms();

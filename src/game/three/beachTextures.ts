@@ -386,6 +386,45 @@ export class DynamicSandBoardTexture {
   }
 
   /**
+   * Carves a glowing golden sunlit trench connecting the 3 winning cells on the sand board.
+   */
+  public drawWinningLineCarve(line: [number, number, number]) {
+    const start = this.getCellCenter(line[0]);
+    const end = this.getCellCenter(line[2]);
+    const ctx = this.ctx;
+
+    ctx.save();
+    ctx.lineCap = 'round';
+
+    // Warm golden halo glow
+    ctx.lineWidth = 42;
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
+    ctx.beginPath();
+    ctx.moveTo(start.x, start.y);
+    ctx.lineTo(end.x, end.y);
+    ctx.stroke();
+
+    // Deep carved victory trench
+    ctx.lineWidth = 18;
+    ctx.strokeStyle = 'rgba(120, 53, 15, 0.85)';
+    ctx.beginPath();
+    ctx.moveTo(start.x + 3, start.y + 3);
+    ctx.lineTo(end.x + 3, end.y + 3);
+    ctx.stroke();
+
+    // Bright sunlit golden ridge
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.96)';
+    ctx.beginPath();
+    ctx.moveTo(start.x - 2, start.y - 2);
+    ctx.lineTo(end.x - 2, end.y - 2);
+    ctx.stroke();
+
+    ctx.restore();
+    this.texture.needsUpdate = true;
+  }
+
+  /**
    * Washes out the board (simulating wave smoothing the sand)
    */
   public applyWash(waterProgress: number) {

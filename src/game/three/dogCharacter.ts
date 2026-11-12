@@ -30,6 +30,8 @@ export class DogCharacter {
   private targetPawPos = new THREE.Vector3();
   private targetCellPos = new THREE.Vector3();
   private callbacks: DogAnimCallback | null = null;
+  private petReactionTimer: number = 0;
+  private cursorLookTarget: THREE.Vector3 | null = null;
 
   constructor() {
     this.group = new THREE.Group();
@@ -199,6 +201,35 @@ export class DogCharacter {
   }
 
   /**
+   * Immediately resets Buster to his idle pose, cancelling any active animation callbacks.
+   */
+  public resetToIdle() {
+    this.isActing = false;
+    this.actionPhase = 'idle';
+    this.actionTimer = 0;
+    this.callbacks = null;
+    this.petReactionTimer = 0;
+    this.rightPaw.position.copy(this.restPawRight);
+    this.leftPaw.position.copy(this.restPawLeft);
+    this.headGroup.rotation.set(0, 0, 0);
+    this.group.position.set(0, 0, -1.6);
+  }
+
+  /**
+   * Triggers a joyful hop, rapid tail wag, and ear perk when Buster is petted or wins.
+   */
+  public triggerPetReaction() {
+    this.petReactionTimer = 0.9;
+  }
+
+  /**
+   * Updates the 3D sand point Buster curiously glances towards during player hover.
+   */
+  public setCursorLookTarget(worldPoint: THREE.Vector3 | null) {
+    this.cursorLookTarget = worldPoint ? worldPoint.clone() : null;
+  }
+
+  /**
    * Triggers the Dog's move carving animation in 3D
    */
   public startDogMoveAnimation(
@@ -222,21 +253,41 @@ export class DogCharacter {
   }
 
   public update(dt: number, totalTime: number) {
+    const clampedDt = Math.min(Math.max(dt, 0), 0.05);
+    if (this.petReactionTimer > 0) {
+      this.petReactionTimer = Math.max(0, this.petReactionTimer - clampedDt);
+    }
+
+    const wagSpeed = this.petReactionTimer > 0 ? 18 : 7.5;
+    const wagAmp = this.petReactionTimer > 0 ? 0.72 : 0.45;
+    const earPerk = this.petReactionTimer > 0 ? 0.18 : 0;
+
     // 1. Idle tail wagging & head bob
-    this.tailMesh.rotation.z = Math.sin(totalTime * 7.5) * 0.45;
-    this.leftEar.rotation.z = 0.2 + Math.sin(totalTime * 3) * 0.05;
-    this.rightEar.rotation.z = -0.2 - Math.sin(totalTime * 3) * 0.05;
+    this.tailMesh.rotation.z = Math.sin(totalTime * wagSpeed) * wagAmp;
+    this.leftEar.rotation.z = 0.2 + earPerk + Math.sin(totalTime * 3) * 0.05;
+    this.rightEar.rotation.z = -0.2 - earPerk - Math.sin(totalTime * 3) * 0.05;
+
+    // Joyful hop when petted
+    this.group.position.y =
+      this.petReactionTimer > 0 ? Math.abs(Math.sin(this.petReactionTimer * Math.PI * 2)) * 0.12 : 0;
 
     if (!this.isActing) {
-      // Gentle breathing & head tilt
-      this.headGroup.rotation.z = Math.sin(totalTime * 1.5) * 0.08;
-      this.headGroup.rotation.y = Math.sin(totalTime * 0.8) * 0.12;
+      if (this.cursorLookTarget) {
+        const targetYaw = THREE.MathUtils.clamp(-this.cursorLookTarget.x * 0.28, -0.32, 0.32);
+        const targetTilt = THREE.MathUtils.clamp(this.cursorLookTarget.x * 0.14, -0.18, 0.18);
+        this.headGroup.rotation.y = THREE.MathUtils.lerp(this.headGroup.rotation.y, targetYaw, clampedDt * 8);
+        this.headGroup.rotation.z = THREE.MathUtils.lerp(this.headGroup.rotation.z, targetTilt, clampedDt * 8);
+      } else {
+        // Gentle breathing & head tilt
+        this.headGroup.rotation.z = Math.sin(totalTime * 1.5) * 0.08;
+        this.headGroup.rotation.y = Math.sin(totalTime * 0.8) * 0.12;
+      }
       this.tongue.scale.y = 1 + Math.sin(totalTime * 4) * 0.15;
       return;
     }
 
     // 2. Active Dog Scratch Animation
-    this.actionTimer += dt;
+    this.actionTimer += clampedDt;
     const progress = Math.min(1, this.actionTimer / this.actionDuration);
     const ease = progress * progress * (3 - 2 * progress);
 
