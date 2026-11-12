@@ -1,0 +1,6 @@
+{
+  "name": "Claws in the Sand: Beach Tic-Tac-Toe",
+  "description": "Play tic-tac-toe as a cat against a dog on the beach, carving moves with realistic sand physics, paws scraping sounds, tide wash-away, and collectible souvenirs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,152 @@
+export type Player = 'cat' | 'dog';
+export type CellValue = Player | null;
+export type BoardState = CellValue[];
+
+export type WinningLine = [number, number, number];
+
+export interface GameResult {
+  winner: Player | null;
+  isTie: boolean;
+  winningLine: WinningLine | null;
+}
+
+export const WINNING_COMBOS: WinningLine[] = [
+  [0, 1, 2], // Row 0
+  [3, 4, 5], // Row 1
+  [6, 7, 8], // Row 2
+  [0, 3, 6], // Col 0
+  [1, 4, 7], // Col 1
+  [2, 5, 8], // Col 2
+  [0, 4, 8], // Diagonal \
+  [2, 4, 6], // Diagonal /
+];
+
+export function createEmptyBoard(): BoardState {
+  return Array(9).fill(null);
+}
+
+export function checkGameResult(board: BoardState): GameResult {
+  for (const combo of WINNING_COMBOS) {
+    const [a, b, c] = combo;
+    if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+      return {
+        winner: board[a] as Player,
+        isTie: false,
+        winningLine: combo,
+      };
+    }
+  }
+
+  const isFull = board.every((cell) => cell !== null);
+  return {
+    winner: null,
+    isTie: isFull,
+    winningLine: null,
+  };
+}
+
+export function getAvailableMoves(board: BoardState): number[] {
+  const moves: number[] = [];
+  for (let i = 0; i < board.length; i++) {
+    if (board[i] === null) moves.push(i);
+  }
+  return moves;
+}
+
+export type Difficulty = 'easy' | 'medium' | 'hard';
+
+/**
+ * Minimax evaluation for unbeatable hard difficulty
+ */
+function minimax(
+  board: BoardState,
+  depth: number,
+  isMaximizing: boolean
+): { score: number; bestMove?: number } {
+  const result = checkGameResult(board);
+  if (result.winner === 'dog') {
+    return { score: 10 - depth };
+  }
+  if (result.winner === 'cat') {
+    return { score: depth - 10 };
+  }
+  if (result.isTie) {
+    return { score: 0 };
+  }
+
+  const available = getAvailableMoves(board);
+
+  if (isMaximizing) {
+    let maxScore = -Infinity;
+    let bestMove = available[0];
+    for (const move of available) {
+      board[move] = 'dog';
+      const evalResult = minimax(board, depth + 1, false);
+      board[move] = null;
+      if (evalResult.score > maxScore) {
+        maxScore = evalResult.score;
+        bestMove = move;
+      }
+    }
+    return { score: maxScore, bestMove };
+  } else {
+    let minScore = Infinity;
+    let bestMove = available[0];
+    for (const move of available) {
+      board[move] = 'cat';
+      const evalResult = minimax(board, depth + 1, true);
+      board[move] = null;
+      if (evalResult.score < minScore) {
+        minScore = evalResult.score;
+        bestMove = move;
+      }
+    }
+    return { score: minScore, bestMove };
+  }
+}
+
+/**
+ * Computes the Dog's move based on chosen difficulty.
+ */
+export function getDogMove(board: BoardState, difficulty: Difficulty = 'medium'): number {
+  const available = getAvailableMoves(board);
+  if (available.length === 0) return -1;
+
+  // 1. Easy: Mostly random, slight preference for center or corners
+  if (difficulty === 'easy') {
+    // 30% chance to pick center if open, otherwise random
+    if (board[4] === null && Math.random() < 0.3) {
+      return 4;
+    }
+    return available[Math.floor(Math.random() * available.length)];
+  }
+
+  // 2. Medium: Checks for instant win, checks for instant block, otherwise 50% minimax / 50% random
+  if (difficulty === 'medium') {
+    // Check if Dog can win in 1 move
+    for (const move of available) {
+      board[move] = 'dog';
+      const res = checkGameResult(board);
+      board[move] = null;
+      if (res.winner === 'dog') return move;
+    }
+
+    // Check if Cat can win in 1 move, block it
+    for (const move of available) {
+      board[move] = 'cat';
+      const res = checkGameResult(board);
+      board[move] = null;
+      if (res.winner === 'cat') return move;
+    }
+
+    // Center preference
+    if (board[4] === null) return 4;
+
+    // Pick random available
+    return available[Math.floor(Math.random() * available.length)];
+  }
+
+  // 3. Hard: Pure minimax
+  const res = minimax(board, 0, true);
+  return res.bestMove !== undefined ? res.bestMove : available[0];
+}
