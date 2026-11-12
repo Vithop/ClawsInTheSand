@@ -25,6 +25,17 @@ export function createEmptyBoard(): BoardState {
   return Array(9).fill(null);
 }
 
+/**
+ * Validates that a cell index is a safe integer within 0..8 bounds
+ * and that the cell is currently unoccupied on the given board.
+ */
+export function isValidCellMove(board: BoardState, index: unknown): index is number {
+  if (typeof index !== 'number' || !Number.isInteger(index)) return false;
+  if (index < 0 || index >= 9) return false;
+  if (!Array.isArray(board) || board.length !== 9) return false;
+  return board[index] === null;
+}
+
 export function checkGameResult(board: BoardState): GameResult {
   for (const combo of WINNING_COMBOS) {
     const [a, b, c] = combo;

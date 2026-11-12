@@ -5,6 +5,7 @@ import {
   checkGameResult,
   getAvailableMoves,
   getDogMove,
+  isValidCellMove,
   type BoardState,
 } from './ticTacToe';
 
@@ -133,4 +134,19 @@ test('detects all 8 possible 3-in-a-row winning combinations', () => {
     assert.equal(res.winner, 'cat', `Should recognize win on combo ${combo}`);
     assert.deepEqual(res.winningLine, combo);
   }
+});
+
+test('isValidCellMove rejects out-of-bounds, NaN, non-integer, and occupied cells', () => {
+  const board = createEmptyBoard();
+  board[4] = 'cat';
+
+  assert.equal(isValidCellMove(board, -1), false);
+  assert.equal(isValidCellMove(board, 9), false);
+  assert.equal(isValidCellMove(board, 999), false);
+  assert.equal(isValidCellMove(board, Number.NaN), false);
+  assert.equal(isValidCellMove(board, 1.5), false);
+  assert.equal(isValidCellMove(board, '0'), false);
+  assert.equal(isValidCellMove(board, 4), false);
+  assert.equal(isValidCellMove(board, 0), true);
+  assert.equal(isValidCellMove(board, 8), true);
 });
