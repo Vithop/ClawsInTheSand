@@ -1,5 +1,122 @@
 import * as THREE from 'three';
 import { type SouvenirType } from '../souvenirs';
+import { DynamicSandBoardTexture } from './beachTextures';
+import { type SandParticle3D } from './beachScene3D';
+
+/**
+ * Creates a reusable pool of 60 3D sand & sparkle particles.
+ */
+export function createParticlePool3D(scene: THREE.Scene): SandParticle3D[] {
+  const particles: SandParticle3D[] = [];
+  const geo = new THREE.SphereGeometry(0.018, 6, 6);
+  const colors = [0xdfb872, 0xc99f57, 0xfde047, 0xfb7185, 0xffedd5];
+
+  for (let i = 0; i < 60; i++) {
+    const mat = new THREE.MeshStandardMaterial({
+      color: colors[i % colors.length],
+      roughness: 0.75,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.visible = false;
+    scene.add(mesh);
+
+    particles.push({
+      mesh,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      life: 0,
+      maxLife: 0.6,
+      active: false,
+    });
+  }
+  return particles;
+}
+
+export function updateParticlePool3D(particles: SandParticle3D[], dt: number) {
+  for (const p of particles) {
+    if (!p.active) continue;
+    p.life += dt;
+    p.vy -= 4.2 * dt;
+    p.mesh.position.x += p.vx * dt;
+    p.mesh.position.y += p.vy * dt;
+    p.mesh.position.z += p.vz * dt;
+
+    if (p.mesh.position.y < 0.015) {
+      p.mesh.position.y = 0.015;
+      p.vx *= 0.5;
+      p.vz *= 0.5;
+    }
+
+    if (p.life >= p.maxLife) {
+      p.active = false;
+      p.mesh.visible = false;
+    }
+  }
+}
+
+/**
+ * Creates the 3D sand board plane and 9 invisible raycast hitboxes.
+ */
+export function buildSandBoardMeshes(
+  scene: THREE.Scene,
+  boardTexture: DynamicSandBoardTexture,
+  isSoftwareGl: boolean
+): { boardPlane: THREE.Mesh; cellBoxes: THREE.Mesh[] } {
+  const size = 1.85;
+  const geo = new THREE.PlaneGeometry(size, size);
+  const mat = new THREE.MeshStandardMaterial({
+    map: boardTexture.texture,
+    transparent: true,
+    roughness: 0.95,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
+  const boardPlane = new THREE.Mesh(geo, mat);
+  boardPlane.rotation.x = -Math.PI / 2;
+  boardPlane.position.set(0, 0.02, -0.2);
+  boardPlane.receiveShadow = !isSoftwareGl;
+
+  const cellBoxes: THREE.Mesh[] = [];
+  const step =
+    ((boardTexture.size - DynamicSandBoardTexture.PADDING * 2) / 3 / boardTexture.size) * size;
+  const hitGeo = new THREE.BoxGeometry(step * 0.96, 0.1, step * 0.96);
+  const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+
+  for (let i = 0; i < 9; i++) {
+    const { x, y } = boardTexture.getCellCenter(i);
+    const worldX = boardPlane.position.x + (x / boardTexture.size - 0.5) * size;
+    const worldZ = boardPlane.position.z + (y / boardTexture.size - 0.5) * size;
+
+    const box = new THREE.Mesh(hitGeo, hitMat);
+    box.position.set(worldX, 0.05, worldZ);
+    box.userData = { cellIndex: i };
+    scene.add(box);
+    cellBoxes.push(box);
+  }
+
+  return { boardPlane, cellBoxes };
+}
+
+/**
+ * Creates the surging 3D ocean tide wave mesh.
+ */
+export function buildOceanTideWaveMesh(): THREE.Mesh {
+  const waveGeo = new THREE.PlaneGeometry(12, 4, 32, 8);
+  const waveMat = new THREE.MeshStandardMaterial({
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0.72,
+    roughness: 0.1,
+    metalness: 0.2,
+  });
+  const wave = new THREE.Mesh(waveGeo, waveMat);
+  wave.rotation.x = -Math.PI / 2;
+  wave.position.set(0, 0.06, -7);
+  wave.visible = false;
+  return wave;
+}
 
 /**
  * Populates a THREE.Group with the procedural 3D souvenir mesh for a given SouvenirType.

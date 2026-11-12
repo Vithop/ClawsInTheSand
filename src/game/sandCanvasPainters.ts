@@ -248,3 +248,99 @@ export function paintWinningCarve2D(
 
   ctx.restore();
 }
+
+export function paintBoardGridGrooves2D(
+  ctx: CanvasRenderingContext2D,
+  boardLeft: number,
+  boardTop: number,
+  cellSize: number,
+  progress: number
+) {
+  const boardSize = cellSize * 3;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  const lines = [
+    { x1: boardLeft + cellSize, y1: boardTop, x2: boardLeft + cellSize, y2: boardTop + boardSize },
+    {
+      x1: boardLeft + cellSize * 2,
+      y1: boardTop,
+      x2: boardLeft + cellSize * 2,
+      y2: boardTop + boardSize,
+    },
+    { x1: boardLeft, y1: boardTop + cellSize, x2: boardLeft + boardSize, y2: boardTop + cellSize },
+    {
+      x1: boardLeft,
+      y1: boardTop + cellSize * 2,
+      x2: boardLeft + boardSize,
+      y2: boardTop + cellSize * 2,
+    },
+  ];
+
+  lines.forEach((line, idx) => {
+    const lineProgress = Math.min(1, Math.max(0, (progress - idx * 0.2) / 0.4));
+    if (lineProgress <= 0) return;
+
+    const currentX2 = line.x1 + (line.x2 - line.x1) * lineProgress;
+    const currentY2 = line.y1 + (line.y2 - line.y1) * lineProgress;
+
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = 'rgba(92, 58, 22, 0.45)';
+    ctx.beginPath();
+    ctx.moveTo(line.x1 + 2, line.y1 + 2);
+    ctx.lineTo(currentX2 + 2, currentY2 + 2);
+    ctx.stroke();
+
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = 'rgba(64, 38, 12, 0.85)';
+    ctx.beginPath();
+    ctx.moveTo(line.x1, line.y1);
+    ctx.lineTo(currentX2, currentY2);
+    ctx.stroke();
+
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = 'rgba(255, 244, 185, 0.75)';
+    ctx.beginPath();
+    ctx.moveTo(line.x1 - 3, line.y1 - 3);
+    ctx.lineTo(currentX2 - 3, currentY2 - 3);
+    ctx.stroke();
+  });
+
+  ctx.restore();
+}
+
+export function paintScratch2D(ctx: CanvasRenderingContext2D, scratch: CellScratch) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  scratch.strokes.forEach((stroke) => {
+    if (stroke.depth <= 0.05 || stroke.points.length < 2) return;
+    const pts = stroke.points;
+    const ptsToDraw = Math.max(2, Math.floor(pts.length * scratch.progress));
+
+    ctx.lineWidth = stroke.width * 1.5;
+    ctx.strokeStyle = `rgba(85, 52, 20, ${0.45 * stroke.depth})`;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x + 2, pts[0].y + 2);
+    for (let i = 1; i < ptsToDraw; i++) ctx.lineTo(pts[i].x + 2, pts[i].y + 2);
+    ctx.stroke();
+
+    ctx.lineWidth = stroke.width;
+    ctx.strokeStyle = `rgba(55, 30, 8, ${0.85 * stroke.depth})`;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < ptsToDraw; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.stroke();
+
+    ctx.lineWidth = stroke.width * 0.65;
+    ctx.strokeStyle = `rgba(255, 247, 195, ${0.75 * stroke.depth})`;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x - 2.5, pts[0].y - 2.5);
+    for (let i = 1; i < ptsToDraw; i++) ctx.lineTo(pts[i].x - 2.5, pts[i].y - 2.5);
+    ctx.stroke();
+  });
+
+  ctx.restore();
+}

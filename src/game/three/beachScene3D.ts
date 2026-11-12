@@ -8,7 +8,13 @@ import {
   type BeachEnvironmentController,
   type TimeOfDay,
 } from './beachEnvironment';
-import { populateSouvenirGroup } from './souvenirMeshBuilder';
+import {
+  buildOceanTideWaveMesh,
+  buildSandBoardMeshes,
+  createParticlePool3D,
+  populateSouvenirGroup,
+  updateParticlePool3D,
+} from './souvenirMeshBuilder';
 import { soundManager } from '../../audio/soundEffects';
 import { type SouvenirType } from '../souvenirs';
 import { type WinningLine } from '../ticTacToe';
@@ -130,7 +136,11 @@ export class BeachScene3D {
 
     // 5. Sand Board System
     this.boardTexture = new DynamicSandBoardTexture();
-    const { boardPlane, cellBoxes } = this.createBoardMesh();
+    const { boardPlane, cellBoxes } = buildSandBoardMeshes(
+      this.scene,
+      this.boardTexture,
+      this.isSoftwareGl
+    );
     this.boardPlane = boardPlane;
     this.cellBoxes = cellBoxes;
     this.scene.add(boardPlane);
@@ -143,14 +153,14 @@ export class BeachScene3D {
     this.scene.add(this.dog.group);
 
     // 7. Ocean Tide Wave & Souvenir Group
-    this.waveMesh = this.createOceanWaveMesh();
+    this.waveMesh = buildOceanTideWaveMesh();
     this.scene.add(this.waveMesh);
 
     this.souvenirGroup = new THREE.Group();
     this.scene.add(this.souvenirGroup);
 
     // 8. Particle Pool
-    this.setupParticles();
+    this.particles = createParticlePool3D(this.scene);
     this.boardTexture.drawGrid(1.0);
 
     this.bindEvents();
@@ -203,44 +213,6 @@ export class BeachScene3D {
     }
   }
 
-  private createBoardMesh(): { boardPlane: THREE.Mesh; cellBoxes: THREE.Mesh[] } {
-    const size = 1.85;
-    const geo = new THREE.PlaneGeometry(size, size);
-    const mat = new THREE.MeshStandardMaterial({
-      map: this.boardTexture.texture,
-      transparent: true,
-      roughness: 0.95,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-    });
-    const boardPlane = new THREE.Mesh(geo, mat);
-    boardPlane.rotation.x = -Math.PI / 2;
-    boardPlane.position.set(0, 0.02, -0.2);
-    boardPlane.receiveShadow = !this.isSoftwareGl;
-
-    const cellBoxes: THREE.Mesh[] = [];
-    const step =
-      ((this.boardTexture.size - DynamicSandBoardTexture.PADDING * 2) / 3 / this.boardTexture.size) *
-      size;
-    const hitGeo = new THREE.BoxGeometry(step * 0.96, 0.1, step * 0.96);
-    const hitMat = new THREE.MeshBasicMaterial({ visible: false });
-
-    for (let i = 0; i < 9; i++) {
-      const { x, y } = this.boardTexture.getCellCenter(i);
-      const worldX = boardPlane.position.x + (x / this.boardTexture.size - 0.5) * size;
-      const worldZ = boardPlane.position.z + (y / this.boardTexture.size - 0.5) * size;
-
-      const box = new THREE.Mesh(hitGeo, hitMat);
-      box.position.set(worldX, 0.05, worldZ);
-      box.userData = { cellIndex: i };
-      this.scene.add(box);
-      cellBoxes.push(box);
-    }
-
-    return { boardPlane, cellBoxes };
-  }
-
   public getCellWorldPos(index: number): THREE.Vector3 {
     const safeIdx = Math.max(0, Math.min(8, index));
     if (this.cellBoxes[safeIdx]) {
@@ -251,47 +223,6 @@ export class BeachScene3D {
     const worldX = (x / this.boardTexture.size - 0.5) * size;
     const worldZ = -0.2 + (y / this.boardTexture.size - 0.5) * size;
     return new THREE.Vector3(worldX, 0.03, worldZ);
-  }
-
-  private createOceanWaveMesh(): THREE.Mesh {
-    const waveGeo = new THREE.PlaneGeometry(12, 4, 32, 8);
-    const waveMat = new THREE.MeshStandardMaterial({
-      color: 0x38bdf8,
-      transparent: true,
-      opacity: 0.72,
-      roughness: 0.1,
-      metalness: 0.2,
-    });
-    const wave = new THREE.Mesh(waveGeo, waveMat);
-    wave.rotation.x = -Math.PI / 2;
-    wave.position.set(0, 0.06, -7);
-    wave.visible = false;
-    return wave;
-  }
-
-  private setupParticles() {
-    const geo = new THREE.SphereGeometry(0.018, 6, 6);
-    const colors = [0xdfb872, 0xc99f57, 0xfde047, 0xfb7185, 0xffedd5];
-
-    for (let i = 0; i < 60; i++) {
-      const mat = new THREE.MeshStandardMaterial({
-        color: colors[i % colors.length],
-        roughness: 0.75,
-      });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.visible = false;
-      this.scene.add(mesh);
-
-      this.particles.push({
-        mesh,
-        vx: 0,
-        vy: 0,
-        vz: 0,
-        life: 0,
-        maxLife: 0.6,
-        active: false,
-      });
-    }
   }
 
   public emitSandParticles(pos: THREE.Vector3, dir: THREE.Vector3, count = 8) {
@@ -508,26 +439,7 @@ export class BeachScene3D {
       this.catPaws.update(dt, totalTime);
       this.dog.update(dt, totalTime);
       this.env.update(totalTime);
-
-      for (const p of this.particles) {
-        if (!p.active) continue;
-        p.life += dt;
-        p.vy -= 4.2 * dt;
-        p.mesh.position.x += p.vx * dt;
-        p.mesh.position.y += p.vy * dt;
-        p.mesh.position.z += p.vz * dt;
-
-        if (p.mesh.position.y < 0.015) {
-          p.mesh.position.y = 0.015;
-          p.vx *= 0.5;
-          p.vz *= 0.5;
-        }
-
-        if (p.life >= p.maxLife) {
-          p.active = false;
-          p.mesh.visible = false;
-        }
-      }
+      updateParticlePool3D(this.particles, dt);
 
       if (this.waveActive) {
         if (this.wavePhase === 'surging') {

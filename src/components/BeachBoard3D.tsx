@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { type BoardState, type Player, type WinningLine } from '../game/ticTacToe';
 import { BeachScene3D } from '../game/three/beachScene3D';
+import { type TimeOfDay } from '../game/three/beachEnvironment';
 import { type SouvenirType } from '../game/souvenirs';
 import { Sparkles, Heart } from 'lucide-react';
 
@@ -11,22 +12,25 @@ interface BeachBoard3DProps {
   winningLine: WinningLine | null;
   souvenir: SouvenirType | null;
   souvenirCollected: boolean;
+  timeOfDay?: TimeOfDay;
   onCellClick: (index: number) => void;
   onCollectSouvenir: (type: SouvenirType) => void;
   onNextRound: () => void;
+  onPetCharacter?: (who: 'cat' | 'dog') => void;
   sceneRef: React.MutableRefObject<BeachScene3D | null>;
 }
 
 export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
   board,
-  turn,
   isInteractive,
   winningLine,
   souvenir,
   souvenirCollected,
+  timeOfDay = 'sunny',
   onCellClick,
   onCollectSouvenir,
   onNextRound,
+  onPetCharacter,
   sceneRef,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -34,8 +38,9 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
   onCellClickRef.current = onCellClick;
   const onCollectSouvenirRef = useRef(onCollectSouvenir);
   onCollectSouvenirRef.current = onCollectSouvenir;
+  const onPetCharacterRef = useRef(onPetCharacter);
+  onPetCharacterRef.current = onPetCharacter;
 
-  // Initialize and mount 3D Scene
   useEffect(() => {
     if (!mountRef.current) return;
     const container = mountRef.current;
@@ -49,6 +54,10 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
 
     scene3D.onSouvenirSelect((type) => {
       onCollectSouvenirRef.current(type);
+    });
+
+    scene3D.onCharacterPet((who) => {
+      onPetCharacterRef.current?.(who);
     });
 
     const ro = new ResizeObserver((entries) => {
@@ -66,16 +75,20 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
       scene3D.destroy();
       sceneRef.current = null;
     };
-  }, []); // Mount once as required by Three.js & ultra-mode directives
+  }, []);
 
-  // Update scene interactive state
   useEffect(() => {
     if (sceneRef.current) {
       sceneRef.current.isInteractive = isInteractive;
     }
   }, [isInteractive, sceneRef]);
 
-  // Sync washed-up souvenir in 3D
+  useEffect(() => {
+    if (sceneRef.current) {
+      sceneRef.current.setTimeOfDay(timeOfDay);
+    }
+  }, [timeOfDay, sceneRef]);
+
   useEffect(() => {
     if (sceneRef.current) {
       if (souvenir && !souvenirCollected) {
@@ -88,7 +101,6 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
 
   return (
     <div className="fixed inset-0 w-full h-full overflow-hidden select-none bg-sky-300 z-0">
-      {/* 3D WebGL Canvas Container filling the entire screen */}
       <div ref={mountRef} className="w-full h-full cursor-pointer" />
 
       {/* Accessible Button Overlay for keyboard / screen-reader accessibility */}
@@ -99,9 +111,12 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
         {board.map((cellValue, idx) => {
           const row = Math.floor(idx / 3) + 1;
           const col = (idx % 3) + 1;
+          const isWinningCell = winningLine?.includes(idx) ?? false;
           const label = cellValue
-            ? `Row ${row}, Column ${col}: ${cellValue === 'cat' ? 'Cat scratch' : 'Dog paw'}`
-            : `Row ${row}, Column ${col}: Empty, scratch here`;
+            ? `Row ${row}, Column ${col} (Key ${idx + 1}): ${
+                cellValue === 'cat' ? 'Cat scratch' : 'Dog paw'
+              }`
+            : `Row ${row}, Column ${col} (Key ${idx + 1}): Empty, scratch here`;
 
           return (
             <button
@@ -111,13 +126,21 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
               aria-label={label}
               disabled={!isInteractive || cellValue !== null}
               onClick={() => isInteractive && cellValue === null && onCellClick(idx)}
-              className="w-full h-full pointer-events-none focus:pointer-events-auto opacity-0 focus:opacity-100 focus:bg-amber-300/30 focus:ring-2 focus:ring-amber-500 rounded-xl transition-all cursor-pointer"
-            />
+              className={`w-full h-full pointer-events-none focus:pointer-events-auto rounded-xl transition-all cursor-pointer flex items-center justify-center font-black text-amber-950 ${
+                isWinningCell
+                  ? 'opacity-100 ring-2 ring-amber-400 bg-amber-300/20'
+                  : 'opacity-0 focus:opacity-100 focus:bg-amber-300/30 focus:ring-2 focus:ring-amber-500'
+              }`}
+            >
+              <span className="text-xs bg-white/80 px-1.5 py-0.5 rounded-md shadow-xs">
+                {idx + 1}
+              </span>
+            </button>
           );
         })}
       </div>
 
-      {/* Souvenir Presentation Overlay (Washed up by the 3D tide) */}
+      {/* Souvenir Presentation Overlay */}
       {souvenir && (
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-auto z-20 animate-fade-in">
           {!souvenirCollected ? (
@@ -129,12 +152,10 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
                 onClick={() => onCollectSouvenir(souvenir)}
                 className="relative flex flex-col items-center p-6 rounded-3xl bg-white/95 border-2 border-amber-300 shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer group"
               >
-                {/* Sparkle badge */}
                 <div className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-amber-400 text-white flex items-center justify-center shadow-lg animate-spin">
                   <Sparkles className="w-5 h-5 text-amber-950" />
                 </div>
 
-                {/* Souvenir Icon / Illustration */}
                 <div className="w-24 h-24 rounded-2xl flex items-center justify-center mb-2">
                   {souvenir === 'fish' && (
                     <div className="relative text-6xl drop-shadow-lg transform -rotate-12 group-hover:rotate-0 transition-transform">
@@ -163,7 +184,6 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
                   )}
                 </div>
 
-                {/* Call to action label */}
                 <div className="text-center">
                   <span className="block font-black text-amber-950 text-lg tracking-wide">
                     {souvenir === 'fish' && 'Snack on Fish!'}
@@ -184,7 +204,6 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
               </button>
             </div>
           ) : (
-            /* Collected state - Option to Start Next Round */
             <div className="flex flex-col items-center bg-white/95 p-6 rounded-3xl border-2 border-amber-300 shadow-2xl text-center max-w-xs animate-scale-up">
               <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mb-3">
                 <Sparkles className="w-6 h-6" />
