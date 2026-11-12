@@ -53,7 +53,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           >
             <History className="w-3.5 h-3.5" />
             <span>Version Improvements</span>
-            <span className="bg-amber-600/60 text-[10px] px-1.5 py-0.2 rounded-full">v1.5</span>
+            <span className="bg-amber-600/60 text-[10px] px-1.5 py-0.2 rounded-full">v1.6</span>
           </button>
 
           {totalSouvenirs > 0 && (

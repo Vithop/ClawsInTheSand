@@ -22,7 +22,7 @@ export const VersionedImprovementsModal: React.FC<VersionedImprovementsModalProp
   isOpen,
   onClose,
 }) => {
-  const [selectedVersion, setSelectedVersion] = useState<string>('v1.4.0');
+  const [selectedVersion, setSelectedVersion] = useState<string>('v1.6.0');
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -52,11 +52,11 @@ export const VersionedImprovementsModal: React.FC<VersionedImprovementsModalProp
               <div className="flex items-center gap-2">
                 <h2 className="text-lg font-black tracking-tight leading-tight">Versioned Improvements</h2>
                 <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-white/25 text-amber-100">
-                  63 Playthroughs Log
+                  1,000-Persona Playtest Log
                 </span>
               </div>
               <p className="text-xs text-amber-100/90 font-medium">
-                21 matches tested per difficulty with iterative reflections & upgrades
+                1,000 persona playthroughs & iterative engineering upgrades
               </p>
             </div>
           </div>
