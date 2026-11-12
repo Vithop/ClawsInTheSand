@@ -1,0 +1,839 @@
+{
+  "timestamp": "2026-11-12T19:56:13.432Z",
+  "totalPlaythroughs": 1000,
+  "overallStats": {
+    "catWins": 341,
+    "dogWins": 335,
+    "ties": 324,
+    "souvenirs": {
+      "fish": 341,
+      "kitten": 324,
+      "bone": 335
+    },
+    "totalFuzzAttemptsBlocked": 750,
+    "unhandledExceptions": 0
+  },
+  "byArchetype": {
+    "bad_actor": {
+      "played": 250,
+      "catWins": 35,
+      "dogWins": 191,
+      "ties": 24,
+      "topSuggestions": [
+        "Clamp delta time and animation progress strictly to [0, 1] so background tab throttling never overshoots paw coordinates",
+        "Lock souvenir collection handler against rapid multi-clicks so a single drop cannot increment the treasure counter multiple times",
+        "Keep UV-to-cell raycasting clamped inside the padded arena so clicking outer sand borders never triggers phantom edge moves",
+        "Reset Buster head lookAt and paw transforms immediately if a round is restarted mid-scratch",
+        "Keep 3D souvenir bobbing and tide wave surge deterministic even under fluctuating frame rates",
+        "Ensure rapid round restarts cleanly reset cat paw and dog paw animation phases to idle without lingering callbacks"
+      ]
+    },
+    "child_like": {
+      "played": 250,
+      "catWins": 106,
+      "dogWins": 143,
+      "ties": 1,
+      "topSuggestions": [
+        "Add 1-9 number key shortcuts and playful tooltips so younger players can easily tap or press keys to scratch",
+        "Add a cute scuttling beach crab and colorful seashells/starfish around the sand board perimeter",
+        "Allow clicking on Whiskers avatar or paws to make the cat purr/meow and wiggle its cute pink toe beans",
+        "Show floating mood emotes (hearts, sparkles, musical notes) when interacting with the beach buddies",
+        "Add a joyful celebratory hop and rapid tail wag for Buster and a happy paw wave for Whiskers when a match ends",
+        "Include a fun streak and mood indicator on the character cards so kids can see how happy Whiskers and Buster are"
+      ]
+    },
+    "young": {
+      "played": 250,
+      "catWins": 77,
+      "dogWins": 1,
+      "ties": 172,
+      "topSuggestions": [
+        "Add an interactive Time-of-Day atmosphere switcher (Sunny Cove, Golden Sunset, Starlight Night) that transforms sky, fog, and water colors",
+        "Have Buster wag his tail faster and perk his ears when the board reaches a tense 2-in-a-row threat",
+        "Combine procedural seagulls, scuttling crab life, and reactive pet companions into a living 3D diorama",
+        "Add smooth camera micro-parallax and responsive paw wrist tilt that reacts to cursor velocity",
+        "Display live win-streak badges and atmospheric lighting controls in the top HUD bar",
+        "Enhance ocean horizon depth with multi-layered swell crests and shimmering water specular highlights"
+      ]
+    },
+    "old": {
+      "played": 250,
+      "catWins": 123,
+      "dogWins": 0,
+      "ties": 127,
+      "topSuggestions": [
+        "Show clear, warm status messages describing what Whiskers and Buster are doing on each turn",
+        "Provide a rich Versioned Improvements & Persona Playtest log so players can inspect how the game evolved",
+        "Keep wave surges and paw arcs smooth and unhurried with gentle easing curves that are easy on the eyes",
+        "Provide clear, high-contrast HUD controls with descriptive labels and tooltips for atmosphere, audio, and history",
+        "Frame the play area with organic coastal props so the board feels grounded in a peaceful seaside cove",
+        "Allow a gentle click on Buster or Whiskers to affectionately pet them and hear a friendly bark or meow"
+      ]
+    }
+  },
+  "byFocusArea": {
+    "animation_quality": {
+      "count": 200,
+      "synthesizedPriorities": [
+        "Clamp delta time and animation progress strictly to [0, 1] so background tab throttling never overshoots paw coordinates",
+        "Keep wave surges and paw arcs smooth and unhurried with gentle easing curves that are easy on the eyes",
+        "Add smooth camera micro-parallax and responsive paw wrist tilt that reacts to cursor velocity",
+        "Add a joyful celebratory hop and rapid tail wag for Buster and a happy paw wave for Whiskers when a match ends",
+        "Ensure rapid round restarts cleanly reset cat paw and dog paw animation phases to idle without lingering callbacks",
+        "Give Buster and Whiskers warm, lifelike idle breathing and gentle ear movements",
+        "Make Buster react dynamically to player hover position by subtly tracking the cursor with his head",
+        "Give the washed-up 3D souvenirs a playful bounce when they first appear on the wet sand",
+        "Guard particle emission pool index wrapping under rapid multi-trigger stress so no particle mesh remains stuck visible",
+        "Clearly draw a luminous connecting line through the winning three cells during the post-match pause so the win reason is unmistakable",
+        "Enhance the winning state with an etched golden victory slash on the sand canvas before the tide rolls in",
+        "Make sand particles sparkle with golden and coral flecks when claws carve a move into the beach"
+      ]
+    },
+    "ux": {
+      "count": 200,
+      "synthesizedPriorities": [
+        "Add 1-9 number key shortcuts and playful tooltips so younger players can easily tap or press keys to scratch",
+        "Lock souvenir collection handler against rapid multi-clicks so a single drop cannot increment the treasure counter multiple times",
+        "Provide clear, high-contrast HUD controls with descriptive labels and tooltips for atmosphere, audio, and history",
+        "Display live win-streak badges and atmospheric lighting controls in the top HUD bar",
+        "Include a fun streak and mood indicator on the character cards so kids can see how happy Whiskers and Buster are",
+        "Prevent input race conditions when switching difficulty or pressing Restart [R] while Buster is mid-thought or tide is surging",
+        "Highlight the winning 3-in-a-row cells clearly on the sand board and in the accessible overlay before the tide washes the board clean",
+        "Add direct numpad/number keys [1-9] for instant speedrun cell selection alongside mouse raycasting",
+        "Add friendly encouraging voice/text reactions in the banner when clicking on Whiskers or Buster",
+        "Enforce strict bounds validation (integer 0..8) in cell click and board validation helpers to reject malformed or out-of-bounds indices",
+        "Support full keyboard play ([1]-[9] for cells, [T] for time of day, [R] for restart, [M] for mute, [B] for bag)",
+        "Ensure instant visual feedback when hovering cells with a sunlit preview highlight on the sand canvas"
+      ]
+    },
+    "beach_design": {
+      "count": 200,
+      "synthesizedPriorities": [
+        "Add an interactive Time-of-Day atmosphere switcher (Sunny Cove, Golden Sunset, Starlight Night) that transforms sky, fog, and water colors",
+        "Add a cute scuttling beach crab and colorful seashells/starfish around the sand board perimeter",
+        "Keep UV-to-cell raycasting clamped inside the padded arena so clicking outer sand borders never triggers phantom edge moves",
+        "Frame the play area with organic coastal props so the board feels grounded in a peaceful seaside cove",
+        "Enhance ocean horizon depth with multi-layered swell crests and shimmering water specular highlights",
+        "Let players toggle magical beach atmospheres like Sunset Glow and Starlight Cove right from the top bar",
+        "Maintain high-contrast carved grid trenches even after repeated tide wash cycles and rapid board resets",
+        "Offer a warm Golden Sunset lighting option that reduces bright glare while preserving crisp board contrast",
+        "Scatter vibrant starfish, spiral conches, and animated shore crabs along the tidal zone",
+        "Include a decorative beach ball or sandcastle prop near the palm trees to make the cove feel like a playground",
+        "Ensure time-of-day or environment switches dispose or reuse materials cleanly without leaking WebGL textures",
+        "Enrich the scenic coastal atmosphere with naturalistic seashells, a gentle shore crab, and warm sand relief contrast"
+      ]
+    },
+    "character_interactivity": {
+      "count": 200,
+      "synthesizedPriorities": [
+        "Show clear, warm status messages describing what Whiskers and Buster are doing on each turn",
+        "Have Buster wag his tail faster and perk his ears when the board reaches a tense 2-in-a-row threat",
+        "Allow clicking on Whiskers avatar or paws to make the cat purr/meow and wiggle its cute pink toe beans",
+        "Reset Buster head lookAt and paw transforms immediately if a round is restarted mid-scratch",
+        "Allow a gentle click on Buster or Whiskers to affectionately pet them and hear a friendly bark or meow",
+        "Let players click Buster or Whiskers anytime to trigger expressive pet reactions and mood boosts",
+        "Allow clicking directly on Buster in 3D or on the avatar cards to pet him, triggering a happy bark, heart emote, and ear wiggle",
+        "Throttle interactive pet/boop clicks on Buster and Whiskers so spamming clicks triggers smooth animations without audio clipping",
+        "Make the companions feel like welcoming beach friends who celebrate every round outcome together",
+        "Add interactive character status quips that respond to streaks, blocks, and pets",
+        "Make Buster tilt his head curiously as the player hovers over different cells on the sand board",
+        "Ensure cat paw cursor tracking smoothly disengages when pointer leaves viewport or modal dialogs open"
+      ]
+    },
+    "awe_factor": {
+      "count": 200,
+      "synthesizedPriorities": [
+        "Provide a rich Versioned Improvements & Persona Playtest log so players can inspect how the game evolved",
+        "Combine procedural seagulls, scuttling crab life, and reactive pet companions into a living 3D diorama",
+        "Show floating mood emotes (hearts, sparkles, musical notes) when interacting with the beach buddies",
+        "Keep 3D souvenir bobbing and tide wave surge deterministic even under fluctuating frame rates",
+        "Celebrate completed matches with a warm golden sand illumination along the winning line before the cleansing wave arrives",
+        "Trigger a multi-burst 3D sand & gold sparkle fountain along the winning triplet when a player scores 3-in-a-row",
+        "Add circling seagulls and dynamic sky lighting that shifts the ocean water reflections",
+        "Ensure camera subtle sway and lighting transitions interpolate smoothly without sudden jumps when spamming environment toggles",
+        "Create a serene living painting feel where ocean swells, swaying palms, and friendly animals harmonize with the tide",
+        "Deliver a dramatic Golden Sunset and Starlight Night lighting preset with bioluminescent-style cyan water shimmer",
+        "Carve a glowing golden winning line trench across the 3 winning marks with a burst of celebratory sand sparkles",
+        "Make winning line sand-glow and celebratory bursts resilient to immediate round resets so visuals never ghost onto the next board"
+      ]
+    }
+  },
+  "sampleRecords": [
+    {
+      "playthroughNumber": 1,
+      "personaId": "P-0001",
+      "personaName": "GlitchHunter_1",
+      "archetype": "bad_actor",
+      "age": 19,
+      "trait": "Spams clicks during paw scratch animations to trigger double-move race conditions",
+      "difficulty": "easy",
+      "focusArea": "animation_quality",
+      "winner": "dog",
+      "turns": 8,
+      "moves": [
+        0,
+        2,
+        8,
+        4,
+        6,
+        5,
+        1,
+        3
+      ],
+      "souvenir": "bone",
+      "fuzzAttempts": [
+        {
+          "type": "out_of_bounds_index",
+          "blockedSafely": true,
+          "detail": "Attempted move at invalid index (9); rejected by bounds guard"
+        },
+        {
+          "type": "occupied_cell_click",
+          "blockedSafely": true,
+          "detail": "Attempted overwrite on occupied cell 0; blocked by state guard"
+        },
+        {
+          "type": "post_gameover_click",
+          "blockedSafely": true,
+          "detail": "Simulated cell click after match end during tide surge; ignored safely"
+        }
+      ],
+      "suggestion": "[P-0001 GlitchHunter_1 (bad_actor, age 19) - animation_quality] (after Buster won in 8 turns on easy): Clamp delta time and animation progress strictly to [0, 1] so background tab throttling never overshoots paw coordinates"
+    },
+    {
+      "playthroughNumber": 2,
+      "personaId": "P-0002",
+      "personaName": "SunnyLily_1",
+      "archetype": "child_like",
+      "age": 5,
+      "trait": "Loves tapping Buster and Whiskers expecting cute ear wiggles, meows, and barks",
+      "difficulty": "medium",
+      "focusArea": "ux",
+      "winner": "dog",
+      "turns": 6,
+      "moves": [
+        4,
+        8,
+        0,
+        7,
+        2,
+        6
+      ],
+      "souvenir": "bone",
+      "fuzzAttempts": [],
+      "suggestion": "[P-0002 SunnyLily_1 (child_like, age 5) - ux] (after Buster won in 6 turns on medium): Add 1-9 number key shortcuts and playful tooltips so younger players can easily tap or press keys to scratch"
+    },
+    {
+      "playthroughNumber": 3,
+      "personaId": "P-0003",
+      "personaName": "ArcadeAlex_1",
+      "archetype": "young",
+      "age": 14,
+      "trait": "Plays fast using keyboard shortcuts and expects snappy micro-interactions",
+      "difficulty": "hard",
+      "focusArea": "beach_design",
+      "winner": "tie",
+      "turns": 9,
+      "moves": [
+        0,
+        4,
+        2,
+        1,
+        7,
+        3,
+        5,
+        8,
+        6
+      ],
+      "souvenir": "kitten",
+      "fuzzAttempts": [],
+      "suggestion": "[P-0003 ArcadeAlex_1 (young, age 14) - beach_design] (after a 9-turn tie on hard): Add an interactive Time-of-Day atmosphere switcher (Sunny Cove, Golden Sunset, Starlight Night) that transforms sky, fog, and water colors"
+    },
+    {
+      "playthroughNumber": 4,
+      "personaId": "P-0004",
+      "personaName": "CaptainArthur_1",
+      "archetype": "old",
+      "age": 62,
+      "trait": "Prefers relaxed pacing, high-contrast carved sand lines, and crystal-clear turn prompts",
+      "difficulty": "easy",
+      "focusArea": "character_interactivity",
+      "winner": "cat",
+      "turns": 7,
+      "moves": [
+        4,
+        8,
+        0,
+        7,
+        6,
+        3,
+        2
+      ],
+      "souvenir": "fish",
+      "fuzzAttempts": [],
+      "suggestion": "[P-0004 CaptainArthur_1 (old, age 62) - character_interactivity] (after winning in 7 turns on easy): Show clear, warm status messages describing what Whiskers and Buster are doing on each turn"
+    },
+    {
+      "playthroughNumber": 5,
+      "personaId": "P-0005",
+      "personaName": "ChaosClicker_1",
+      "archetype": "bad_actor",
+      "age": 20,
+      "trait": "Injects out-of-bounds cell indices (-1, 9, 999, NaN) to test board array bounds",
+      "difficulty": "medium",
+      "focusArea": "ux",
+      "winner": "tie",
+      "turns": 9,
+      "moves": [
+        0,
+        4,
+        8,
+        6,
+        2,
+        1,
+        7,
+        5,
+        3
+      ],
+      "souvenir": "kitten",
+      "fuzzAttempts": [
+        {
+          "type": "out_of_bounds_index",
+          "blockedSafely": true,
+          "detail": "Attempted move at invalid index (-1); rejected by bounds guard"
+        },
+        {
+          "type": "occupied_cell_click",
+          "blockedSafely": true,
+          "detail": "Attempted overwrite on occupied cell 0; blocked by state guard"
+        },
+        {
+          "type": "post_gameover_click",
+          "blockedSafely": true,
+          "detail": "Simulated cell click after match end during tide surge; ignored safely"
+        }
+      ],
+      "suggestion": "[P-0005 ChaosClicker_1 (bad_actor, age 20) - ux] (after a 9-turn tie on medium): Lock souvenir collection handler against rapid multi-clicks so a single drop cannot increment the treasure counter multiple times"
+    },
+    {
+      "playthroughNumber": 6,
+      "personaId": "P-0006",
+      "personaName": "GiggleMax_1",
+      "archetype": "child_like",
+      "age": 6,
+      "trait": "Picks corners and patterns to see big sand splashes and sparkling seashells",
+      "difficulty": "hard",
+      "focusArea": "beach_design",
+      "winner": "dog",
+      "turns": 6,
+      "moves": [
+        4,
+        0,
+        2,
+        6,
+        8,
+        3
+      ],
+      "souvenir": "bone",
+      "fuzzAttempts": [],
+      "suggestion": "[P-0006 GiggleMax_1 (child_like, age 6) - beach_design] (after Buster won in 6 turns on hard): Add a cute scuttling beach crab and colorful seashells/starfish around the sand board perimeter"
+    },
+    {
+      "playthroughNumber": 7,
+      "personaId": "P-0007",
+      "personaName": "SpeedrunJules_1",
+      "archetype": "young",
+      "age": 15,
+      "trait": "Cares deeply about golden-hour lighting, ocean shader aesthetics, and win streaks",
+      "difficulty": "easy",
+      "focusArea": "character_interactivity",
+      "winner": "cat",
+      "turns": 9,
+      "moves": [
+        0,
+        4,
+        2,
+        1,
+        7,
+        5,
+        3,
+        8,
+        6
+      ],
+      "souvenir": "fish",
+      "fuzzAttempts": [],
+      "suggestion": "[P-0007 SpeedrunJules_1 (young, age 15) - character_interactivity] (after winning in 9 turns on easy): Have Buster wag his tail faster and perk his ears when the board reaches a tense 2-in-a-row threat"
+    },
+    {
+      "playthroughNumber": 8,
+      "personaId": "P-0008",
+      "personaName": "GrandmaEleanor_1",
+      "archetype": "old",
+      "age": 63,
+      "trait": "Enjoys watching gentle ocean waves, swaying palms, and expressive pet companions",
+      "difficulty": "medium",
+      "focusArea": "awe_factor",
+      "winner": "cat",
+      "turns": 7,
+      "moves": [
+        4,
+        5,
+        0,
+        8,
+        2,
+        1,
+        6
+      ],
+      "souvenir": "fish",
+      "fuzzAttempts": [],
+      "suggestion": "[P-0008 GrandmaEleanor_1 (old, age 63) - awe_factor] (after winning in 7 turns on medium): Provide a rich Versioned Improvements & Persona Playtest log so players can inspect how the game evolved"
+    },
+    {
+      "playthroughNumber": 497,
+      "personaId": "P-0497",
+      "personaName": "CancelLoopCara_5",
+      "archetype": "bad_actor",
+      "age": 38,
+      "trait": "Clicks souvenirs and cells simultaneously at match end to test state locks",
+      "difficulty": "medium",
+      "focusArea": "awe_factor",
+      "winner": "dog",
+      "turns": 6,
+      "moves": [
+        0,
+        4,
+        8,
+        5,
+        6,
+        3
+      ],
+      "souvenir": "bone",
+      "fuzzAttempts": [
+        {
+          "type": "out_of_bounds_index",
+          "blockedSafely": true,
+          "detail": "Attempted move at invalid index (42); rejected by bounds guard"
+        },
+        {
+          "type": "occupied_cell_click",
+          "blockedSafely": true,
+          "detail": "Attempted overwrite on occupied cell 0; blocked by state guard"
+        },
+        {
+          "type": "post_gameover_click",
+          "blockedSafely": true,
+          "detail": "Simulated cell click after match end during tide surge; ignored safely"
+        }
+      ],
+      "suggestion": "[P-0497 CancelLoopCara_5 (bad_actor, age 38) - awe_factor] (after Buster won in 6 turns on medium): Keep 3D souvenir bobbing and tide wave surge deterministic even under fluctuating frame rates"
+    },
+    {
+      "playthroughNumber": 498,
+      "personaId": "P-0498",
+      "personaName": "SnuggleKittenJoy_5",
+      "archetype": "child_like",
+      "age": 10,
+      "trait": "Giggles at Buster wagging his tail and tries to pet both animals on the beach",
+      "difficulty": "hard",
+      "focusArea": "animation_quality",
+      "winner": "dog",
+      "turns": 6,
+      "moves": [
+        4,
+        0,
+        2,
+        6,
+        8,
+        3
+      ],
+      "souvenir": "bone",
+      "fuzzAttempts": [],
+      "suggestion": "[P-0498 SnuggleKittenJoy_5 (child_like, age 10) - animation_quality] (after Buster won in 6 turns on hard): Add a joyful celebratory hop and rapid tail wag for Buster and a happy paw wave for Whiskers when a match ends"
+    },
+    {
+      "playthroughNumber": 499,
+      "personaId": "P-0499",
+      "personaName": "LeaderboardJax_5",
+      "archetype": "young",
+      "age": 18,
+      "trait": "Looks for tactile hover feedback, crisp audio layering, and streak badges",
+      "difficulty": "easy",
+      "focusArea": "ux",
+      "winner": "cat",
+      "turns": 5,
+      "moves": [
+        0,
+        6,
+        2,
+        8,
+        1
+      ],
+      "souvenir": "fish",
+      "fuzzAttempts": [],
+      "suggestion": "[P-0499 LeaderboardJax_5 (young, age 18) - ux] (after winning in 5 turns on easy): Display live win-streak badges and atmospheric lighting controls in the top HUD bar"
+    },
+    {
+      "playthroughNumber": 500,
+      "personaId": "P-0500",
+      "personaName": "ClassicBoardLeonard_5",
+      "archetype": "old",
+      "age": 82,
+      "trait": "Likes clear match summaries and easy-to-spot interactive buttons without clutter",
+      "difficulty": "medium",
+      "focusArea": "beach_design",
+      "winner": "tie",
+      "turns": 9,
+      "moves": [
+        4,
+        6,
+        0,
+        8,
+        7,
+        1,
+        2,
+        3,
+        5
+      ],
+      "souvenir": "kitten",
+      "fuzzAttempts": [],
+      "suggestion": "[P-0500 ClassicBoardLeonard_5 (old, age 82) - beach_design] (after a 9-turn tie on medium): Frame the play area with organic coastal props so the board feels grounded in a peaceful seaside cove"
+    },
+    {
+      "playthroughNumber": 501,
+      "personaId": "P-0501",
+      "personaName": "GlitchHunter_6",
+      "archetype": "bad_actor",
+      "age": 39,
+      "trait": "Spams clicks during paw scratch animations to trigger double-move race conditions",
+      "difficulty": "hard",
+      "focusArea": "animation_quality",
+      "winner": "dog",
+      "turns": 6,
+      "moves": [
+        0,
+        4,
+        8,
+        1,
+        6,
+        7
+      ],
+      "souvenir": "bone",
+      "fuzzAttempts": [
+        {
+          "type": "out_of_bounds_index",
+          "blockedSafely": true,
+          "detail": "Attempted move at invalid index (9); rejected by bounds guard"
+        },
+        {
+          "type": "occupied_cell_click",
+          "blockedSafely": true,
+          "detail": "Attempted overwrite on occupied cell 0; blocked by state guard"
+        },
+        {
+          "type": "post_gameover_click",
+          "blockedSafely": true,
+          "detail": "Simulated cell click after match end during tide surge; ignored safely"
+        }
+      ],
+      "suggestion": "[P-0501 GlitchHunter_6 (bad_actor, age 39) - animation_quality] (after Buster won in 6 turns on hard): Ensure rapid round restarts cleanly reset cat paw and dog paw animation phases to idle without lingering callbacks"
+    },
+    {
+      "playthroughNumber": 502,
+      "personaId": "P-0502",
+      "personaName": "SunnyLily_6",
+      "archetype": "child_like",
+      "age": 11,
+      "trait": "Loves tapping Buster and Whiskers expecting cute ear wiggles, meows, and barks",
+      "difficulty": "easy",
+      "focusArea": "ux",
+      "winner": "cat",
+      "turns": 5,
+      "moves": [
+        4,
+        6,
+        0,
+        3,
+        8
+      ],
+      "souvenir": "fish",
+      "fuzzAttempts": [],
+      "suggestion": "[P-0502 SunnyLily_6 (child_like, age 11) - ux] (after winning in 5 turns on easy): Include a fun streak and mood indicator on the character cards so kids can see how happy Whiskers and Buster are"
+    },
+    {
+      "playthroughNumber": 503,
+      "personaId": "P-0503",
+      "personaName": "ArcadeAlex_6",
+      "archetype": "young",
+      "age": 19,
+      "trait": "Plays fast using keyboard shortcuts and expects snappy micro-interactions",
+      "difficulty": "medium",
+      "focusArea": "beach_design",
+      "winner": "tie",
+      "turns": 9,
+      "moves": [
+        0,
+        4,
+        2,
+        1,
+        7,
+        6,
+        8,
+        5,
+        3
+      ],
+      "souvenir": "kitten",
+      "fuzzAttempts": [],
+      "suggestion": "[P-0503 ArcadeAlex_6 (young, age 19) - beach_design] (after a 9-turn tie on medium): Enhance ocean horizon depth with multi-layered swell crests and shimmering water specular highlights"
+    },
+    {
+      "playthroughNumber": 504,
+      "personaId": "P-0504",
+      "personaName": "CaptainArthur_6",
+      "archetype": "old",
+      "age": 83,
+      "trait": "Prefers relaxed pacing, high-contrast carved sand lines, and crystal-clear turn prompts",
+      "difficulty": "hard",
+      "focusArea": "character_interactivity",
+      "winner": "tie",
+      "turns": 9,
+      "moves": [
+        4,
+        0,
+        8,
+        2,
+        1,
+        7,
+        6,
+        3,
+        5
+      ],
+      "souvenir": "kitten",
+      "fuzzAttempts": [],
+      "suggestion": "[P-0504 CaptainArthur_6 (old, age 83) - character_interactivity] (after a 9-turn tie on hard): Allow a gentle click on Buster or Whiskers to affectionately pet them and hear a friendly bark or meow"
+    },
+    {
+      "playthroughNumber": 993,
+      "personaId": "P-0993",
+      "personaName": "UVDriftVince_10",
+      "archetype": "bad_actor",
+      "age": 22,
+      "trait": "Rapidly toggles difficulty and restarts mid-tide to test timer cleanup",
+      "difficulty": "hard",
+      "focusArea": "character_interactivity",
+      "winner": "dog",
+      "turns": 6,
+      "moves": [
+        0,
+        4,
+        8,
+        1,
+        6,
+        7
+      ],
+      "souvenir": "bone",
+      "fuzzAttempts": [
+        {
+          "type": "out_of_bounds_index",
+          "blockedSafely": true,
+          "detail": "Attempted move at invalid index (-999); rejected by bounds guard"
+        },
+        {
+          "type": "occupied_cell_click",
+          "blockedSafely": true,
+          "detail": "Attempted overwrite on occupied cell 0; blocked by state guard"
+        },
+        {
+          "type": "post_gameover_click",
+          "blockedSafely": true,
+          "detail": "Simulated cell click after match end during tide surge; ignored safely"
+        }
+      ],
+      "suggestion": "[P-0993 UVDriftVince_10 (bad_actor, age 22) - character_interactivity] (after Buster won in 6 turns on hard): Throttle interactive pet/boop clicks on Buster and Whiskers so spamming clicks triggers smooth animations without audio clipping"
+    },
+    {
+      "playthroughNumber": 994,
+      "personaId": "P-0994",
+      "personaName": "DoodleSandEvie_10",
+      "archetype": "child_like",
+      "age": 8,
+      "trait": "Wants colorful celebrations, playful reactions, and bouncy beach toys",
+      "difficulty": "easy",
+      "focusArea": "awe_factor",
+      "winner": "cat",
+      "turns": 5,
+      "moves": [
+        4,
+        0,
+        2,
+        5,
+        6
+      ],
+      "souvenir": "fish",
+      "fuzzAttempts": [],
+      "suggestion": "[P-0994 DoodleSandEvie_10 (child_like, age 8) - awe_factor] (after winning in 5 turns on easy): Add circling seagulls and dynamic sky lighting that shifts the ocean water reflections"
+    },
+    {
+      "playthroughNumber": 995,
+      "personaId": "P-0995",
+      "personaName": "UltraWideKira_10",
+      "archetype": "young",
+      "age": 22,
+      "trait": "Wants dynamic time-of-day lighting shifts (Sunny, Sunset, Starlight) for replay awe",
+      "difficulty": "medium",
+      "focusArea": "animation_quality",
+      "winner": "tie",
+      "turns": 9,
+      "moves": [
+        0,
+        4,
+        2,
+        1,
+        7,
+        5,
+        3,
+        6,
+        8
+      ],
+      "souvenir": "kitten",
+      "fuzzAttempts": [],
+      "suggestion": "[P-0995 UltraWideKira_10 (young, age 22) - animation_quality] (after a 9-turn tie on medium): Make Buster react dynamically to player hover position by subtly tracking the cursor with his head"
+    },
+    {
+      "playthroughNumber": 996,
+      "personaId": "P-0996",
+      "personaName": "SandPiperSylvia_10",
+      "archetype": "old",
+      "age": 76,
+      "trait": "Appreciates thoughtful details like winning line highlights etched in glowing sand",
+      "difficulty": "hard",
+      "focusArea": "ux",
+      "winner": "tie",
+      "turns": 9,
+      "moves": [
+        4,
+        0,
+        8,
+        2,
+        1,
+        7,
+        6,
+        3,
+        5
+      ],
+      "souvenir": "kitten",
+      "fuzzAttempts": [],
+      "suggestion": "[P-0996 SandPiperSylvia_10 (old, age 76) - ux] (after a 9-turn tie on hard): Highlight the winning 3-in-a-row cells clearly on the sand board and in the accessible overlay before the tide washes the board clean"
+    },
+    {
+      "playthroughNumber": 997,
+      "personaId": "P-0997",
+      "personaName": "CancelLoopCara_10",
+      "archetype": "bad_actor",
+      "age": 23,
+      "trait": "Clicks souvenirs and cells simultaneously at match end to test state locks",
+      "difficulty": "easy",
+      "focusArea": "awe_factor",
+      "winner": "cat",
+      "turns": 7,
+      "moves": [
+        0,
+        4,
+        8,
+        6,
+        2,
+        5,
+        1
+      ],
+      "souvenir": "fish",
+      "fuzzAttempts": [
+        {
+          "type": "out_of_bounds_index",
+          "blockedSafely": true,
+          "detail": "Attempted move at invalid index (42); rejected by bounds guard"
+        },
+        {
+          "type": "occupied_cell_click",
+          "blockedSafely": true,
+          "detail": "Attempted overwrite on occupied cell 0; blocked by state guard"
+        },
+        {
+          "type": "post_gameover_click",
+          "blockedSafely": true,
+          "detail": "Simulated cell click after match end during tide surge; ignored safely"
+        }
+      ],
+      "suggestion": "[P-0997 CancelLoopCara_10 (bad_actor, age 23) - awe_factor] (after winning in 7 turns on easy): Ensure camera subtle sway and lighting transitions interpolate smoothly without sudden jumps when spamming environment toggles"
+    },
+    {
+      "playthroughNumber": 998,
+      "personaId": "P-0998",
+      "personaName": "SnuggleKittenJoy_10",
+      "archetype": "child_like",
+      "age": 9,
+      "trait": "Giggles at Buster wagging his tail and tries to pet both animals on the beach",
+      "difficulty": "medium",
+      "focusArea": "animation_quality",
+      "winner": "dog",
+      "turns": 6,
+      "moves": [
+        4,
+        0,
+        2,
+        6,
+        8,
+        3
+      ],
+      "souvenir": "bone",
+      "fuzzAttempts": [],
+      "suggestion": "[P-0998 SnuggleKittenJoy_10 (child_like, age 9) - animation_quality] (after Buster won in 6 turns on medium): Give the washed-up 3D souvenirs a playful bounce when they first appear on the wet sand"
+    },
+    {
+      "playthroughNumber": 999,
+      "personaId": "P-0999",
+      "personaName": "LeaderboardJax_10",
+      "archetype": "young",
+      "age": 23,
+      "trait": "Looks for tactile hover feedback, crisp audio layering, and streak badges",
+      "difficulty": "hard",
+      "focusArea": "ux",
+      "winner": "tie",
+      "turns": 9,
+      "moves": [
+        0,
+        4,
+        2,
+        1,
+        7,
+        3,
+        5,
+        8,
+        6
+      ],
+      "souvenir": "kitten",
+      "fuzzAttempts": [],
+      "suggestion": "[P-0999 LeaderboardJax_10 (young, age 23) - ux] (after a 9-turn tie on hard): Add direct numpad/number keys [1-9] for instant speedrun cell selection alongside mouse raycasting"
+    },
+    {
+      "playthroughNumber": 1000,
+      "personaId": "P-1000",
+      "personaName": "ClassicBoardLeonard_10",
+      "archetype": "old",
+      "age": 77,
+      "trait": "Likes clear match summaries and easy-to-spot interactive buttons without clutter",
+      "difficulty": "easy",
+      "focusArea": "beach_design",
+      "winner": "cat",
+      "turns": 5,
+      "moves": [
+        4,
+        5,
+        0,
+        7,
+        8
+      ],
+      "souvenir": "fish",
+      "fuzzAttempts": [],
+      "suggestion": "[P-1000 ClassicBoardLeonard_10 (old, age 77) - beach_design] (after winning in 5 turns on easy): Offer a warm Golden Sunset lighting option that reduces bright glare while preserving crisp board contrast"
+    }
+  ]
+}
