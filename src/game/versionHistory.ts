@@ -259,6 +259,44 @@ export const VERSION_IMPROVEMENTS: ImprovementCycle[] = [
       ],
     },
   },
+  {
+    version: 'v1.7.0',
+    cycleName: '1,000-Persona Synthesis: Living Diorama, Emotes & Hardening',
+    difficulty: 'all',
+    roundsPlayed: 1000,
+    stats: {
+      catWins: 333,
+      dogWins: 345,
+      ties: 322,
+      souvenirsEarned: {
+        fish: 333,
+        kitten: 322,
+        bone: 345,
+      },
+    },
+    summary:
+      'Executed 1,000 persona playthroughs (250 Bad Actors, 250 Child-like, 250 Young, 250 Old) recording all 1,000 concrete suggestions in scripts/playtest_1000_report.json (750 fuzz attempts blocked, 0 exceptions) and synthesized remaining gaps across animation, UX, beach design, interactivity, and awe factor.',
+    reflections: {
+      animation: [
+        'Camera Micro-Parallax & Velocity Paw Tilt: Added pointer-driven camera micro-parallax, cursor-velocity paw wrist tilt, and animated pink toe-bean wiggles.',
+        'Elastic Souvenir Bounce & Eased Tide Waves: Added computeSouvenirSpawnBounce overshoot physics on reveal and quadratic easeInOutQuad ocean wave surges.',
+        'Universal Delta-Time Clamping & Sparkle Glint: Clamped delta time across every CatPaws phase and added emissive twinkle with scale fade-out on sand sparkles.',
+      ],
+      controls: [
+        'Sunlit Empty-Cell Hover & UV Clamp: Added 3D sunlit hover rings restricted to empty cells and clamped boardPlane UV raycasting to reject outer sand borders.',
+        'Modal Disengagement & Space/Enter Souvenirs: Disengaged paw tracking and board shortcuts behind open modals, added [Esc] closing, and wired [Space]/[Enter] souvenir collection.',
+        '3D Paw & Beach Crab Interaction: Clicking Whiskers 3D paws triggers purr+meow audio and toe-bean wiggles; clicking the crab triggers a playful hop and snap.',
+      ],
+      ui: [
+        'Floating Mood Emotes & Threat Quips: Added MoodEmoteOverlay rising hearts/sparkles/music notes and reactive CharacterAvatars quips for pets, win streaks, and 2-in-a-row threats.',
+        'Dynamic Version Badges & Clean Keyframes: Unified version badges via LATEST_VERSION_LABEL and defined fade/scale/float keyframes in src/index.css.',
+      ],
+      codebase: [
+        'Round-ID Race Locks & Pet Throttling: Guarded async turn/tide callbacks with roundIdRef, unmount timer cleanup, and canTriggerPetReaction audio/heart throttling.',
+        'Zero-Leak Disposal & Composable Modules (<500 LOC): Reused Sky/Fog instances during smooth atmosphere lerps, disposed Three.js resources on unmount, and verified 15 unit tests + <500 LOC per file.',
+      ],
+    },
+  },
 ];
 
 export const LATEST_VERSION_ID =

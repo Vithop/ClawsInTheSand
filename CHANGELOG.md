@@ -2,6 +2,42 @@
 
 All notable changes to **Claws in the Sand** are documented in this file.
 
+## [1.7.0] - 2026-11-13 — 1,000-Persona Synthesis, Living Diorama & Hardening Update
+
+### 1,000-Persona Playtest Summary
+- **Total Playthroughs Executed**: 1,000 distinct personas recorded in `scripts/playtest_1000_report.json` (`200` suggestions per focus area across `animation_quality`, `ux`, `beach_design`, `character_interactivity`, and `awe_factor`)
+  - **250 Bad Actors (`bad_actor`, ages 19–53)**: Live `isValidCellMove` and `checkGameResult` fuzzing of out-of-bounds/non-integer/NaN indices (`-1`, `9`, `42`, `-999`, `NaN`, `1.5`), occupied-cell overwrites, rapid multi-clicks, and post-gameover probes (`750` fuzz attempts blocked safely, `0` unhandled exceptions; Cat: `37`, Dog: `196`, Ties: `17`).
+  - **250 Child-Like Personas (`child_like`, ages 5–11)**: Playful exploration, beach playground discovery, 3D companion tapping, and floating mood reactions (Cat: `97`, Dog: `149`, Ties: `4`).
+  - **250 Young Personas (`young`, ages 14–28)**: Speedrun keyboard shortcuts, cursor velocity micro-motion, threat reactions, and atmospheric visuals (Cat: `79`, Dog: `0`, Ties: `171`).
+  - **250 Old Personas (`old`, ages 62–87)**: Smooth eased wave transitions, crisp sunlit hover feedback, descriptive status quips, and full keyboard play (Cat: `120`, Dog: `0`, Ties: `130`).
+- **Overall Match Breakdown**: `333` Cat Wins (`333` Fish 🐟), `345` Buster Wins (`345` Bones 🦴), `322` Ties (`322` Kittens 🐱).
+
+### Improvements Implemented by Focus Area
+
+#### 1. Animation Quality (`animation_quality`)
+- **Camera Micro-Parallax & Velocity Paw Tilt (`src/game/three/beachScene3D.ts`, `src/game/three/catPaws.ts`)**: Added smooth pointer-driven camera micro-parallax with gentle ocean sway, plus cursor-velocity wrist banking/pitching on Whiskers' tracking paw.
+- **Toe-Bean Wiggle & Souvenir Elastic Bounce (`src/game/three/catPaws.ts`, `src/game/interactionGuards.ts`)**: Whiskers flexes and wiggles pink toe beans during happy waves, and washed-up 3D souvenirs bounce in with an overshoot spring (`computeSouvenirSpawnBounce`).
+- **Eased Tide Curves & Delta Clamping (`src/game/interactionGuards.ts`, `src/game/three/souvenirMeshBuilder.ts`)**: Replaced linear wave travel with `computeTideWaveZ` quadratic easing, enforced `clampDeltaTime` across every `CatPaws` phase, and added emissive twinkle + scale decay to 3D sparkle particles.
+
+#### 2. User Experience & Input Safety (`ux`)
+- **Sunlit Empty-Cell Hover Highlight & UV Border Clamp (`src/game/three/hoverIndicator.ts`, `src/game/three/scenePointerEvents.ts`)**: Added a glowing 3D golden sand ring only over empty valid cells and clamped UV raycasting on `boardPlane` so outer border clicks never fall through to edge hitboxes.
+- **Modal Input Disengagement & `[Space]`/`[Enter]` Souvenir Flow (`src/hooks/useBeachGameControls.ts`, `src/App.tsx`)**: Paused 3D paw tracking and board shortcuts whenever modals/overlays open, added `[Esc]` dismissal, and wired `[Space]`/`[Enter]` to collect souvenirs and start the next round.
+- **Round-ID Race Locks & Pet Throttling (`src/App.tsx`, `src/game/interactionGuards.ts`, `src/audio/soundEffects.ts`)**: Guarded async move/tide callbacks with `roundIdRef`, added unmount timer cleanup, and throttled petting clicks (`canTriggerPetReaction`) and vocal audio synthesis.
+
+#### 3. Beach Design (`beach_design`)
+- **Playground Props & Spiral Conches (`src/game/three/beachProps.ts`)**: Added a rocking striped 3D beach ball, a turreted sandcastle with a fluttering coral pennant flag, and sculpted multi-whorl spiral conch shells around the cove.
+- **Smooth Atmosphere Lerp & WebGL Disposal (`src/game/three/beachEnvironment.ts`, `src/game/three/sceneResourceDisposer.ts`)**: Smoothly interpolated lighting, sky, fog, and ocean colors across Sunny, Sunset, and Starlight presets without reallocating `Color`/`Fog`, and disposed geometries/materials/textures on `destroy()`.
+
+#### 4. Character Interactivity (`character_interactivity`)
+- **Clickable 3D Cat Paws & Beach Crab (`src/game/three/scenePointerEvents.ts`, `src/audio/soundEffects.ts`)**: Players can now click Whiskers' 3D paws directly to trigger purr+meow synthesis (`playCatPurr`) and toe-bean wiggles, or click the scuttling beach crab for a playful hop and `playCrabSnap`.
+- **2-in-a-Row Threat Reactivity & Status Quips (`src/game/ticTacToe.ts`, `src/game/three/dogCharacter.ts`, `src/components/CharacterAvatars.tsx`)**: Added `getBoardThreatState` so Buster perks his ears and wags faster on 2-in-a-row threats while character cards surface dynamic streak, threat, and pet quips.
+
+#### 5. Awe Factor & Modular Architecture (`awe_factor`)
+- **Starlight Bioluminescence & Sky Celestials (`src/game/three/beachEnvironment.ts`, `src/game/three/beachProps.ts`)**: Added a sunset horizon sun disc, night moon, twinkling starfield, water specular shimmer path, and pulsing bioluminescent cyan shoreline/wave glow in Starlight mode.
+- **Floating Mood Emotes & Composable <500 LOC Modules (`src/components/MoodEmoteOverlay.tsx`, `src/hooks/useMoodEmotes.ts`)**: Added rising floating mood emotes (`❤️`, `✨`, `🎵`, `🐾`) on companion pets and round finishes while splitting scene/HUD helpers cleanly so all code files remain under 500 lines.
+
+---
+
 ## [1.6.0] - 2026-11-12 — 1,000-Persona Playtest Crucible & Living Beach Update
 
 ### 1,000-Persona Playtest Summary
