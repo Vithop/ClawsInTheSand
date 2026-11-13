@@ -24,9 +24,8 @@ import {
   loadScoreStats,
   saveScoreStats,
 } from './game/souvenirs';
-import { canTriggerPetReaction } from './game/interactionGuards';
 import {
-  PET_NOTICES,
+  KEY_HINTS_NOTICES,
   SOUVENIR_COLLECT_NOTICES,
   SOUVENIR_DROP_NOTICES,
   TIME_MODE_NOTICES,
@@ -42,6 +41,7 @@ import { TitleScreen } from './components/TitleScreen';
 import { SouvenirModal } from './components/SouvenirModal';
 import { VersionedImprovementsModal } from './components/VersionedImprovementsModal';
 import { useBeachGameControls } from './hooks/useBeachGameControls';
+import { useCompanionBond } from './hooks/useCompanionBond';
 import { useMoodEmotes } from './hooks/useMoodEmotes';
 
 const TIME_MODES: TimeOfDay[] = ['sunny', 'sunset', 'starlight'];
@@ -73,24 +73,26 @@ export default function App() {
   const souvenirRef = useRef<SouvenirType | null>(null);
   const roundIdRef = useRef<number>(0);
   const tideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const petStatusTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastPetMsRef = useRef<Record<'cat' | 'dog', number>>({ cat: 0, dog: 0 });
 
   const [souvenirStats, setSouvenirStats] = useState<SouvenirStats>(loadSouvenirs);
   const [scoreStats, setScoreStats] = useState<GameScoreStats>(loadScoreStats);
   const [winStreak, setWinStreak] = useState<number>(0);
-  const [bondCount, setBondCount] = useState<number>(0);
-  const [recentlyPetted, setRecentlyPetted] = useState<'cat' | 'dog' | null>(null);
   const { emotes, spawnEmotes } = useMoodEmotes();
 
   const [isBagModalOpen, setIsBagModalOpen] = useState<boolean>(false);
   const [showInfoBanner, setShowInfoBanner] = useState<boolean>(false);
+  const [showKeyHints, setShowKeyHints] = useState<boolean>(false);
   const [isMuted, setIsMuted] = useState<boolean>(() => soundManager.getMuted());
   const [bannerNotice, setBannerNotice] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [isImprovementsOpen, setIsImprovementsOpen] = useState<boolean>(false);
 
   const sceneRef = useRef<BeachScene3D | null>(null);
+  const { bondCount, recentlyPetted, handlePetCharacter } = useCompanionBond({
+    sceneRef,
+    spawnEmotes,
+    setBannerNotice,
+  });
 
   useEffect(() => {
     const handleFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -98,7 +100,6 @@ export default function App() {
     return () => {
       document.removeEventListener('fullscreenchange', handleFsChange);
       if (tideTimeoutRef.current) clearTimeout(tideTimeoutRef.current);
-      if (petStatusTimeoutRef.current) clearTimeout(petStatusTimeoutRef.current);
     };
   }, []);
 
@@ -165,24 +166,6 @@ export default function App() {
     setInTitleScreen(false);
     startNewRound();
   }, [startNewRound]);
-
-  const handlePetCharacter = useCallback(
-    (who: 'cat' | 'dog') => {
-      const nowMs = Date.now();
-      if (!canTriggerPetReaction(lastPetMsRef.current[who], nowMs)) return;
-      lastPetMsRef.current[who] = nowMs;
-
-      sceneRef.current?.triggerCharacterPet(who);
-      setBondCount((prev) => prev + 1);
-      setRecentlyPetted(who);
-      if (petStatusTimeoutRef.current) clearTimeout(petStatusTimeoutRef.current);
-      petStatusTimeoutRef.current = setTimeout(() => setRecentlyPetted(null), 1600);
-
-      spawnEmotes(who === 'cat' ? ['❤️', '🎵', '🐾'] : ['❤️', '✨', '🦴'], who);
-      setBannerNotice(PET_NOTICES[who]);
-    },
-    [spawnEmotes]
-  );
 
   const handleMatchEnd = useCallback(
     (outcome: 'cat_win' | 'dog_win' | 'tie', winLine: WinningLine | null, activeRound: number) => {
@@ -355,7 +338,15 @@ export default function App() {
     setIsMuted(soundManager.toggleMute());
   }, []);
 
-  const hasModalOpen = isBagModalOpen || isImprovementsOpen;
+  const toggleKeyHints = useCallback(() => {
+    setShowKeyHints((prev) => {
+      const next = !prev;
+      setBannerNotice(next ? KEY_HINTS_NOTICES.shown : KEY_HINTS_NOTICES.hidden);
+      return next;
+    });
+  }, []);
+
+  const hasModalOpen = isBagModalOpen || isImprovementsOpen || showInfoBanner;
   const closeOverlays = useCallback(() => {
     setIsBagModalOpen(false);
     setIsImprovementsOpen(false);
@@ -375,6 +366,7 @@ export default function App() {
     onToggleFullscreen: toggleFullscreen,
     onCycleTimeOfDay: cycleTimeOfDay,
     onPetCharacter: handlePetCharacter,
+    onToggleKeyHints: toggleKeyHints,
     onToggleBag: () => setIsBagModalOpen((prev) => !prev),
     onCloseOverlays: closeOverlays,
   });
@@ -399,8 +391,7 @@ export default function App() {
     !isDogThinking &&
     !isAnimatingMove &&
     !souvenir &&
-    !hasModalOpen &&
-    !showInfoBanner;
+    !hasModalOpen;
 
   return (
     <div className="fixed inset-0 w-screen h-screen overflow-hidden font-sans select-none bg-sky-300">
@@ -408,6 +399,7 @@ export default function App() {
         board={board}
         turn={currentTurn}
         isInteractive={isInteractive}
+        showKeyHints={showKeyHints}
         winningLine={winningLine}
         souvenir={souvenir}
         souvenirCollected={souvenirCollected}
@@ -428,6 +420,8 @@ export default function App() {
         onRestartRound={startNewRound}
         isMuted={isMuted}
         onToggleMute={handleToggleMute}
+        showKeyHints={showKeyHints}
+        onToggleKeyHints={toggleKeyHints}
         isFullscreen={isFullscreen}
         onToggleFullscreen={toggleFullscreen}
         onOpenImprovements={() => setIsImprovementsOpen(true)}

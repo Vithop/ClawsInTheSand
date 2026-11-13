@@ -14,6 +14,7 @@ interface BeachBoard3DProps {
   board: BoardState;
   turn: Player;
   isInteractive: boolean;
+  showKeyHints?: boolean;
   winningLine: WinningLine | null;
   souvenir: SouvenirType | null;
   souvenirCollected: boolean;
@@ -28,7 +29,8 @@ interface BeachBoard3DProps {
 export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
   board,
   isInteractive,
-  winningLine,
+  showKeyHints = false,
+  winningLine: _winningLine,
   souvenir,
   souvenirCollected,
   timeOfDay = 'sunny',
@@ -124,7 +126,7 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
         {board.map((cellValue, idx) => {
           const row = Math.floor(idx / 3) + 1;
           const col = (idx % 3) + 1;
-          const isWinningCell = winningLine?.includes(idx) ?? false;
+          const showBadge = showKeyHints && isInteractive && cellValue === null && !souvenir;
           const label = cellValue
             ? `Row ${row}, Column ${col} (Key ${idx + 1}): ${
                 cellValue === 'cat' ? 'Cat scratch' : 'Dog paw'
@@ -140,12 +142,12 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
               disabled={!isInteractive || cellValue !== null}
               onClick={() => isInteractive && cellValue === null && onCellClick(idx)}
               className={`w-full h-full pointer-events-none focus:pointer-events-auto rounded-xl transition-all cursor-pointer flex items-center justify-center font-black text-amber-950 ${
-                isWinningCell
-                  ? 'opacity-100 ring-2 ring-amber-400 bg-amber-300/20'
+                showBadge
+                  ? 'opacity-100'
                   : 'opacity-0 focus:opacity-100 focus:bg-amber-300/30 focus:ring-2 focus:ring-amber-500'
               }`}
             >
-              <span className="text-xs bg-white/80 px-1.5 py-0.5 rounded-md shadow-xs">
+              <span className="text-xs bg-white/90 text-amber-950 border border-amber-300 px-2 py-0.5 rounded-full shadow-sm">
                 {idx + 1}
               </span>
             </button>
@@ -203,7 +205,7 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
                     {souvenir === 'kitten' && 'Rescue Kitten!'}
                     {souvenir === 'bone' && 'Give Buster Bone!'}
                   </span>
-                  <span className="text-xs text-amber-800/80 font-medium">
+                  <span className="text-xs text-amber-900 font-medium">
                     {souvenir === 'fish' && 'The 3D tide washed up a fresh catch for you'}
                     {souvenir === 'kitten' && 'A tie left a cozy kitten in a seashell souvenir'}
                     {souvenir === 'bone' && 'Tide left a tasty bone for your dog buddy Buster'}

@@ -15,6 +15,7 @@ interface BeachGameControlsOptions {
   onToggleFullscreen: () => void;
   onCycleTimeOfDay: () => void;
   onPetCharacter: (who: 'cat' | 'dog') => void;
+  onToggleKeyHints: () => void;
   onToggleBag: () => void;
   onCloseOverlays: () => void;
 }
@@ -36,6 +37,7 @@ export function useBeachGameControls({
   onToggleFullscreen,
   onCycleTimeOfDay,
   onPetCharacter,
+  onToggleKeyHints,
   onToggleBag,
   onCloseOverlays,
 }: BeachGameControlsOptions) {
@@ -73,6 +75,8 @@ export function useBeachGameControls({
         onNextRound();
       } else if (e.key === 'b' || e.key === 'B') {
         onToggleBag();
+      } else if (e.key === 'h' || e.key === 'H') {
+        onToggleKeyHints();
       } else if (e.key === 'f' || e.key === 'F') {
         onToggleFullscreen();
       } else if (e.key === 't' || e.key === 'T') {
@@ -97,6 +101,7 @@ export function useBeachGameControls({
     onToggleFullscreen,
     onCycleTimeOfDay,
     onPetCharacter,
+    onToggleKeyHints,
     onToggleBag,
     onCloseOverlays,
   ]);

@@ -15,6 +15,7 @@ import {
   Sunset,
   Moon,
   Sparkles,
+  Hash,
 } from 'lucide-react';
 
 interface TopHudBarProps {
@@ -26,6 +27,8 @@ interface TopHudBarProps {
   onRestartRound: () => void;
   isMuted: boolean;
   onToggleMute: () => void;
+  showKeyHints: boolean;
+  onToggleKeyHints: () => void;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
   onOpenImprovements: () => void;
@@ -46,6 +49,8 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
   onRestartRound,
   isMuted,
   onToggleMute,
+  showKeyHints,
+  onToggleKeyHints,
   isFullscreen,
   onToggleFullscreen,
   onOpenImprovements,
@@ -102,13 +107,16 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
           <span className="hidden lg:inline text-[11px]">{timeLabels[timeOfDay]}</span>
         </button>
 
-        {/* Difficulty Selector in Header */}
-        <div className="relative hidden sm:flex items-center bg-stone-800/85 rounded-xl px-2.5 py-1 text-xs">
+        {/* Difficulty Selector in Header (auto-blurs so [1-9] keys never trap focus) */}
+        <div className="relative hidden sm:flex items-center whitespace-nowrap bg-stone-800/85 rounded-xl px-2.5 py-1 text-xs">
           <span className="text-amber-200 mr-1.5 text-[11px] font-bold">Buster:</span>
           <select
             aria-label="Select AI Difficulty"
             value={difficulty}
-            onChange={(e) => onSetDifficulty(e.target.value as Difficulty)}
+            onChange={(e) => {
+              onSetDifficulty(e.target.value as Difficulty);
+              e.currentTarget.blur();
+            }}
             className="bg-transparent text-white font-bold text-xs focus:outline-none cursor-pointer"
           >
             <option value="easy" className="text-stone-900">
@@ -123,6 +131,21 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
           </select>
           <ChevronDown className="w-3 h-3 text-amber-200 ml-1 pointer-events-none" />
         </div>
+
+        {/* Toggle Key Number Grid Hints */}
+        <button
+          type="button"
+          aria-label={showKeyHints ? 'Hide grid number hints [H]' : 'Show grid number hints [H]'}
+          title={showKeyHints ? 'Hide grid numbers [H]' : 'Show grid numbers [H]'}
+          onClick={onToggleKeyHints}
+          className={`p-1.5 rounded-xl transition-colors cursor-pointer ${
+            showKeyHints
+              ? 'bg-amber-500 text-white'
+              : 'bg-stone-800/85 hover:bg-stone-700 text-white'
+          }`}
+        >
+          <Hash className="w-4 h-4" />
+        </button>
 
         {/* Restart Round Button */}
         <button
@@ -187,19 +210,19 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
           <div className="bg-white/95 rounded-2xl p-4 border-2 border-amber-300 shadow-2xl text-xs text-amber-950 flex items-start justify-between">
             <div>
               <p className="font-bold text-sm mb-1.5">🐾 Beach Rules, Shortcuts & Souvenirs:</p>
-              <ul className="space-y-1 text-amber-800 text-xs">
+              <ul className="space-y-1 text-amber-900 text-xs sm:text-sm font-medium">
                 <li>
                   • <b>Win / Tie / Loss</b>: Tide leaves a <b>Fish 🐟</b>, <b>Kitten 🐱</b>, or{' '}
-                  <b>Bone 🦴</b>!
+                  <b>Bone 🦴</b>! Click cards in your Bag for Field Guide lore.
                 </li>
                 <li>
-                  • <b>Pet Companions</b>: Click Buster, Whiskers&apos; 3D paws, the beach crab, or
-                  either avatar card (or press <b>[P]</b>)!
+                  • <b>Pet Companions & Props</b>: Click Buster, Whiskers&apos; 3D paws, the beach
+                  crab, the beach ball, or avatar cards (press <b>[P]</b> to team-cheer!).
                 </li>
                 <li>
-                  • <b>Shortcuts</b>: <b>[1-9]</b> Scratch · <b>[Space/Enter]</b> Souvenir ·{' '}
-                  <b>[T]</b> Time · <b>[R]</b> Restart · <b>[B]</b> Bag · <b>[M]</b> Mute ·{' '}
-                  <b>[Esc]</b> Close
+                  • <b>Shortcuts</b>: <b>[1-9]</b> Scratch · <b>[H]</b> Grid Keys ·{' '}
+                  <b>[Space/Enter]</b> Souvenir · <b>[T]</b> Time · <b>[R]</b> Restart ·{' '}
+                  <b>[B]</b> Bag · <b>[M]</b> Mute · <b>[Esc]</b> Close
                 </li>
               </ul>
             </div>
