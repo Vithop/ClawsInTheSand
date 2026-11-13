@@ -297,6 +297,42 @@ export const VERSION_IMPROVEMENTS: ImprovementCycle[] = [
       ],
     },
   },
+  {
+    version: 'v1.8.0',
+    cycleName: '12-Agent Live Browser Playtest Synthesis: Proportions, Raycast Priority & Cove Polish',
+    difficulty: 'all',
+    roundsPlayed: 1000,
+    stats: {
+      catWins: 333,
+      dogWins: 345,
+      ties: 322,
+      souvenirsEarned: {
+        fish: 333,
+        kitten: 322,
+        bone: 345,
+      },
+    },
+    summary:
+      'Deployed 12 parallel live Chromium browser subagents across kids, teens, bad actors, and seniors to visually inspect screenshots and gameplay; eliminated top-row paw raycast interception, sculpted Buster’s proportions, balanced Starlight moonlit exposure, and added [H] grid hints, buddy combos, and interactive beach ball lore.',
+    reflections: {
+      animation: [
+        'Sculpted Puppy Buster Proportions: Replaced upward plank ears and tall chest-blocking leg cylinders with hanging floppy retriever ears, rounded cream muzzle, gold collar tag, and compact front legs so his cyan bandana and face stay cleanly visible.',
+        'Foreground Paw Clearance & Strike Impulse: Tucked Whiskers resting paws cleanly out of bottom corner cells and added subtle camera impact micro-impulse on claw scratches, stamps, and 3-in-a-row celebrations.',
+      ],
+      controls: [
+        'Board-First Raycast Hierarchy & Auto-Blur: Prioritized empty 3x3 board cell hits ahead of companion meshes so top-row cells never misregister as pets, and blurred difficulty <select> on change so [1-9] keys never get trapped.',
+        'Toggleable [H] Key Grid Hints & Modal Input Lock: Added an [H] toggle for crisp on-board 1-9 key badges, removed lingering 2D post-wash yellow cell squares, and included the Info banner in modal hotkey locking.',
+      ],
+      ui: [
+        'Interactive Souvenir Field Guide & Scrim Contrast: Added clickable Fish/Kitten/Bone cards in Beach Treasure Bag with companion lore notes, bumped Info banner readability, and darkened modal backdrops without slow blur filters.',
+        'Best Beach Buddies Synchronized Cheer: Alternating pets between Whiskers and Buster or reaching every 3rd Bond Heart triggers a synchronized dual-character celebration and floating confetti emotes.',
+      ],
+      codebase: [
+        'Moonlit Starlight Shader Balance & Interactive Beach Ball: Tuned Starlight directional/hemisphere fill and translucent ocean wave crests while adding clickable 3D beach ball bounce physics + Web Audio thump.',
+        'Composable useCompanionBond Hook (<500 LOC): Extracted companion bond state and throttling out of App.tsx into src/hooks/useCompanionBond.ts so every module stays strictly under 500 lines.',
+      ],
+    },
+  },
 ];
 
 export const LATEST_VERSION_ID =

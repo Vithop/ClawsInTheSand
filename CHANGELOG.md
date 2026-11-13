@@ -2,6 +2,40 @@
 
 All notable changes to **Claws in the Sand** are documented in this file.
 
+## [1.8.0] - 2026-11-13 — 12-Agent Live Browser Playtest Synthesis & 3D Cove Refinement
+
+### Live Multi-Agent Browser Playtest Summary
+- **12 Parallel Live Chromium Subagents Dispatched**: Observed and visually inspected screenshots across Child (`SandcastleLeo` age 6, `SunnyLily` age 7, `ShellSeekerMaya` age 9), Teen/Young (`ReflexKai` age 15, `ArcadeAlex` age 17, `LoFiChloe` age 18), Bad Actor (`GlitchHunter` age 24, `ChaosVex` age 27, `BoundaryZack` age 34, `RapidResetRory` age 26), and Older (`GrandmaEleanor` age 68, `CritiqueArthur` age 69, `CozyMartha` age 76) personas on `http://localhost:3000/`.
+- **High-Priority Real-Browser Bugs Caught & Resolved**:
+  - Top-row sand clicks accidentally triggering Buster pets instead of carving cells `1`–`3`.
+  - Difficulty `<select>` trapping DOM focus and consuming subsequent `[1-9]` / `[R]` / `[T]` / `[P]` hotkeys.
+  - Info banner failing to block global hotkeys while open (`showInfoBanner` excluded from `hasModalOpen`).
+  - Misaligned 2D winning-cell square ring lingering over the cleaned board and overlapping 3D souvenirs.
+  - Overly bright Starlight mode sand exposure, harsh horizontal wave bars, tall chest-blocking Buster front legs, upward plank ears, and offscreen cove props.
+
+### Improvements Implemented by Focus Area
+
+#### 1. Animation Quality (`animation_quality`)
+- **Sculpted Golden Retriever Proportions (`src/game/three/dogCharacter.ts`)**: Replaced rigid plank ears and boxy muzzle with drooping rounded floppy ears, a sculpted oval cream muzzle, gold collar tag, and compact front legs so Buster's face and cyan bandana stay cleanly visible.
+- **Foreground Paw Clearance & Tactile Camera Impulse (`src/game/three/catPaws.ts`, `src/game/three/beachScene3D.ts`)**: Repositioned Whiskers' resting paws cleanly clear of bottom corner cells `7` & `9` and added subtle micro-impulse camera feedback during sand scratches, dog stamps, and 3-in-a-row celebrations.
+
+#### 2. User Experience & Input Safety (`ux`)
+- **Board-First Raycast Hierarchy (`src/game/three/scenePointerEvents.ts`)**: Reordered `handlePointerDown` so valid empty 3x3 board cell raycasts take strict priority ahead of foreground cat paws and Buster's mesh.
+- **Auto-Blur Selector & Modal Hotkey Guard (`src/components/TopHudBar.tsx`, `src/App.tsx`)**: Blurred difficulty `<select>` immediately on change, prevented label wrapping via `whitespace-nowrap`, and included `showInfoBanner` in `hasModalOpen`.
+- **Toggleable `[H]` Grid Key Hints & Clean Post-Wash View (`src/components/BeachBoard3D.tsx`, `src/hooks/useBeachGameControls.ts`)**: Added `[H]` hotkey and header button for toggling crisp `1`–`9` cell badges on demand, removed the misaligned 2D winning-cell overlay box, and increased modal backdrop contrast.
+
+#### 3. Beach Design (`beach_design`)
+- **Moonlit Starlight Exposure & Ocean Wave Softening (`src/game/three/beachEnvironment.ts`)**: Calibrated Starlight lighting (`sunIntensity: 0.45`, cool indigo fill) and translucent rolling wave crests so night sand feels authentically moonlit and waves read gently behind Buster.
+- **Cove Framing & Interactive 3D Beach Ball (`src/game/three/beachProps.ts`, `src/game/three/beachScene3D.ts`, `src/audio/soundEffects.ts`)**: Adjusted camera distance and moved coastal props (`beachBall`, sandcastle, palm trees, crab) slightly inward into viewport framing, and made the 3D beach ball bounce and spin with synthesized `playBallBounce()` audio on click.
+
+#### 4. Character Interactivity (`character_interactivity`)
+- **Best Beach Buddies Combo (`src/hooks/useCompanionBond.ts`, `src/game/interactionGuards.ts`, `src/game/bannerCopy.ts`)**: Added `shouldTriggerBuddyCombo` so alternating pets between Whiskers and Buster (or hitting every 3rd Bond Heart) triggers a joint dual-character celebration and celebratory emote burst.
+
+#### 5. Awe Factor & Modular Architecture (`awe_factor`)
+- **Interactive Souvenir Field Guide Lore (`src/components/SouvenirModal.tsx`)**: Turned Fish Snack, Kitten, and Buster Bone cards into interactive Field Guide buttons revealing illustrated companion stories and care tips, while extracting `useCompanionBond` so every file stays strictly under 500 lines.
+
+---
+
 ## [1.7.0] - 2026-11-13 — 1,000-Persona Synthesis, Living Diorama & Hardening Update
 
 ### 1,000-Persona Playtest Summary

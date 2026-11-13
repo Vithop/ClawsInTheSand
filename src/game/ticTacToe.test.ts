@@ -14,7 +14,9 @@ import {
   clampDeltaTime,
   computeSouvenirSpawnBounce,
   computeTideWaveZ,
+  shouldTriggerBuddyCombo,
 } from './interactionGuards';
+import { LATEST_VERSION_ID, LATEST_VERSION_LABEL } from './versionHistory';
 
 test('createEmptyBoard initializes with 9 null values', () => {
   const board = createEmptyBoard();
@@ -201,4 +203,18 @@ test('interactionGuards clampDeltaTime, throttle petting, ease tide Z, and bounc
   assert.ok(initialBounce.yOffset > 0 && initialBounce.scale < 1);
   const settledBounce = computeSouvenirSpawnBounce(0.8);
   assert.deepEqual(settledBounce, { yOffset: 0, scale: 1 });
+});
+
+test('shouldTriggerBuddyCombo detects alternating companion pets and every 3rd bond heart', () => {
+  assert.equal(shouldTriggerBuddyCombo(null, 'cat', 0), false);
+  assert.equal(shouldTriggerBuddyCombo(null, 'cat', 1), false);
+  assert.equal(shouldTriggerBuddyCombo('cat', 'cat', 2), false);
+  assert.equal(shouldTriggerBuddyCombo('cat', 'dog', 2), true);
+  assert.equal(shouldTriggerBuddyCombo('dog', 'dog', 3), true);
+  assert.equal(shouldTriggerBuddyCombo('dog', 'cat', 4), true);
+});
+
+test('versionHistory exposes v1.8.0 as latest version label', () => {
+  assert.equal(LATEST_VERSION_ID, 'v1.8.0');
+  assert.equal(LATEST_VERSION_LABEL, 'v1.8');
 });
