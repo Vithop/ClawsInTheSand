@@ -4,10 +4,17 @@ import {
   createEmptyBoard,
   checkGameResult,
   getAvailableMoves,
+  getBoardThreatState,
   getDogMove,
   isValidCellMove,
   type BoardState,
 } from './ticTacToe';
+import {
+  canTriggerPetReaction,
+  clampDeltaTime,
+  computeSouvenirSpawnBounce,
+  computeTideWaveZ,
+} from './interactionGuards';
 
 test('createEmptyBoard initializes with 9 null values', () => {
   const board = createEmptyBoard();
@@ -149,4 +156,49 @@ test('isValidCellMove rejects out-of-bounds, NaN, non-integer, and occupied cell
   assert.equal(isValidCellMove(board, 4), false);
   assert.equal(isValidCellMove(board, 0), true);
   assert.equal(isValidCellMove(board, 8), true);
+});
+
+test('getBoardThreatState detects cat and dog 2-in-a-row threats without false positives', () => {
+  const calm: BoardState = ['cat', null, null, null, 'dog', null, null, null, null];
+  assert.deepEqual(getBoardThreatState(calm), {
+    hasThreat: false,
+    catThreatCells: [],
+    dogThreatCells: [],
+  });
+
+  const tense: BoardState = ['cat', 'cat', null, 'dog', 'dog', null, null, null, null];
+  const threat = getBoardThreatState(tense);
+  assert.equal(threat.hasThreat, true);
+  assert.deepEqual(threat.catThreatCells, [2]);
+  assert.deepEqual(threat.dogThreatCells, [5]);
+
+  const finished: BoardState = ['cat', 'cat', 'cat', 'dog', 'dog', null, null, null, null];
+  assert.equal(getBoardThreatState(finished).hasThreat, false);
+});
+
+test('getDogMove does not mutate the caller board array', () => {
+  const board: BoardState = ['cat', 'dog', null, null, 'cat', null, null, null, null];
+  const snapshot = [...board];
+  getDogMove(board, 'hard');
+  assert.deepEqual(board, snapshot);
+});
+
+test('interactionGuards clampDeltaTime, throttle petting, ease tide Z, and bounce souvenirs', () => {
+  assert.equal(clampDeltaTime(-0.5), 0);
+  assert.equal(clampDeltaTime(Number.NaN), 0);
+  assert.equal(clampDeltaTime(0.016), 0.016);
+  assert.equal(clampDeltaTime(3.0, 0.05), 0.05);
+
+  assert.equal(canTriggerPetReaction(0, 100, 350), true);
+  assert.equal(canTriggerPetReaction(1000, 1200, 350), false);
+  assert.equal(canTriggerPetReaction(1000, 1360, 350), true);
+
+  assert.equal(computeTideWaveZ('surging', 0), -6);
+  assert.ok(Math.abs(computeTideWaveZ('surging', 1) - 1.8) < 1e-6);
+  assert.ok(Math.abs(computeTideWaveZ('retreating', 1) - -6) < 1e-6);
+
+  const initialBounce = computeSouvenirSpawnBounce(0);
+  assert.ok(initialBounce.yOffset > 0 && initialBounce.scale < 1);
+  const settledBounce = computeSouvenirSpawnBounce(0.8);
+  assert.deepEqual(settledBounce, { yOffset: 0, scale: 1 });
 });

@@ -10,6 +10,12 @@ export interface GameResult {
   winningLine: WinningLine | null;
 }
 
+export interface BoardThreatState {
+  hasThreat: boolean;
+  catThreatCells: number[];
+  dogThreatCells: number[];
+}
+
 export const WINNING_COMBOS: WinningLine[] = [
   [0, 1, 2], // Row 0
   [3, 4, 5], // Row 1
@@ -62,6 +68,40 @@ export function getAvailableMoves(board: BoardState): number[] {
     if (board[i] === null) moves.push(i);
   }
   return moves;
+}
+
+/**
+ * Detects whether either player currently threatens a 3-in-a-row win on the next move.
+ */
+export function getBoardThreatState(board: BoardState): BoardThreatState {
+  const catThreatCells = new Set<number>();
+  const dogThreatCells = new Set<number>();
+
+  if (checkGameResult(board).winner) {
+    return { hasThreat: false, catThreatCells: [], dogThreatCells: [] };
+  }
+
+  for (const [a, b, c] of WINNING_COMBOS) {
+    const cells = [
+      { idx: a, val: board[a] },
+      { idx: b, val: board[b] },
+      { idx: c, val: board[c] },
+    ];
+    const empty = cells.filter((cell) => cell.val === null);
+    if (empty.length !== 1) continue;
+
+    const cats = cells.filter((cell) => cell.val === 'cat').length;
+    const dogs = cells.filter((cell) => cell.val === 'dog').length;
+
+    if (cats === 2) catThreatCells.add(empty[0].idx);
+    if (dogs === 2) dogThreatCells.add(empty[0].idx);
+  }
+
+  return {
+    hasThreat: catThreatCells.size > 0 || dogThreatCells.size > 0,
+    catThreatCells: Array.from(catThreatCells),
+    dogThreatCells: Array.from(dogThreatCells),
+  };
 }
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
@@ -120,44 +160,45 @@ function minimax(
  * Computes the Dog's move based on chosen difficulty.
  */
 export function getDogMove(board: BoardState, difficulty: Difficulty = 'medium'): number {
-  const available = getAvailableMoves(board);
+  const workingBoard = [...board];
+  const available = getAvailableMoves(workingBoard);
   if (available.length === 0) return -1;
 
   // 1. Easy: Mostly random, slight preference for center or corners
   if (difficulty === 'easy') {
     // 30% chance to pick center if open, otherwise random
-    if (board[4] === null && Math.random() < 0.3) {
+    if (workingBoard[4] === null && Math.random() < 0.3) {
       return 4;
     }
     return available[Math.floor(Math.random() * available.length)];
   }
 
-  // 2. Medium: Checks for instant win, checks for instant block, otherwise 50% minimax / 50% random
+  // 2. Medium: Checks for instant win, checks for instant block, otherwise center / random
   if (difficulty === 'medium') {
     // Check if Dog can win in 1 move
     for (const move of available) {
-      board[move] = 'dog';
-      const res = checkGameResult(board);
-      board[move] = null;
+      workingBoard[move] = 'dog';
+      const res = checkGameResult(workingBoard);
+      workingBoard[move] = null;
       if (res.winner === 'dog') return move;
     }
 
     // Check if Cat can win in 1 move, block it
     for (const move of available) {
-      board[move] = 'cat';
-      const res = checkGameResult(board);
-      board[move] = null;
+      workingBoard[move] = 'cat';
+      const res = checkGameResult(workingBoard);
+      workingBoard[move] = null;
       if (res.winner === 'cat') return move;
     }
 
     // Center preference
-    if (board[4] === null) return 4;
+    if (workingBoard[4] === null) return 4;
 
     // Pick random available
     return available[Math.floor(Math.random() * available.length)];
   }
 
   // 3. Hard: Pure minimax
-  const res = minimax(board, 0, true);
+  const res = minimax(workingBoard, 0, true);
   return res.bestMove !== undefined ? res.bestMove : available[0];
 }

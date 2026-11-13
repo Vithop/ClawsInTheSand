@@ -9,6 +9,19 @@ class SoundManager {
   private ambientGain: GainNode | null = null;
   private ambientSource: AudioBufferSourceNode | null = null;
   private isAmbientPlaying: boolean = false;
+  private lastVocalTime: Record<'cat' | 'purr' | 'dog' | 'crab', number> = {
+    cat: 0,
+    purr: 0,
+    dog: 0,
+    crab: 0,
+  };
+
+  private canPlayVocal(kind: 'cat' | 'purr' | 'dog' | 'crab', minGapMs = 180): boolean {
+    const nowMs = Date.now();
+    if (nowMs - this.lastVocalTime[kind] < minGapMs) return false;
+    this.lastVocalTime[kind] = nowMs;
+    return true;
+  }
 
   private initContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -293,7 +306,7 @@ class SoundManager {
    * Cat meow vocoder simulation
    */
   public playCatMeow() {
-    if (this.isMuted) return;
+    if (this.isMuted || !this.canPlayVocal('cat')) return;
     const ctx = this.initContext();
     if (!ctx) return;
 
@@ -318,10 +331,75 @@ class SoundManager {
   }
 
   /**
+   * Warm feline purr + soft chirp when petting Whiskers or Whiskers' 3D paws
+   */
+  public playCatPurr() {
+    if (this.isMuted || !this.canPlayVocal('purr', 220)) return;
+    const ctx = this.initContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const purrOsc = ctx.createOscillator();
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    const masterGain = ctx.createGain();
+
+    purrOsc.type = 'triangle';
+    purrOsc.frequency.setValueAtTime(115, now);
+
+    lfo.type = 'sine';
+    lfo.frequency.setValueAtTime(24, now);
+    lfoGain.gain.setValueAtTime(0.07, now);
+
+    masterGain.gain.setValueAtTime(0.001, now);
+    masterGain.gain.linearRampToValueAtTime(0.16, now + 0.08);
+    masterGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+    lfo.connect(lfoGain);
+    lfoGain.connect(masterGain.gain);
+    purrOsc.connect(masterGain);
+    masterGain.connect(ctx.destination);
+
+    purrOsc.start(now);
+    lfo.start(now);
+    purrOsc.stop(now + 0.56);
+    lfo.stop(now + 0.56);
+
+    this.playCatMeow();
+  }
+
+  /**
+   * Playful tiny shell/pincer double clack when clicking the beach crab
+   */
+  public playCrabSnap() {
+    if (this.isMuted || !this.canPlayVocal('crab', 160)) return;
+    const ctx = this.initContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    [0, 0.09].forEach((offset) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(920, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(420, now + offset + 0.045);
+
+      gain.gain.setValueAtTime(0.15, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.055);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.06);
+    });
+  }
+
+  /**
    * Dog happy bark synthesis
    */
   public playDogBark(timeOffset?: number) {
     if (this.isMuted) return;
+    if (timeOffset === undefined && !this.canPlayVocal('dog')) return;
     const ctx = this.initContext();
     if (!ctx) return;
 
