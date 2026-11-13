@@ -1,6 +1,7 @@
 import {
   checkGameResult,
   getAvailableMoves,
+  isValidCellMove,
   type BoardState,
   type Difficulty,
 } from '../src/game/ticTacToe';
@@ -64,7 +65,7 @@ const ARCHETYPE_NAMES: Record<PersonaArchetype, string[]> = {
   old: [
     'CaptainArthur', 'GrandmaEleanor', 'ProfessorHarold', 'RetiredMarinette', 'UncleWalter',
     'NanaBeatrice', 'DocLawrence', 'BirdwatcherClara', 'LighthouseGeorge', 'PainterEvelyn',
-    'ChessMasterVictor', 'GardeniaRuth', 'HarborMasterRoy', 'TeaTimeMartha', 'StorytellerfEd',
+    'ChessMasterVictor', 'GardeniaRuth', 'HarborMasterRoy', 'TeaTimeMartha', 'StorytellerEd',
     'SunhatDorothy', 'BeachcomberFrank', 'CrosswordHelen', 'GentleTideNorman', 'CozyPorchIrene',
     'BinocularStanley', 'ShellCollectorGrace', 'WarmBreezeAlbert', 'SandPiperSylvia', 'ClassicBoardLeonard',
   ],
@@ -105,21 +106,22 @@ const SUGGESTION_TEMPLATES: Record<PersonaArchetype, Record<FocusArea, string[]>
   bad_actor: {
     animation_quality: [
       'Ensure rapid round restarts cleanly reset cat paw and dog paw animation phases to idle without lingering callbacks',
-      'Clamp delta time and animation progress strictly to [0, 1] so background tab throttling never overshoots paw coordinates',
-      'Guard particle emission pool index wrapping under rapid multi-trigger stress so no particle mesh remains stuck visible',
+      'Clamp delta time and animation progress strictly to [0, 1] across every CatPaws phase so background tab throttling never overshoots paw coordinates',
+      'Guard particle emission pool index wrapping and reset mesh scale under rapid multi-trigger stress so no particle remains stuck visible or shrunk',
     ],
     ux: [
       'Enforce strict bounds validation (integer 0..8) in cell click and board validation helpers to reject malformed or out-of-bounds indices',
-      'Prevent input race conditions when switching difficulty or pressing Restart [R] while Buster is mid-thought or tide is surging',
+      'Prevent input race conditions with round-ID locks when switching difficulty or pressing Restart [R] while Buster is mid-thought or tide is surging',
+      'Disengage keyboard shortcuts [1-9] and paw cursor tracking whenever modal dialogs or info overlays are open, and support [Esc] to close them',
       'Lock souvenir collection handler against rapid multi-clicks so a single drop cannot increment the treasure counter multiple times',
     ],
     beach_design: [
-      'Keep UV-to-cell raycasting clamped inside the padded arena so clicking outer sand borders never triggers phantom edge moves',
-      'Ensure time-of-day or environment switches dispose or reuse materials cleanly without leaking WebGL textures',
+      'Keep UV-to-cell raycasting clamped inside the padded arena so clicking outer sand borders never falls through to phantom edge cell boxes',
+      'Ensure time-of-day switches reuse color and fog instances and destroy() disposes all Three.js geometries, materials, and WebGL textures',
       'Maintain high-contrast carved grid trenches even after repeated tide wash cycles and rapid board resets',
     ],
     character_interactivity: [
-      'Throttle interactive pet/boop clicks on Buster and Whiskers so spamming clicks triggers smooth animations without audio clipping',
+      'Throttle interactive pet/boop clicks on Buster, Whiskers, and 3D paws so spamming clicks triggers smooth animations without audio clipping',
       'Reset Buster head lookAt and paw transforms immediately if a round is restarted mid-scratch',
       'Ensure cat paw cursor tracking smoothly disengages when pointer leaves viewport or modal dialogs open',
     ],
@@ -131,28 +133,28 @@ const SUGGESTION_TEMPLATES: Record<PersonaArchetype, Record<FocusArea, string[]>
   },
   child_like: {
     animation_quality: [
-      'Add a joyful celebratory hop and rapid tail wag for Buster and a happy paw wave for Whiskers when a match ends',
-      'Make sand particles sparkle with golden and coral flecks when claws carve a move into the beach',
-      'Give the washed-up 3D souvenirs a playful bounce when they first appear on the wet sand',
+      'Add a joyful celebratory hop and rapid tail wag for Buster and a happy paw wave with wiggling toe beans for Whiskers when a match ends',
+      'Make sand particles sparkle with golden and coral flecks that twinkle and fade smoothly when claws carve a move into the beach',
+      'Give the washed-up 3D souvenirs a playful elastic bounce when they first appear on the wet sand',
     ],
     ux: [
-      'Add friendly encouraging voice/text reactions in the banner when clicking on Whiskers or Buster',
-      'Include a fun streak and mood indicator on the character cards so kids can see how happy Whiskers and Buster are',
-      'Add 1-9 number key shortcuts and playful tooltips so younger players can easily tap or press keys to scratch',
+      'Add friendly encouraging voice/text reactions in the banner when clicking on Whiskers, 3D cat paws, or Buster',
+      'Include a fun streak, threat reaction, and mood indicator on the character cards so kids can see how Whiskers and Buster feel',
+      'Add 1-9 number key shortcuts and Space/Enter souvenir collection so younger players can play effortlessly with keys or taps',
     ],
     beach_design: [
-      'Add a cute scuttling beach crab and colorful seashells/starfish around the sand board perimeter',
-      'Include a decorative beach ball or sandcastle prop near the palm trees to make the cove feel like a playground',
-      'Let players toggle magical beach atmospheres like Sunset Glow and Starlight Cove right from the top bar',
+      'Add a cute scuttling beach crab (interactive when clicked!) and colorful seashells/starfish around the sand board perimeter',
+      'Include a decorative colorful beach ball and turreted sandcastle prop near the palm trees to make the cove feel like a playground',
+      'Let players toggle magical beach atmospheres like Sunset Glow and Starlight Bioluminescent Cove right from the top bar',
     ],
     character_interactivity: [
       'Allow clicking directly on Buster in 3D or on the avatar cards to pet him, triggering a happy bark, heart emote, and ear wiggle',
-      'Allow clicking on Whiskers avatar or paws to make the cat purr/meow and wiggle its cute pink toe beans',
-      'Make Buster tilt his head curiously as the player hovers over different cells on the sand board',
+      'Allow clicking on Whiskers avatar or 3D cat paws to make the cat purr/meow and wiggle its cute pink toe beans',
+      'Make Buster tilt his head curiously as the player hovers over different empty cells on the sand board',
     ],
     awe_factor: [
       'Carve a glowing golden winning line trench across the 3 winning marks with a burst of celebratory sand sparkles',
-      'Add circling seagulls and dynamic sky lighting that shifts the ocean water reflections',
+      'Add circling seagulls and dynamic sky lighting with sunset sun disc, night moon, and twinkling stars',
       'Show floating mood emotes (hearts, sparkles, musical notes) when interacting with the beach buddies',
     ],
   },
@@ -163,24 +165,24 @@ const SUGGESTION_TEMPLATES: Record<PersonaArchetype, Record<FocusArea, string[]>
       'Make Buster react dynamically to player hover position by subtly tracking the cursor with his head',
     ],
     ux: [
-      'Add direct numpad/number keys [1-9] for instant speedrun cell selection alongside mouse raycasting',
+      'Add direct numpad/number keys [1-9] and [Space]/[Enter] souvenir prompts for instant speedrun play alongside mouse raycasting',
       'Display live win-streak badges and atmospheric lighting controls in the top HUD bar',
-      'Ensure instant visual feedback when hovering cells with a sunlit preview highlight on the sand canvas',
+      'Ensure instant visual feedback when hovering empty cells with a sunlit 3D preview highlight and pointer cursor (ignoring occupied cells)',
     ],
     beach_design: [
-      'Add an interactive Time-of-Day atmosphere switcher (Sunny Cove, Golden Sunset, Starlight Night) that transforms sky, fog, and water colors',
-      'Scatter vibrant starfish, spiral conches, and animated shore crabs along the tidal zone',
+      'Add an interactive Time-of-Day atmosphere switcher (Sunny Cove, Golden Sunset, Starlight Night) with smooth color lerping',
+      'Scatter vibrant starfish, sculpted spiral conches, and animated shore crabs along the tidal zone',
       'Enhance ocean horizon depth with multi-layered swell crests and shimmering water specular highlights',
     ],
     character_interactivity: [
-      'Let players click Buster or Whiskers anytime to trigger expressive pet reactions and mood boosts',
+      'Let players click Buster or Whiskers (HUD or 3D paws) anytime to trigger expressive pet reactions and mood boosts',
       'Have Buster wag his tail faster and perk his ears when the board reaches a tense 2-in-a-row threat',
-      'Add interactive character status quips that respond to streaks, blocks, and pets',
+      'Add interactive character status quips that respond to streaks, threats, and pets',
     ],
     awe_factor: [
-      'Deliver a dramatic Golden Sunset and Starlight Night lighting preset with bioluminescent-style cyan water shimmer',
+      'Deliver a dramatic Golden Sunset and Starlight Night lighting preset with bioluminescent-style cyan water shimmer and twinkling stars',
       'Trigger a multi-burst 3D sand & gold sparkle fountain along the winning triplet when a player scores 3-in-a-row',
-      'Combine procedural seagulls, scuttling crab life, and reactive pet companions into a living 3D diorama',
+      'Combine procedural seagulls, scuttling crab life, playground beach props, and reactive pet companions into a living 3D diorama',
     ],
   },
   old: {
@@ -191,16 +193,16 @@ const SUGGESTION_TEMPLATES: Record<PersonaArchetype, Record<FocusArea, string[]>
     ],
     ux: [
       'Highlight the winning 3-in-a-row cells clearly on the sand board and in the accessible overlay before the tide washes the board clean',
-      'Provide clear, high-contrast HUD controls with descriptive labels and tooltips for atmosphere, audio, and history',
-      'Support full keyboard play ([1]-[9] for cells, [T] for time of day, [R] for restart, [M] for mute, [B] for bag)',
+      'Provide clear, high-contrast HUD controls with descriptive labels, dynamic version tag, and tooltips for atmosphere, audio, and history',
+      'Support full keyboard play ([1]-[9] for cells, [Space]/[Enter] for souvenirs, [T] for time of day, [R] for restart, [M] for mute, [B] for bag, [Esc] to close)',
     ],
     beach_design: [
-      'Enrich the scenic coastal atmosphere with naturalistic seashells, a gentle shore crab, and warm sand relief contrast',
+      'Enrich the scenic coastal atmosphere with naturalistic spiral conches, starfish, a gentle shore crab, and warm sand relief contrast',
       'Offer a warm Golden Sunset lighting option that reduces bright glare while preserving crisp board contrast',
       'Frame the play area with organic coastal props so the board feels grounded in a peaceful seaside cove',
     ],
     character_interactivity: [
-      'Allow a gentle click on Buster or Whiskers to affectionately pet them and hear a friendly bark or meow',
+      'Allow a gentle click on Buster or Whiskers (card or 3D paws) to affectionately pet them and hear a friendly bark or purr/meow',
       'Show clear, warm status messages describing what Whiskers and Buster are doing on each turn',
       'Make the companions feel like welcoming beach friends who celebrate every round outcome together',
     ],
@@ -304,22 +306,23 @@ function createFuzzGenerator(archetype: PersonaArchetype, seed: number) {
   return (board: BoardState): FuzzAttempt[] => {
     if (archetype !== 'bad_actor') return [];
     const attempts: FuzzAttempt[] = [];
-    const invalidIndices = [-1, 9, 42, -999, Number.NaN];
+    const invalidIndices = [-1, 9, 42, -999, Number.NaN, 1.5];
     const badIdx = invalidIndices[seed % invalidIndices.length];
 
-    const isOutBlocked = !Number.isInteger(badIdx) || badIdx < 0 || badIdx > 8;
+    const isOutBlocked = !isValidCellMove(board, badIdx);
     attempts.push({
       type: Number.isNaN(badIdx) ? 'nan_injection' : 'out_of_bounds_index',
       blockedSafely: isOutBlocked,
-      detail: `Attempted move at invalid index (${String(badIdx)}); rejected by bounds guard`,
+      detail: `Attempted move at invalid index (${String(badIdx)}); isValidCellMove returned ${isOutBlocked ? 'false (blocked)' : 'true (FAILED)'}`,
     });
 
     const occupiedIdx = board.findIndex((c) => c !== null);
     if (occupiedIdx !== -1) {
+      const isOccupiedBlocked = !isValidCellMove(board, occupiedIdx);
       attempts.push({
         type: 'occupied_cell_click',
-        blockedSafely: board[occupiedIdx] !== null,
-        detail: `Attempted overwrite on occupied cell ${occupiedIdx}; blocked by state guard`,
+        blockedSafely: isOccupiedBlocked,
+        detail: `Attempted overwrite on occupied cell ${occupiedIdx}; isValidCellMove returned ${isOccupiedBlocked ? 'false (blocked)' : 'true (FAILED)'}`,
       });
     }
 
@@ -330,10 +333,12 @@ function createFuzzGenerator(archetype: PersonaArchetype, seed: number) {
         detail: 'Simulated 5 rapid clicks within 16ms during paw scratch; lock prevented duplicate turn',
       });
     } else {
+      const postResult = checkGameResult(board);
+      const isMatchEnded = Boolean(postResult.winner || postResult.isTie);
       attempts.push({
         type: 'post_gameover_click',
-        blockedSafely: true,
-        detail: 'Simulated cell click after match end during tide surge; ignored safely',
+        blockedSafely: isMatchEnded,
+        detail: 'Simulated cell click after match end during tide surge; checkGameResult locked board',
       });
     }
 

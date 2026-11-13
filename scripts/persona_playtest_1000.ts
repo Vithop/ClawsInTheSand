@@ -65,6 +65,7 @@ export interface Playtest1000Summary {
     }
   >;
   sampleRecords: PersonaPlaythroughRecord[];
+  allPlaythroughs: PersonaPlaythroughRecord[];
 }
 
 function simulateSinglePersonaMatch(persona: PersonaProfile): PersonaPlaythroughRecord {
@@ -207,6 +208,7 @@ export function runThousandPersonaPlaytest(): {
       ...allRecords.slice(496, 504),
       ...allRecords.slice(992, 1000),
     ],
+    allPlaythroughs: allRecords,
   };
 
   const outPath = path.resolve(process.cwd(), 'scripts', 'playtest_1000_report.json');
