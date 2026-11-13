@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { createSandTexture } from './beachTextures';
+import { clampDeltaTime } from '../interactionGuards';
+import { populateBeachProps, updateBeachProps, type BeachPropsHandle } from './beachProps';
 
 export type TimeOfDay = 'sunny' | 'sunset' | 'starlight';
 
@@ -21,9 +23,83 @@ export interface BeachEnvironmentController {
   rollingWaveMeshes: RollingWaveItem[];
   crabGroup: THREE.Group;
   seagullGroups: THREE.Group[];
+  props: BeachPropsHandle;
   setTimeOfDay: (mode: TimeOfDay) => void;
-  update: (totalTime: number) => void;
+  triggerCrabReaction: () => void;
+  update: (totalTime: number, dt?: number) => void;
 }
+
+interface AtmospherePreset {
+  sky: THREE.Color;
+  fog: THREE.Color;
+  sunColor: THREE.Color;
+  sunIntensity: number;
+  sunPos: THREE.Vector3;
+  hemiSky: THREE.Color;
+  hemiGround: THREE.Color;
+  hemiIntensity: number;
+  oceanColor: THREE.Color;
+  swellColor: THREE.Color;
+  oceanEmissive: THREE.Color;
+  emissiveIntensity: number;
+  sunsetFactor: number;
+  starlightFactor: number;
+}
+
+const SHIMMER_SUNNY = new THREE.Color(0xe0f2fe);
+const SHIMMER_SUNSET = new THREE.Color(0xfef08a);
+const SHIMMER_STARLIGHT = new THREE.Color(0x22d3ee);
+
+const ATMOSPHERE_PRESETS: Record<TimeOfDay, AtmospherePreset> = {
+  sunny: {
+    sky: new THREE.Color(0x7dd3fc),
+    fog: new THREE.Color(0x7dd3fc),
+    sunColor: new THREE.Color(0xfff7ed),
+    sunIntensity: 1.8,
+    sunPos: new THREE.Vector3(3, 7, 4),
+    hemiSky: new THREE.Color(0xbae6fd),
+    hemiGround: new THREE.Color(0xfde047),
+    hemiIntensity: 0.85,
+    oceanColor: new THREE.Color(0x0284c7),
+    swellColor: new THREE.Color(0x0ea5e9),
+    oceanEmissive: new THREE.Color(0x0284c7),
+    emissiveIntensity: 0.04,
+    sunsetFactor: 0,
+    starlightFactor: 0,
+  },
+  sunset: {
+    sky: new THREE.Color(0xfb923c),
+    fog: new THREE.Color(0xf97316),
+    sunColor: new THREE.Color(0xffedd5),
+    sunIntensity: 2.1,
+    sunPos: new THREE.Vector3(-4, 4.2, 2),
+    hemiSky: new THREE.Color(0xfda4af),
+    hemiGround: new THREE.Color(0xd97706),
+    hemiIntensity: 0.9,
+    oceanColor: new THREE.Color(0x0f766e),
+    swellColor: new THREE.Color(0x14b8a6),
+    oceanEmissive: new THREE.Color(0xf97316),
+    emissiveIntensity: 0.1,
+    sunsetFactor: 1,
+    starlightFactor: 0,
+  },
+  starlight: {
+    sky: new THREE.Color(0x0f172a),
+    fog: new THREE.Color(0x0f172a),
+    sunColor: new THREE.Color(0xe0f2fe),
+    sunIntensity: 1.35,
+    sunPos: new THREE.Vector3(2, 6, 3),
+    hemiSky: new THREE.Color(0x38bdf8),
+    hemiGround: new THREE.Color(0x92400e),
+    hemiIntensity: 0.78,
+    oceanColor: new THREE.Color(0x0369a1),
+    swellColor: new THREE.Color(0x06b6d4),
+    oceanEmissive: new THREE.Color(0x06b6d4),
+    emissiveIntensity: 0.42,
+    sunsetFactor: 0,
+    starlightFactor: 1,
+  },
+};
 
 export function createBeachEnvironment(
   scene: THREE.Scene,
@@ -47,6 +123,12 @@ export function createBeachEnvironment(
   const hemiLight = new THREE.HemisphereLight(0xbae6fd, 0xfde047, 0.85);
   scene.add(hemiLight);
 
+  // Reusable sky & fog instances so Time-of-Day transitions never reallocate
+  const bgColor = new THREE.Color(0x7dd3fc);
+  const fogInstance = new THREE.Fog(0x7dd3fc, 12, 38);
+  scene.background = bgColor;
+  scene.fog = fogInstance;
+
   // 2. Sand Ground Plane
   const { colorMap, bumpMap } = createSandTexture(512);
   const groundGeo = new THREE.PlaneGeometry(60, 60, 2, 2);
@@ -59,26 +141,39 @@ export function createBeachEnvironment(
   });
   const ground = new THREE.Mesh(groundGeo, groundMat);
   ground.rotation.x = -Math.PI / 2;
-  ground.position.y = 0;
   ground.receiveShadow = !isSoftwareGl;
   scene.add(ground);
 
-  // 3. Ocean Water Plane
+  // 3. Ocean Water Plane + Shimmering Specular Path
   const oceanGeo = new THREE.PlaneGeometry(90, 45);
   const oceanMat = new THREE.MeshStandardMaterial({
     color: 0x0284c7,
-    roughness: 0.18,
-    metalness: 0.35,
+    emissive: 0x0284c7,
+    emissiveIntensity: 0.04,
+    roughness: 0.16,
+    metalness: 0.4,
   });
   const ocean = new THREE.Mesh(oceanGeo, oceanMat);
   ocean.rotation.x = -Math.PI / 2;
   ocean.position.set(0, 0.015, -25);
   scene.add(ocean);
 
+  const shimmerMat = new THREE.MeshBasicMaterial({
+    color: 0xe0f2fe,
+    transparent: true,
+    opacity: 0.18,
+  });
+  const shimmerPath = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 22), shimmerMat);
+  shimmerPath.rotation.x = -Math.PI / 2;
+  shimmerPath.position.set(0, 0.018, -14);
+  scene.add(shimmerPath);
+
   // 4. Shoreline Foam Wash
   const shoreFoamGeo = new THREE.PlaneGeometry(90, 0.85);
   const shoreFoamMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
+    emissive: 0x22d3ee,
+    emissiveIntensity: 0,
     roughness: 0.7,
     transparent: true,
     opacity: 0.9,
@@ -112,8 +207,10 @@ export function createBeachEnvironment(
     );
     const swellMat = new THREE.MeshStandardMaterial({
       color: 0x0ea5e9,
+      emissive: 0x06b6d4,
+      emissiveIntensity: 0.05,
       roughness: 0.22,
-      metalness: 0.28,
+      metalness: 0.3,
     });
     const swellMesh = new THREE.Mesh(swellGeo, swellMat);
     swellMesh.rotation.z = Math.PI / 2;
@@ -123,6 +220,8 @@ export function createBeachEnvironment(
     const foamGeo = new THREE.CylinderGeometry(cfg.height * 0.35, cfg.height * 0.45, cfg.width, 10);
     const foamMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
+      emissive: 0x67e8f9,
+      emissiveIntensity: 0,
       roughness: 0.6,
       transparent: true,
       opacity: 0.92,
@@ -145,78 +244,97 @@ export function createBeachEnvironment(
     });
   });
 
-  // 6. Palm Trees
-  addPalmTree(scene, -3.8, -4.2);
-  addPalmTree(scene, -6.5, -5.5);
-  addPalmTree(scene, 3.8, -4.5);
-  addPalmTree(scene, 6.5, -5.8);
+  // 6. Playground Props, Palm Trees, Conches, Starfish & Celestials
+  const props = populateBeachProps(scene);
 
-  // 7. Decorative Starfish & Seashells around the board perimeter
-  addStarfish(scene, -1.25, -0.35, 0xf97316, 0.2);
-  addStarfish(scene, 1.32, 0.25, 0xf43f5e, -0.5);
-  addSeashellProp(scene, -1.18, 0.42, 0xfde68a);
-  addSeashellProp(scene, 1.18, -0.82, 0xfecdd3);
-
-  // 8. Scuttling 3D Beach Crab Companion
+  // 7. Scuttling 3D Beach Crab Companion
   const crabGroup = buildCrabMesh();
   crabGroup.position.set(1.45, 0.04, -1.1);
   scene.add(crabGroup);
 
-  // 9. Circling Coastal Seagulls in the Sky
+  // 8. Circling Coastal Seagulls in the Sky
   const seagullGroups = [buildSeagullMesh(), buildSeagullMesh()];
   seagullGroups[0].position.set(-3.5, 4.2, -10);
   seagullGroups[1].position.set(4.0, 4.8, -13);
   seagullGroups.forEach((g) => scene.add(g));
 
+  let targetMode: TimeOfDay = 'sunny';
+  let currentSunsetFactor = 0;
+  let currentStarlightFactor = 0;
+  let currentEmissiveBase = 0.04;
+  let crabHopTimer = 0;
+
   const setTimeOfDay = (mode: TimeOfDay) => {
-    if (mode === 'sunny') {
-      scene.background = new THREE.Color(0x7dd3fc);
-      scene.fog = new THREE.Fog(0x7dd3fc, 12, 38);
-      sunLight.color.setHex(0xfff7ed);
-      sunLight.intensity = 1.8;
-      sunLight.position.set(3, 7, 4);
-      hemiLight.color.setHex(0xbae6fd);
-      hemiLight.groundColor.setHex(0xfde047);
-      hemiLight.intensity = 0.85;
-      oceanMat.color.setHex(0x0284c7);
-      rollingWaveMeshes.forEach((w) => w.swellMesh.material.color.setHex(0x0ea5e9));
-    } else if (mode === 'sunset') {
-      scene.background = new THREE.Color(0xfb923c);
-      scene.fog = new THREE.Fog(0xf97316, 10, 36);
-      sunLight.color.setHex(0xffedd5);
-      sunLight.intensity = 2.1;
-      sunLight.position.set(-4, 4.2, 2);
-      hemiLight.color.setHex(0xfda4af);
-      hemiLight.groundColor.setHex(0xd97706);
-      hemiLight.intensity = 0.9;
-      oceanMat.color.setHex(0x0f766e);
-      rollingWaveMeshes.forEach((w) => w.swellMesh.material.color.setHex(0x14b8a6));
-    } else {
-      scene.background = new THREE.Color(0x0f172a);
-      scene.fog = new THREE.Fog(0x0f172a, 10, 34);
-      sunLight.color.setHex(0xe0f2fe);
-      sunLight.intensity = 1.35;
-      sunLight.position.set(2, 6, 3);
-      hemiLight.color.setHex(0x38bdf8);
-      hemiLight.groundColor.setHex(0x92400e);
-      hemiLight.intensity = 0.75;
-      oceanMat.color.setHex(0x0369a1);
-      rollingWaveMeshes.forEach((w) => w.swellMesh.material.color.setHex(0x06b6d4));
-    }
+    targetMode = mode;
   };
 
-  const update = (totalTime: number) => {
+  const triggerCrabReaction = () => {
+    crabHopTimer = 0.6;
+  };
+
+  const update = (totalTime: number, dt = 0.016) => {
+    const clampedDt = clampDeltaTime(dt, 0.05);
+    const lerpAlpha = 1 - Math.exp(-3.6 * clampedDt);
+    const target = ATMOSPHERE_PRESETS[targetMode];
+
+    bgColor.lerp(target.sky, lerpAlpha);
+    fogInstance.color.lerp(target.fog, lerpAlpha);
+    sunLight.color.lerp(target.sunColor, lerpAlpha);
+    sunLight.intensity = THREE.MathUtils.lerp(sunLight.intensity, target.sunIntensity, lerpAlpha);
+    sunLight.position.lerp(target.sunPos, lerpAlpha);
+    hemiLight.color.lerp(target.hemiSky, lerpAlpha);
+    hemiLight.groundColor.lerp(target.hemiGround, lerpAlpha);
+    hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, target.hemiIntensity, lerpAlpha);
+    oceanMat.color.lerp(target.oceanColor, lerpAlpha);
+    oceanMat.emissive.lerp(target.oceanEmissive, lerpAlpha);
+
+    currentSunsetFactor = THREE.MathUtils.lerp(currentSunsetFactor, target.sunsetFactor, lerpAlpha);
+    currentStarlightFactor = THREE.MathUtils.lerp(
+      currentStarlightFactor,
+      target.starlightFactor,
+      lerpAlpha
+    );
+    currentEmissiveBase = THREE.MathUtils.lerp(
+      currentEmissiveBase,
+      target.emissiveIntensity,
+      lerpAlpha
+    );
+
+    // Bioluminescent cyan shimmer pulse in Starlight mode + warm specular shimmer in Sunlight/Sunset
+    const bioPulse = 0.5 + 0.5 * Math.sin(totalTime * 2.6);
+    oceanMat.emissiveIntensity =
+      currentEmissiveBase + currentStarlightFactor * bioPulse * 0.25;
+    shoreFoamMat.emissiveIntensity = currentStarlightFactor * (0.25 + bioPulse * 0.45);
+    shimmerMat.color.lerpColors(
+      SHIMMER_SUNNY,
+      currentStarlightFactor > currentSunsetFactor ? SHIMMER_STARLIGHT : SHIMMER_SUNSET,
+      Math.max(currentSunsetFactor, currentStarlightFactor)
+    );
+    shimmerMat.opacity = 0.14 + Math.sin(totalTime * 3.1) * 0.05 + currentStarlightFactor * 0.14;
+    shimmerPath.position.x = -currentSunsetFactor * 2.4 + currentStarlightFactor * 2.0;
+
     for (const w of rollingWaveMeshes) {
       const cycle = totalTime * w.speed + w.phase;
       w.waveGroup.position.y = w.baseY + Math.sin(cycle) * w.amplitude;
       w.waveGroup.position.z = w.baseZ + Math.cos(cycle) * (w.amplitude * 0.9);
       w.waveGroup.rotation.x = Math.sin(cycle) * 0.12;
       w.foamMesh.material.opacity = 0.82 + Math.sin(cycle * 1.5) * 0.15;
+      w.swellMesh.material.color.lerp(target.swellColor, lerpAlpha);
+      w.swellMesh.material.emissiveIntensity =
+        0.04 + currentStarlightFactor * (0.35 + Math.sin(cycle * 2) * 0.2);
+      w.foamMesh.material.emissiveIntensity = currentStarlightFactor * (0.3 + bioPulse * 0.4);
     }
 
-    // Scuttling crab sideways motion & claw snap
+    updateBeachProps(props, totalTime, currentSunsetFactor, currentStarlightFactor);
+
+    // Scuttling crab sideways motion + click hop reaction
+    if (crabHopTimer > 0) {
+      crabHopTimer = Math.max(0, crabHopTimer - clampedDt);
+    }
+    const crabHop = crabHopTimer > 0 ? Math.abs(Math.sin((crabHopTimer / 0.6) * Math.PI * 2)) * 0.16 : 0;
     crabGroup.position.x = 1.45 + Math.sin(totalTime * 1.4) * 0.32;
-    crabGroup.rotation.z = Math.sin(totalTime * 9) * 0.08;
+    crabGroup.position.y = 0.04 + crabHop;
+    crabGroup.rotation.z = Math.sin(totalTime * (crabHopTimer > 0 ? 18 : 9)) * 0.1;
     crabGroup.rotation.y = -0.35 + Math.cos(totalTime * 1.4) * 0.15;
 
     // Gliding seagulls
@@ -236,60 +354,11 @@ export function createBeachEnvironment(
     rollingWaveMeshes,
     crabGroup,
     seagullGroups,
+    props,
     setTimeOfDay,
+    triggerCrabReaction,
     update,
   };
-}
-
-function addPalmTree(scene: THREE.Scene, x: number, z: number) {
-  const tree = new THREE.Group();
-  tree.position.set(x, 0, z);
-
-  const trunkGeo = new THREE.CylinderGeometry(0.18, 0.28, 4.5, 8);
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 });
-  const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-  trunk.position.set(0, 2.2, 0);
-  trunk.rotation.z = x > 0 ? -0.15 : 0.15;
-  tree.add(trunk);
-
-  const frondMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.8 });
-  for (let i = 0; i < 7; i++) {
-    const frondGeo = new THREE.ConeGeometry(0.45, 2.2, 4);
-    frondGeo.scale(1.2, 1, 0.2);
-    const frond = new THREE.Mesh(frondGeo, frondMat);
-    const angle = (i / 7) * Math.PI * 2;
-    frond.position.set(Math.cos(angle) * 0.8, 4.4, Math.sin(angle) * 0.8);
-    frond.rotation.set(Math.sin(angle) * 0.8, angle, Math.cos(angle) * 0.8);
-    tree.add(frond);
-  }
-
-  scene.add(tree);
-}
-
-function addStarfish(scene: THREE.Scene, x: number, z: number, color: number, rotY: number) {
-  const star = new THREE.Group();
-  star.position.set(x, 0.02, z);
-  star.rotation.y = rotY;
-  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.75 });
-  for (let i = 0; i < 5; i++) {
-    const armGeo = new THREE.ConeGeometry(0.04, 0.14, 5);
-    armGeo.rotateX(Math.PI / 2);
-    const arm = new THREE.Mesh(armGeo, mat);
-    const ang = (i / 5) * Math.PI * 2;
-    arm.position.set(Math.sin(ang) * 0.05, 0, Math.cos(ang) * 0.05);
-    arm.rotation.y = ang;
-    star.add(arm);
-  }
-  scene.add(star);
-}
-
-function addSeashellProp(scene: THREE.Scene, x: number, z: number, color: number) {
-  const shellGeo = new THREE.SphereGeometry(0.075, 10, 8);
-  shellGeo.scale(1.2, 0.45, 1.0);
-  const shellMat = new THREE.MeshStandardMaterial({ color, roughness: 0.5 });
-  const shell = new THREE.Mesh(shellGeo, shellMat);
-  shell.position.set(x, 0.02, z);
-  scene.add(shell);
 }
 
 function buildCrabMesh(): THREE.Group {

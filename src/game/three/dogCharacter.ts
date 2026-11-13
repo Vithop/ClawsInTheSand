@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { soundManager } from '../../audio/soundEffects';
+import { clampDeltaTime } from '../interactionGuards';
 
 export interface DogAnimCallback {
   onProgress?: (p: number) => void;
@@ -31,6 +32,7 @@ export class DogCharacter {
   private targetCellPos = new THREE.Vector3();
   private callbacks: DogAnimCallback | null = null;
   private petReactionTimer: number = 0;
+  private hasBoardThreat: boolean = false;
   private cursorLookTarget: THREE.Vector3 | null = null;
 
   constructor() {
@@ -230,6 +232,13 @@ export class DogCharacter {
   }
 
   /**
+   * Perks Buster's ears and speeds up tail wagging when the board has a 2-in-a-row threat.
+   */
+  public setBoardThreat(hasThreat: boolean) {
+    this.hasBoardThreat = hasThreat;
+  }
+
+  /**
    * Triggers the Dog's move carving animation in 3D
    */
   public startDogMoveAnimation(
@@ -253,19 +262,26 @@ export class DogCharacter {
   }
 
   public update(dt: number, totalTime: number) {
-    const clampedDt = Math.min(Math.max(dt, 0), 0.05);
+    const clampedDt = clampDeltaTime(dt, 0.05);
     if (this.petReactionTimer > 0) {
       this.petReactionTimer = Math.max(0, this.petReactionTimer - clampedDt);
     }
 
-    const wagSpeed = this.petReactionTimer > 0 ? 18 : 7.5;
-    const wagAmp = this.petReactionTimer > 0 ? 0.72 : 0.45;
-    const earPerk = this.petReactionTimer > 0 ? 0.18 : 0;
+    const wagSpeed = this.petReactionTimer > 0 ? 18 : this.hasBoardThreat ? 13.5 : 7.5;
+    const wagAmp = this.petReactionTimer > 0 ? 0.72 : this.hasBoardThreat ? 0.58 : 0.45;
+    const earPerk = this.petReactionTimer > 0 ? 0.18 : this.hasBoardThreat ? 0.1 : 0;
 
     // 1. Idle tail wagging & head bob
     this.tailMesh.rotation.z = Math.sin(totalTime * wagSpeed) * wagAmp;
     this.leftEar.rotation.z = 0.2 + earPerk + Math.sin(totalTime * 3) * 0.05;
     this.rightEar.rotation.z = -0.2 - earPerk - Math.sin(totalTime * 3) * 0.05;
+
+    const targetHeadZ = this.hasBoardThreat ? 0.19 : 0.15;
+    this.headGroup.position.z = THREE.MathUtils.lerp(
+      this.headGroup.position.z,
+      targetHeadZ,
+      clampedDt * 6
+    );
 
     // Joyful hop when petted
     this.group.position.y =
