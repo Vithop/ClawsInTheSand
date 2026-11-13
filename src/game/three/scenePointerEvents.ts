@@ -1,0 +1,149 @@
+import * as THREE from 'three';
+import { soundManager } from '../../audio/soundEffects';
+import { type SouvenirType } from '../souvenirs';
+import { type DynamicSandBoardTexture } from './beachTextures';
+import { type BeachEnvironmentController } from './beachEnvironment';
+import { type CatPaws } from './catPaws';
+import { type DogCharacter } from './dogCharacter';
+
+export interface ScenePointerContext {
+  dom: HTMLElement;
+  camera: THREE.PerspectiveCamera;
+  raycaster: THREE.Raycaster;
+  mouse: THREE.Vector2;
+  boardPlane: THREE.Mesh;
+  cellBoxes: THREE.Mesh[];
+  boardTexture: DynamicSandBoardTexture;
+  catPaws: CatPaws;
+  dog: DogCharacter;
+  env: BeachEnvironmentController;
+  souvenirGroup: THREE.Group;
+  isInteractive: () => boolean;
+  isEmptyCell: (cell: number) => boolean;
+  getActiveSouvenir: () => SouvenirType | null;
+  onHoverCellChange: (cell: number | null) => void;
+  onCellSelect: (cell: number) => void;
+  onSouvenirSelect: (type: SouvenirType) => void;
+  onCharacterPet: (who: 'cat' | 'dog') => void;
+  emitCrabParticles: (pos: THREE.Vector3) => void;
+}
+
+/**
+ * Composes pointer raycasting for board cells, souvenirs, Buster, Whiskers' 3D paws, and the beach crab.
+ */
+export function bindBeachScenePointerEvents(ctx: ScenePointerContext): () => void {
+  const { dom, raycaster, mouse, camera } = ctx;
+  const sandPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const sandHitPoint = new THREE.Vector3();
+
+  const getEmptyCellAtPointer = (): number | null => {
+    const boardHits = raycaster.intersectObject(ctx.boardPlane);
+    if (boardHits.length > 0 && boardHits[0].uv) {
+      const uvCell = ctx.boardTexture.getCellFromUV(boardHits[0].uv.x, boardHits[0].uv.y);
+      if (uvCell === null) return null;
+      return ctx.isEmptyCell(uvCell) ? uvCell : null;
+    }
+    const boxHits = raycaster.intersectObjects(ctx.cellBoxes);
+    if (boxHits.length > 0) {
+      const idx = boxHits[0].object.userData.cellIndex as number;
+      return ctx.isEmptyCell(idx) ? idx : null;
+    }
+    return null;
+  };
+
+  const updateMouseNDC = (e: MouseEvent): boolean => {
+    const rect = dom.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return false;
+    mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+    return true;
+  };
+
+  const handlePointerMove = (e: MouseEvent) => {
+    if (!updateMouseNDC(e)) return;
+    const interactive = ctx.isInteractive();
+    const hoveredCell = interactive ? getEmptyCellAtPointer() : null;
+    ctx.onHoverCellChange(hoveredCell);
+
+    const dogHits = raycaster.intersectObjects(ctx.dog.group.children, true);
+    const pawHits = raycaster.intersectObjects(ctx.catPaws.group.children, true);
+    const crabHits = raycaster.intersectObjects(ctx.env.crabGroup.children, true);
+
+    if (
+      (hoveredCell !== null && interactive) ||
+      dogHits.length > 0 ||
+      pawHits.length > 0 ||
+      crabHits.length > 0
+    ) {
+      dom.style.cursor = 'pointer';
+    } else {
+      dom.style.cursor = 'default';
+    }
+
+    if (interactive) {
+      const hit = raycaster.ray.intersectPlane(sandPlane, sandHitPoint);
+      if (hit) {
+        ctx.catPaws.setMouseTrackPoint(sandHitPoint, hoveredCell !== null);
+        ctx.dog.setCursorLookTarget(sandHitPoint);
+        return;
+      }
+    }
+
+    ctx.catPaws.setMouseTrackPoint(null, false);
+    ctx.dog.setCursorLookTarget(null);
+  };
+
+  const handlePointerLeave = () => {
+    ctx.onHoverCellChange(null);
+    ctx.catPaws.setMouseTrackPoint(null, false);
+    ctx.dog.setCursorLookTarget(null);
+  };
+
+  const handlePointerDown = (e: MouseEvent) => {
+    if (!updateMouseNDC(e)) return;
+
+    const activeSouvenir = ctx.getActiveSouvenir();
+    if (activeSouvenir) {
+      const souvenirHits = raycaster.intersectObjects(ctx.souvenirGroup.children, true);
+      if (souvenirHits.length > 0) {
+        ctx.onSouvenirSelect(activeSouvenir);
+        return;
+      }
+    }
+
+    if (raycaster.intersectObjects(ctx.dog.group.children, true).length > 0) {
+      ctx.onCharacterPet('dog');
+      return;
+    }
+
+    if (raycaster.intersectObjects(ctx.catPaws.group.children, true).length > 0) {
+      ctx.onCharacterPet('cat');
+      return;
+    }
+
+    if (raycaster.intersectObjects(ctx.env.crabGroup.children, true).length > 0) {
+      ctx.env.triggerCrabReaction();
+      soundManager.playCrabSnap();
+      ctx.emitCrabParticles(ctx.env.crabGroup.position.clone());
+      return;
+    }
+
+    if (ctx.isInteractive()) {
+      const cell = getEmptyCellAtPointer();
+      if (cell !== null) {
+        ctx.onCellSelect(cell);
+      }
+    }
+  };
+
+  dom.addEventListener('pointermove', handlePointerMove);
+  dom.addEventListener('pointerleave', handlePointerLeave);
+  dom.addEventListener('mousedown', handlePointerDown);
+
+  return () => {
+    dom.removeEventListener('pointermove', handlePointerMove);
+    dom.removeEventListener('pointerleave', handlePointerLeave);
+    dom.removeEventListener('mousedown', handlePointerDown);
+  };
+}

@@ -12,9 +12,13 @@ export function createParticlePool3D(scene: THREE.Scene): SandParticle3D[] {
   const colors = [0xdfb872, 0xc99f57, 0xfde047, 0xfb7185, 0xffedd5];
 
   for (let i = 0; i < 60; i++) {
+    const isSparkle = i % 5 === 2 || i % 5 === 3;
+    const color = colors[i % colors.length];
     const mat = new THREE.MeshStandardMaterial({
-      color: colors[i % colors.length],
-      roughness: 0.75,
+      color,
+      emissive: isSparkle ? color : 0x000000,
+      emissiveIntensity: isSparkle ? 0.45 : 0,
+      roughness: isSparkle ? 0.35 : 0.75,
     });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.visible = false;
@@ -41,6 +45,9 @@ export function updateParticlePool3D(particles: SandParticle3D[], dt: number) {
     p.mesh.position.x += p.vx * dt;
     p.mesh.position.y += p.vy * dt;
     p.mesh.position.z += p.vz * dt;
+
+    const lifeRatio = Math.min(1, p.life / Math.max(p.maxLife, 0.01));
+    p.mesh.scale.setScalar(Math.max(0.15, 1 - lifeRatio * 0.75));
 
     if (p.mesh.position.y < 0.015) {
       p.mesh.position.y = 0.015;
