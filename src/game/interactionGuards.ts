@@ -23,6 +23,19 @@ export function canTriggerPetReaction(
 }
 
 /**
+ * Returns true when petting alternates between Whiskers and Buster or hits a every-3rd bond heart.
+ */
+export function shouldTriggerBuddyCombo(
+  prevPetted: 'cat' | 'dog' | null,
+  currentPetted: 'cat' | 'dog',
+  nextBondCount: number
+): boolean {
+  if (nextBondCount <= 0) return false;
+  if (nextBondCount % 3 === 0) return true;
+  return prevPetted !== null && prevPetted !== currentPetted;
+}
+
+/**
  * Smooth quadratic ease-in-out curve in [0, 1].
  */
 export function easeInOutQuad(t: number): number {

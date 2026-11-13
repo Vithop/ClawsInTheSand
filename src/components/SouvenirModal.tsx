@@ -1,6 +1,33 @@
-import React from 'react';
-import { type SouvenirStats } from '../game/souvenirs';
-import { X, Award, Sparkles, Heart } from 'lucide-react';
+import React, { useState } from 'react';
+import { type SouvenirStats, type SouvenirType } from '../game/souvenirs';
+import { X, Award, Heart, BookOpen } from 'lucide-react';
+
+const SOUVENIR_LORE: Record<
+  SouvenirType,
+  { title: string; badge: string; story: string; tip: string }
+> = {
+  fish: {
+    title: 'Silver Shore Anchovy',
+    badge: 'Victory Catch',
+    story:
+      'Swept in by the warm afternoon tide whenever Whiskers outsmarts Buster with three crisp scratches in the sand.',
+    tip: 'Whiskers bats each fish playfully twice before nibbling.',
+  },
+  kitten: {
+    title: 'Seashell Tide Kitten',
+    badge: 'Tie Keepsake',
+    story:
+      'Found napping inside a pearlescent cove shell whenever Whiskers and Buster play to a polite stalemate.',
+    tip: 'Even Master Dog Buster pauses his digging to admire a nap.',
+  },
+  bone: {
+    title: 'Sun-Bleached Drift Bone',
+    badge: 'Buster Reward',
+    story:
+      'Buster insists every clever block earns a golden sand-tossed treat dug up right near the shoreline boardwalk.',
+    tip: 'Pet Buster directly after giving him a bone for double tail wags.',
+  },
+};
 
 interface SouvenirModalProps {
   isOpen: boolean;
@@ -13,6 +40,7 @@ export const SouvenirModal: React.FC<SouvenirModalProps> = ({
   onClose,
   stats,
 }) => {
+  const [selectedLore, setSelectedLore] = useState<SouvenirType | null>('fish');
   if (!isOpen) return null;
 
   const milestones = [
@@ -22,13 +50,14 @@ export const SouvenirModal: React.FC<SouvenirModalProps> = ({
     { target: 12, title: 'Cat & Dog Besties', desc: 'Plenty of fish snacks, kittens & bones shared', icon: '🐾' },
     { target: 20, title: 'Beach Sanctuary', desc: 'An undeniable legend of the sandy shores', icon: '👑' },
   ];
+  const activeLore = selectedLore ? SOUVENIR_LORE[selectedLore] : null;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="souvenir-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-amber-950/60 animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/75 animate-fade-in"
       onClick={onClose}
     >
       <div
@@ -71,35 +100,78 @@ export const SouvenirModal: React.FC<SouvenirModalProps> = ({
           </div>
         </div>
 
-        {/* 3 Categories Grid */}
-        <div className="grid grid-cols-3 gap-3 mb-5">
+        {/* 3 Interactive Souvenir Cards (Click to read Field Guide lore) */}
+        <div className="grid grid-cols-3 gap-3 mb-3">
           {/* Fish */}
-          <div className="bg-white/80 rounded-2xl p-3 border border-cyan-200 shadow-xs text-center flex flex-col items-center">
+          <button
+            type="button"
+            onClick={() => setSelectedLore('fish')}
+            className={`rounded-2xl p-3 border text-center flex flex-col items-center cursor-pointer transition-all ${
+              selectedLore === 'fish'
+                ? 'bg-cyan-50 border-cyan-400 ring-2 ring-cyan-300 shadow-sm'
+                : 'bg-white/85 border-cyan-200 hover:bg-white'
+            }`}
+          >
             <span className="text-3xl mb-1">🐟</span>
             <span className="text-xs font-bold text-cyan-900">Fish Snacks</span>
             <span className="text-xl font-black text-cyan-700">{stats.fish}</span>
-            <span className="text-[10px] text-cyan-800/70 font-medium">Won matches</span>
-          </div>
+            <span className="text-[10px] text-cyan-800/80 font-medium">Won matches</span>
+          </button>
 
           {/* Kittens */}
-          <div className="bg-white/80 rounded-2xl p-3 border border-pink-200 shadow-xs text-center flex flex-col items-center">
+          <button
+            type="button"
+            onClick={() => setSelectedLore('kitten')}
+            className={`rounded-2xl p-3 border text-center flex flex-col items-center cursor-pointer transition-all ${
+              selectedLore === 'kitten'
+                ? 'bg-pink-50 border-pink-400 ring-2 ring-pink-300 shadow-sm'
+                : 'bg-white/85 border-pink-200 hover:bg-white'
+            }`}
+          >
             <div className="relative text-3xl mb-1">
               <span>🐱</span>
               <Heart className="w-3 h-3 text-rose-500 fill-rose-500 absolute -top-1 -right-1" />
             </div>
             <span className="text-xs font-bold text-pink-900">Kittens</span>
             <span className="text-xl font-black text-pink-700">{stats.kittens}</span>
-            <span className="text-[10px] text-pink-800/70 font-medium">Tie matches</span>
-          </div>
+            <span className="text-[10px] text-pink-800/80 font-medium">Tie matches</span>
+          </button>
 
           {/* Bones */}
-          <div className="bg-white/80 rounded-2xl p-3 border border-amber-200 shadow-xs text-center flex flex-col items-center">
+          <button
+            type="button"
+            onClick={() => setSelectedLore('bone')}
+            className={`rounded-2xl p-3 border text-center flex flex-col items-center cursor-pointer transition-all ${
+              selectedLore === 'bone'
+                ? 'bg-amber-100/90 border-amber-400 ring-2 ring-amber-300 shadow-sm'
+                : 'bg-white/85 border-amber-200 hover:bg-white'
+            }`}
+          >
             <span className="text-3xl mb-1">🦴</span>
             <span className="text-xs font-bold text-amber-900">Buster Bones</span>
             <span className="text-xl font-black text-amber-700">{stats.bones}</span>
-            <span className="text-[10px] text-amber-800/70 font-medium">Dog treats</span>
-          </div>
+            <span className="text-[10px] text-amber-800/80 font-medium">Dog treats</span>
+          </button>
         </div>
+
+        {/* Interactive Beach Field Guide Lore Panel */}
+        {activeLore && (
+          <div className="mb-4 p-3 rounded-2xl bg-white/95 border border-amber-200 shadow-xs text-left">
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <div className="flex items-center gap-1.5 text-amber-950 font-black text-xs">
+                <BookOpen className="w-3.5 h-3.5 text-amber-600" />
+                <span>{activeLore.title}</span>
+              </div>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                {activeLore.badge}
+              </span>
+            </div>
+            <p className="text-xs text-amber-900 leading-snug">{activeLore.story}</p>
+            <p className="text-[11px] text-amber-700 font-semibold mt-1">
+              ✨ Companion Note: {activeLore.tip}
+            </p>
+          </div>
+        )}
 
         {/* Milestones / Multiple Rounds Encouragement */}
         <div>

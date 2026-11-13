@@ -42,7 +42,7 @@ export const VersionedImprovementsModal: React.FC<VersionedImprovementsModalProp
     VERSION_IMPROVEMENTS.find((v) => v.version === selectedVersion) || VERSION_IMPROVEMENTS[0];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-stone-950/60 select-none animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-stone-950/75 select-none animate-fade-in">
       <div className="relative w-full max-w-3xl max-h-[92vh] flex flex-col bg-white rounded-3xl shadow-2xl border-2 border-amber-300 overflow-hidden">
         {/* Header */}
         <div className="px-5 py-4 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white flex items-center justify-between shadow-md">

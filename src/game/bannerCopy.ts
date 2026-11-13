@@ -23,3 +23,11 @@ export const PET_NOTICES: Record<'cat' | 'dog', string> = {
   cat: '😻 Purrrr! Whiskers wiggled pink toe beans happily!',
   dog: '🐶 Woof! Buster did a happy hop and wagged his tail!',
 };
+
+export const BUDDY_COMBO_NOTICE =
+  '💖 Best Beach Buddies! Whiskers & Buster cheered together!';
+
+export const KEY_HINTS_NOTICES = {
+  shown: '🔢 Grid number hints [1-9] shown! Press [H] anytime to hide.',
+  hidden: '🏖️ Clean sand view restored! Press [H] anytime to show keys [1-9].',
+} as const;
