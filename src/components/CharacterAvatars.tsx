@@ -10,6 +10,8 @@ interface CharacterAvatarsProps {
   dogScore: number;
   winStreak?: number;
   bondCount?: number;
+  hasThreat?: boolean;
+  recentlyPetted?: 'cat' | 'dog' | null;
   onPetCharacter?: (who: 'cat' | 'dog') => void;
 }
 
@@ -21,10 +23,42 @@ export const CharacterAvatars: React.FC<CharacterAvatarsProps> = ({
   dogScore,
   winStreak = 0,
   bondCount = 0,
+  hasThreat = false,
+  recentlyPetted = null,
   onPetCharacter,
 }) => {
   const isCatActive = currentTurn === 'cat' && gameOutcome === 'playing';
   const isDogActive = (currentTurn === 'dog' || isThinking) && gameOutcome === 'playing';
+
+  const catStatusQuip =
+    recentlyPetted === 'cat'
+      ? '😻 Purring & wiggling beans!'
+      : gameOutcome === 'cat_win'
+      ? '🐟 Feast time! Yum!'
+      : gameOutcome === 'tie'
+      ? '🐱 Snuggling kitten!'
+      : winStreak >= 2 && isCatActive
+      ? `🔥 ${winStreak}-win streak! Ready!`
+      : hasThreat && isCatActive
+      ? '👀 Careful! 2-in-a-row!'
+      : isCatActive
+      ? 'Ready to scratch! (Tap to pet)'
+      : 'Watching Buster...';
+
+  const dogStatusQuip =
+    recentlyPetted === 'dog'
+      ? '🐶 Happy tail wags! *woof*'
+      : gameOutcome === 'dog_win'
+      ? '🦴 Got my bone! Woof!'
+      : gameOutcome === 'tie'
+      ? '🐾 Friendly match!'
+      : isThinking
+      ? 'Digging a move...'
+      : hasThreat
+      ? '⚡ Ears perked! Tense board!'
+      : isDogActive
+      ? "Buster's turn!"
+      : 'Wagging tail... (Tap to pet)';
 
   return (
     <div className="w-full max-w-2xl mx-auto flex items-center justify-between px-3 py-2 z-10 pointer-events-auto">
@@ -88,15 +122,7 @@ export const CharacterAvatars: React.FC<CharacterAvatarsProps> = ({
               </span>
             )}
           </div>
-          <p className="text-xs text-amber-700/90 font-medium">
-            {gameOutcome === 'cat_win'
-              ? '🐟 Feast time! Yum!'
-              : gameOutcome === 'tie'
-              ? '🐱 Snuggling kitten!'
-              : isCatActive
-              ? 'Ready to scratch! (Tap to pet)'
-              : 'Watching Buster...'}
-          </p>
+          <p className="text-xs text-amber-700/90 font-medium">{catStatusQuip}</p>
         </div>
       </button>
 
@@ -135,17 +161,7 @@ export const CharacterAvatars: React.FC<CharacterAvatarsProps> = ({
             </span>
             <span className="font-bold text-sky-950 text-sm tracking-wide">Buster (Dog)</span>
           </div>
-          <p className="text-xs text-sky-700/90 font-medium">
-            {gameOutcome === 'dog_win'
-              ? '🦴 Got my bone! Woof!'
-              : gameOutcome === 'tie'
-              ? '🐾 Friendly match!'
-              : isThinking
-              ? 'Digging a move...'
-              : isDogActive
-              ? "Buster's turn!"
-              : 'Wagging tail... (Tap to pet)'}
-          </p>
+          <p className="text-xs text-sky-700/90 font-medium">{dogStatusQuip}</p>
         </div>
 
         <div className="relative">

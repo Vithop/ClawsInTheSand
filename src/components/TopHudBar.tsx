@@ -1,6 +1,7 @@
 import React from 'react';
 import { type Difficulty } from '../game/ticTacToe';
 import { type TimeOfDay } from '../game/three/beachEnvironment';
+import { LATEST_VERSION_LABEL } from '../game/versionHistory';
 import {
   Volume2,
   VolumeX,
@@ -165,7 +166,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
           className="p-1.5 rounded-xl bg-amber-600/90 hover:bg-amber-500 text-white transition-colors cursor-pointer flex items-center gap-1 px-2 text-xs font-bold"
         >
           <History className="w-3.5 h-3.5" />
-          <span className="hidden lg:inline text-[11px]">v1.6</span>
+          <span className="hidden lg:inline text-[11px]">{LATEST_VERSION_LABEL}</span>
         </button>
 
         {/* Info toggle */}
@@ -192,12 +193,13 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
                   <b>Bone 🦴</b>!
                 </li>
                 <li>
-                  • <b>Pet Companions</b>: Click Buster in 3D or tap either avatar card (or press{' '}
-                  <b>[P]</b>) to pet them!
+                  • <b>Pet Companions</b>: Click Buster, Whiskers&apos; 3D paws, the beach crab, or
+                  either avatar card (or press <b>[P]</b>)!
                 </li>
                 <li>
-                  • <b>Shortcuts</b>: <b>[1-9]</b> Scratch cell · <b>[T]</b> Time of Day ·{' '}
-                  <b>[R]</b> Restart · <b>[B]</b> Bag · <b>[M]</b> Mute
+                  • <b>Shortcuts</b>: <b>[1-9]</b> Scratch · <b>[Space/Enter]</b> Souvenir ·{' '}
+                  <b>[T]</b> Time · <b>[R]</b> Restart · <b>[B]</b> Bag · <b>[M]</b> Mute ·{' '}
+                  <b>[Esc]</b> Close
                 </li>
               </ul>
             </div>

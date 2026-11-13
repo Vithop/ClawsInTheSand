@@ -260,3 +260,8 @@ export const VERSION_IMPROVEMENTS: ImprovementCycle[] = [
     },
   },
 ];
+
+export const LATEST_VERSION_ID =
+  VERSION_IMPROVEMENTS[VERSION_IMPROVEMENTS.length - 1]?.version ?? 'v1.6.0';
+export const LATEST_VERSION_LABEL = LATEST_VERSION_ID.replace(/\.\d+$/, '');
+

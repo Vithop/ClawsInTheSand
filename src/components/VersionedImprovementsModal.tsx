@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { VERSION_IMPROVEMENTS, type ImprovementCycle } from '../game/versionHistory';
 import {
-  Sparkles,
+  LATEST_VERSION_ID,
+  VERSION_IMPROVEMENTS,
+  type ImprovementCycle,
+} from '../game/versionHistory';
+import {
   Clapperboard,
   MousePointerClick,
   Palette,
   Code2,
-  Trophy,
   CheckCircle2,
   X,
   History,
@@ -22,7 +24,7 @@ export const VersionedImprovementsModal: React.FC<VersionedImprovementsModalProp
   isOpen,
   onClose,
 }) => {
-  const [selectedVersion, setSelectedVersion] = useState<string>('v1.6.0');
+  const [selectedVersion, setSelectedVersion] = useState<string>(LATEST_VERSION_ID);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

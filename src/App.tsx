@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   type BoardState,
   type Player,
@@ -11,6 +11,7 @@ import {
   type WinningLine,
   createEmptyBoard,
   checkGameResult,
+  getBoardThreatState,
   getDogMove,
   isValidCellMove,
 } from './game/ticTacToe';
@@ -23,16 +24,25 @@ import {
   loadScoreStats,
   saveScoreStats,
 } from './game/souvenirs';
+import { canTriggerPetReaction } from './game/interactionGuards';
+import {
+  PET_NOTICES,
+  SOUVENIR_COLLECT_NOTICES,
+  SOUVENIR_DROP_NOTICES,
+  TIME_MODE_NOTICES,
+} from './game/bannerCopy';
 import { soundManager } from './audio/soundEffects';
 import { BeachScene3D } from './game/three/beachScene3D';
 import { type TimeOfDay } from './game/three/beachEnvironment';
 import { BeachBoard3D } from './components/BeachBoard3D';
 import { CharacterAvatars } from './components/CharacterAvatars';
+import { MoodEmoteOverlay } from './components/MoodEmoteOverlay';
 import { TopHudBar } from './components/TopHudBar';
 import { TitleScreen } from './components/TitleScreen';
 import { SouvenirModal } from './components/SouvenirModal';
 import { VersionedImprovementsModal } from './components/VersionedImprovementsModal';
-import { Sparkles } from 'lucide-react';
+import { useBeachGameControls } from './hooks/useBeachGameControls';
+import { useMoodEmotes } from './hooks/useMoodEmotes';
 
 const TIME_MODES: TimeOfDay[] = ['sunny', 'sunset', 'starlight'];
 
@@ -54,22 +64,25 @@ export default function App() {
   const [isAnimatingMove, setIsAnimatingMove] = useState<boolean>(false);
   const [winningLine, setWinningLine] = useState<WinningLine | null>(null);
 
-  // Match outcome & souvenir locks
   const [gameOutcome, setGameOutcome] = useState<'playing' | 'cat_win' | 'dog_win' | 'tie'>(
     'playing'
   );
   const [souvenir, setSouvenir] = useState<SouvenirType | null>(null);
   const [souvenirCollected, setSouvenirCollected] = useState<boolean>(false);
   const souvenirCollectedRef = useRef<boolean>(false);
+  const souvenirRef = useRef<SouvenirType | null>(null);
+  const roundIdRef = useRef<number>(0);
   const tideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const petStatusTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastPetMsRef = useRef<Record<'cat' | 'dog', number>>({ cat: 0, dog: 0 });
 
-  // Persistent stats & interactive companion counters
   const [souvenirStats, setSouvenirStats] = useState<SouvenirStats>(loadSouvenirs);
   const [scoreStats, setScoreStats] = useState<GameScoreStats>(loadScoreStats);
   const [winStreak, setWinStreak] = useState<number>(0);
   const [bondCount, setBondCount] = useState<number>(0);
+  const [recentlyPetted, setRecentlyPetted] = useState<'cat' | 'dog' | null>(null);
+  const { emotes, spawnEmotes } = useMoodEmotes();
 
-  // UI Modals
   const [isBagModalOpen, setIsBagModalOpen] = useState<boolean>(false);
   const [showInfoBanner, setShowInfoBanner] = useState<boolean>(false);
   const [isMuted, setIsMuted] = useState<boolean>(() => soundManager.getMuted());
@@ -80,11 +93,13 @@ export default function App() {
   const sceneRef = useRef<BeachScene3D | null>(null);
 
   useEffect(() => {
-    const handleFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
-    };
+    const handleFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener('fullscreenchange', handleFsChange);
-    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFsChange);
+      if (tideTimeoutRef.current) clearTimeout(tideTimeoutRef.current);
+      if (petStatusTimeoutRef.current) clearTimeout(petStatusTimeoutRef.current);
+    };
   }, []);
 
   const toggleFullscreen = useCallback(() => {
@@ -98,33 +113,25 @@ export default function App() {
   const cycleTimeOfDay = useCallback(() => {
     setTimeOfDay((prev) => {
       const next = TIME_MODES[(TIME_MODES.indexOf(prev) + 1) % TIME_MODES.length];
-      const names: Record<TimeOfDay, string> = {
-        sunny: '☀️ Sunny Tropical Cove!',
-        sunset: '🌅 Golden Sunset Glow!',
-        starlight: '🌙 Starlight Bibay Cove!',
-      };
-      setBannerNotice(names[next]);
+      setBannerNotice(TIME_MODE_NOTICES[next]);
       return next;
     });
   }, []);
 
   useEffect(() => {
-    if (inTitleScreen) {
-      document.body.dataset.state = 'title';
-    } else if (gameOutcome !== 'playing') {
-      document.body.dataset.state = 'gameover';
-    } else {
-      document.body.dataset.state = 'playing';
-    }
+    document.body.dataset.state = inTitleScreen
+      ? 'title'
+      : gameOutcome !== 'playing'
+      ? 'gameover'
+      : 'playing';
   }, [inTitleScreen, gameOutcome]);
 
   useEffect(() => {
-    if (!inTitleScreen) {
-      soundManager.startBeachAmbiance();
-    }
+    if (!inTitleScreen) soundManager.startBeachAmbiance();
   }, [inTitleScreen]);
 
   const startNewRound = useCallback(() => {
+    roundIdRef.current += 1;
     if (tideTimeoutRef.current) {
       clearTimeout(tideTimeoutRef.current);
       tideTimeoutRef.current = null;
@@ -136,6 +143,7 @@ export default function App() {
     setWinningLine(null);
     setGameOutcome('playing');
     setSouvenir(null);
+    souvenirRef.current = null;
     setSouvenirCollected(false);
     souvenirCollectedRef.current = false;
     setCurrentTurn('cat');
@@ -145,6 +153,8 @@ export default function App() {
 
     if (sceneRef.current) {
       sceneRef.current.resetAnimations();
+      sceneRef.current.setBoardState(empty);
+      sceneRef.current.dog.setBoardThreat(false);
       sceneRef.current.boardTexture.clear();
       sceneRef.current.boardTexture.drawGrid(1.0);
       sceneRef.current.hideSouvenir();
@@ -156,21 +166,30 @@ export default function App() {
     startNewRound();
   }, [startNewRound]);
 
-  const handlePetCharacter = useCallback((who: 'cat' | 'dog') => {
-    sceneRef.current?.triggerCharacterPet(who);
-    setBondCount((prev) => prev + 1);
-    if (who === 'cat') {
-      setBannerNotice('😻 Purrrr! Whiskers wiggled pink toe beans happily!');
-    } else {
-      setBannerNotice('🐶 Woof! Buster did a happy hop and wagged his tail!');
-    }
-  }, []);
+  const handlePetCharacter = useCallback(
+    (who: 'cat' | 'dog') => {
+      const nowMs = Date.now();
+      if (!canTriggerPetReaction(lastPetMsRef.current[who], nowMs)) return;
+      lastPetMsRef.current[who] = nowMs;
+
+      sceneRef.current?.triggerCharacterPet(who);
+      setBondCount((prev) => prev + 1);
+      setRecentlyPetted(who);
+      if (petStatusTimeoutRef.current) clearTimeout(petStatusTimeoutRef.current);
+      petStatusTimeoutRef.current = setTimeout(() => setRecentlyPetted(null), 1600);
+
+      spawnEmotes(who === 'cat' ? ['❤️', '🎵', '🐾'] : ['❤️', '✨', '🦴'], who);
+      setBannerNotice(PET_NOTICES[who]);
+    },
+    [spawnEmotes]
+  );
 
   const handleMatchEnd = useCallback(
-    (outcome: 'cat_win' | 'dog_win' | 'tie', winLine: WinningLine | null) => {
+    (outcome: 'cat_win' | 'dog_win' | 'tie', winLine: WinningLine | null, activeRound: number) => {
+      if (roundIdRef.current !== activeRound) return;
+
       setGameOutcome(outcome);
       setWinningLine(winLine);
-
       setWinStreak((prev) => (outcome === 'cat_win' ? prev + 1 : 0));
 
       setScoreStats((prev) => {
@@ -192,39 +211,34 @@ export default function App() {
       if (outcome === 'cat_win') {
         soundManager.playCatMeow();
         sceneRef.current?.catPaws.triggerHappyWave();
+        spawnEmotes(['✨', '🐟', '🐾'], 'center');
         setBannerNotice('Victory! Golden sand glows as the tide washes in your snack...');
       } else if (outcome === 'dog_win') {
         soundManager.playDogBark();
         sceneRef.current?.dog.triggerPetReaction();
+        spawnEmotes(['🦴', '✨', '🐶'], 'center');
         setBannerNotice('Buster won! The tide washes in a treat for the pup...');
       } else {
+        spawnEmotes(['🐚', '🐱', '✨'], 'center');
         setBannerNotice('Tie match! The gentle tide brings a cute souvenir...');
       }
 
       if (tideTimeoutRef.current) clearTimeout(tideTimeoutRef.current);
       tideTimeoutRef.current = setTimeout(() => {
-        if (sceneRef.current) {
-          sceneRef.current.triggerTideWash(() => {
-            const droppedSouvenir: SouvenirType =
-              outcome === 'cat_win' ? 'fish' : outcome === 'tie' ? 'kitten' : 'bone';
+        if (roundIdRef.current !== activeRound || !sceneRef.current) return;
+        sceneRef.current.triggerTideWash(() => {
+          if (roundIdRef.current !== activeRound) return;
+          const droppedSouvenir: SouvenirType =
+            outcome === 'cat_win' ? 'fish' : outcome === 'tie' ? 'kitten' : 'bone';
 
-            setSouvenir(droppedSouvenir);
-            sceneRef.current?.revealSouvenir(droppedSouvenir);
-
-            if (outcome === 'cat_win') {
-              setBannerNotice('🐟 The tide left a fresh fish! Click or press Space to snack!');
-            } else if (outcome === 'tie') {
-              setBannerNotice(
-                '🐱 The tide left a souvenir kitten in a shell! Click or press Space!'
-              );
-            } else {
-              setBannerNotice('🦴 The tide left a bone for Buster! Click or press Space!');
-            }
-          });
-        }
+          souvenirRef.current = droppedSouvenir;
+          setSouvenir(droppedSouvenir);
+          sceneRef.current?.revealSouvenir(droppedSouvenir);
+          setBannerNotice(SOUVENIR_DROP_NOTICES[droppedSouvenir]);
+        });
       }, 900);
     },
-    []
+    [spawnEmotes]
   );
 
   const handleCellClick = useCallback(
@@ -239,26 +253,30 @@ export default function App() {
         return;
       }
 
+      const activeRound = roundIdRef.current;
       boardRef.current[index] = 'cat';
       setBoard([...boardRef.current]);
-
       setIsAnimatingMove(true);
       setBannerNotice('Whiskers is lifting paw to scratch...');
 
-      if (sceneRef.current) {
-        sceneRef.current.triggerCatClawMove(index, () => {
-          setIsAnimatingMove(false);
+      const finishCatMove = () => {
+        if (roundIdRef.current !== activeRound) return;
+        setIsAnimatingMove(false);
+        const result = checkGameResult(boardRef.current);
+        if (result.winner === 'cat') {
+          handleMatchEnd('cat_win', result.winningLine, activeRound);
+        } else if (result.isTie) {
+          handleMatchEnd('tie', null, activeRound);
+        } else {
+          setCurrentTurn('dog');
+          setBannerNotice('Buster is watching and sniffing out a move...');
+        }
+      };
 
-          const result = checkGameResult(boardRef.current);
-          if (result.winner === 'cat') {
-            handleMatchEnd('cat_win', result.winningLine);
-          } else if (result.isTie) {
-            handleMatchEnd('tie', null);
-          } else {
-            setCurrentTurn('dog');
-            setBannerNotice('Buster is watching and sniffing out a move...');
-          }
-        });
+      if (sceneRef.current) {
+        sceneRef.current.triggerCatClawMove(index, finishCatMove);
+      } else {
+        finishCatMove();
       }
     },
     [gameOutcome, currentTurn, isDogThinking, isAnimatingMove, handleMatchEnd]
@@ -267,10 +285,12 @@ export default function App() {
   useEffect(() => {
     if (gameOutcome !== 'playing' || currentTurn !== 'dog' || isAnimatingMove) return;
 
+    const activeRound = roundIdRef.current;
     setIsDogThinking(true);
     const thinkingDelay = difficulty === 'hard' ? 750 : 600;
 
     const timer = setTimeout(() => {
+      if (roundIdRef.current !== activeRound) return;
       const currentBoard = boardRef.current;
       const dogMove = getDogMove(currentBoard, difficulty);
       if (!isValidCellMove(currentBoard, dogMove)) {
@@ -280,92 +300,84 @@ export default function App() {
 
       currentBoard[dogMove] = 'dog';
       setBoard([...currentBoard]);
-
       setIsDogThinking(false);
       setIsAnimatingMove(true);
 
-      if (sceneRef.current) {
-        sceneRef.current.triggerDogMove(dogMove, () => {
-          setIsAnimatingMove(false);
+      const finishDogMove = () => {
+        if (roundIdRef.current !== activeRound) return;
+        setIsAnimatingMove(false);
+        const result = checkGameResult(currentBoard);
+        if (result.winner === 'dog') {
+          handleMatchEnd('dog_win', result.winningLine, activeRound);
+        } else if (result.isTie) {
+          handleMatchEnd('tie', null, activeRound);
+        } else {
+          setCurrentTurn('cat');
+          setBannerNotice('Your turn! Click a spot or press [1-9] to scratch.');
+        }
+      };
 
-          const result = checkGameResult(currentBoard);
-          if (result.winner === 'dog') {
-            handleMatchEnd('dog_win', result.winningLine);
-          } else if (result.isTie) {
-            handleMatchEnd('tie', null);
-          } else {
-            setCurrentTurn('cat');
-            setBannerNotice('Your turn! Click a spot or press [1-9] to scratch.');
-          }
-        });
+      if (sceneRef.current) {
+        sceneRef.current.triggerDogMove(dogMove, finishDogMove);
+      } else {
+        finishDogMove();
       }
     }, thinkingDelay);
 
     return () => clearTimeout(timer);
   }, [currentTurn, gameOutcome, isAnimatingMove, difficulty, handleMatchEnd]);
 
-  const handleCollectSouvenir = useCallback((type: SouvenirType) => {
-    if (souvenirCollectedRef.current) return;
-    souvenirCollectedRef.current = true;
-    soundManager.playCollectItem(type);
-    setSouvenirCollected(true);
+  const handleCollectSouvenir = useCallback(
+    (type: SouvenirType) => {
+      if (!souvenirRef.current || souvenirCollectedRef.current) return;
+      souvenirCollectedRef.current = true;
+      soundManager.playCollectItem(type);
+      setSouvenirCollected(true);
+      spawnEmotes(['✨', '❤️'], 'center');
 
-    setSouvenirStats((prev) => {
-      const updated: SouvenirStats = {
-        fish: type === 'fish' ? prev.fish + 1 : prev.fish,
-        kittens: type === 'kitten' ? prev.kittens + 1 : prev.kittens,
-        bones: type === 'bone' ? prev.bones + 1 : prev.bones,
-        total: prev.total + 1,
-      };
-      saveSouvenirs(updated);
-      return updated;
-    });
+      setSouvenirStats((prev) => {
+        const updated: SouvenirStats = {
+          fish: type === 'fish' ? prev.fish + 1 : prev.fish,
+          kittens: type === 'kitten' ? prev.kittens + 1 : prev.kittens,
+          bones: type === 'bone' ? prev.bones + 1 : prev.bones,
+          total: prev.total + 1,
+        };
+        saveSouvenirs(updated);
+        return updated;
+      });
 
-    if (type === 'fish') {
-      setBannerNotice('🐟 Yummy! Whiskers enjoyed the fresh snack. Ready for next match!');
-    } else if (type === 'kitten') {
-      setBannerNotice('🐱 Rescued! An adorable kitten souvenir added to your beach bag!');
-    } else {
-      setBannerNotice('🦴 Buster wagged his tail and happily snatched the bone!');
-    }
-  }, []);
+      setBannerNotice(SOUVENIR_COLLECT_NOTICES[type]);
+    },
+    [spawnEmotes]
+  );
 
   const handleToggleMute = useCallback(() => {
-    const muted = soundManager.toggleMute();
-    setIsMuted(muted);
+    setIsMuted(soundManager.toggleMute());
   }, []);
 
-  useEffect(() => {
-    const handleGlobalKeys = (e: KeyboardEvent) => {
-      if (inTitleScreen) return;
-      if (e.key >= '1' && e.key <= '9') {
-        handleCellClick( Number(e.key) - 1);
-      } else if (e.key === 'm' || e.key === 'M') {
-        handleToggleMute();
-      } else if (e.key === 'r' || e.key === 'R') {
-        startNewRound();
-      } else if (e.key === 'b' || e.key === 'B') {
-        setIsBagModalOpen((prev) => !prev);
-      } else if (e.key === 'f' || e.key === 'F') {
-        toggleFullscreen();
-      } else if (e.key === 't' || e.key === 'T') {
-        cycleTimeOfDay();
-      } else if (e.key === 'p' || e.key === 'P') {
-        handlePetCharacter(currentTurn);
-      }
-    };
-    window.addEventListener('keydown', handleGlobalKeys);
-    return () => window.removeEventListener('keydown', handleGlobalKeys);
-  }, [
+  const hasModalOpen = isBagModalOpen || isImprovementsOpen;
+  const closeOverlays = useCallback(() => {
+    setIsBagModalOpen(false);
+    setIsImprovementsOpen(false);
+    setShowInfoBanner(false);
+  }, []);
+
+  useBeachGameControls({
     inTitleScreen,
-    handleCellClick,
-    handleToggleMute,
-    startNewRound,
-    toggleFullscreen,
-    cycleTimeOfDay,
-    handlePetCharacter,
+    hasModalOpen,
     currentTurn,
-  ]);
+    souvenir,
+    souvenirCollected,
+    onCellSelect: handleCellClick,
+    onCollectSouvenir: handleCollectSouvenir,
+    onNextRound: startNewRound,
+    onToggleMute: handleToggleMute,
+    onToggleFullscreen: toggleFullscreen,
+    onCycleTimeOfDay: cycleTimeOfDay,
+    onPetCharacter: handlePetCharacter,
+    onToggleBag: () => setIsBagModalOpen((prev) => !prev),
+    onCloseOverlays: closeOverlays,
+  });
 
   if (inTitleScreen) {
     return (
@@ -380,12 +392,15 @@ export default function App() {
     );
   }
 
+  const hasThreat = gameOutcome === 'playing' && getBoardThreatState(board).hasThreat;
   const isInteractive =
     gameOutcome === 'playing' &&
     currentTurn === 'cat' &&
     !isDogThinking &&
     !isAnimatingMove &&
-    !souvenir;
+    !souvenir &&
+    !hasModalOpen &&
+    !showInfoBanner;
 
   return (
     <div className="fixed inset-0 w-screen h-screen overflow-hidden font-sans select-none bg-sky-300">
@@ -424,6 +439,8 @@ export default function App() {
         onOpenBag={() => setIsBagModalOpen(true)}
       />
 
+      <MoodEmoteOverlay emotes={emotes} />
+
       <div className="fixed top-14 inset-x-4 z-20 pointer-events-none md:hidden flex justify-center">
         <div className="pointer-events-auto inline-flex items-center gap-1.5 px-3.5 py-1 bg-stone-900/75 rounded-full border border-amber-400/30 text-amber-200 shadow-md text-xs font-bold">
           <span className="text-xs">🌊</span>
@@ -441,6 +458,8 @@ export default function App() {
             dogScore={scoreStats.dogWins}
             winStreak={winStreak}
             bondCount={bondCount}
+            hasThreat={hasThreat}
+            recentlyPetted={recentlyPetted}
             onPetCharacter={handlePetCharacter}
           />
         </div>

@@ -1,5 +1,10 @@
 import React, { useEffect, useRef } from 'react';
-import { type BoardState, type Player, type WinningLine } from '../game/ticTacToe';
+import {
+  getBoardThreatState,
+  type BoardState,
+  type Player,
+  type WinningLine,
+} from '../game/ticTacToe';
 import { BeachScene3D } from '../game/three/beachScene3D';
 import { type TimeOfDay } from '../game/three/beachEnvironment';
 import { type SouvenirType } from '../game/souvenirs';
@@ -82,6 +87,14 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
       sceneRef.current.isInteractive = isInteractive;
     }
   }, [isInteractive, sceneRef]);
+
+  useEffect(() => {
+    if (sceneRef.current) {
+      sceneRef.current.setBoardState(board);
+      const { hasThreat } = getBoardThreatState(board);
+      sceneRef.current.dog.setBoardThreat(hasThreat);
+    }
+  }, [board, sceneRef]);
 
   useEffect(() => {
     if (sceneRef.current) {

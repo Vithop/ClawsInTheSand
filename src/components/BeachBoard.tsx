@@ -19,7 +19,6 @@ interface BeachBoardProps {
 
 export const BeachBoard: React.FC<BeachBoardProps> = ({
   board,
-  turn,
   isInteractive,
   winningLine,
   souvenir,

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { type Difficulty } from '../game/ticTacToe';
 import { Volume2, VolumeX, Sparkles, History } from 'lucide-react';
-import { soundManager } from '../audio/soundEffects';
+import { LATEST_VERSION_LABEL } from '../game/versionHistory';
 import { VersionedImprovementsModal } from './VersionedImprovementsModal';
 
 interface TitleScreenProps {
@@ -25,6 +25,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (isImprovementsOpen) return;
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         onStart();
@@ -32,7 +33,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onStart]);
+  }, [onStart, isImprovementsOpen]);
 
   return (
     <div className="relative min-h-screen w-full flex flex-col items-center justify-between p-6 bg-gradient-to-b from-sky-400 via-sky-200 to-amber-200 overflow-hidden select-none">
@@ -53,7 +54,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           >
             <History className="w-3.5 h-3.5" />
             <span>Version Improvements</span>
-            <span className="bg-amber-600/60 text-[10px] px-1.5 py-0.2 rounded-full">v1.6</span>
+            <span className="bg-amber-600/60 text-[10px] px-1.5 py-0.2 rounded-full">
+              {LATEST_VERSION_LABEL}
+            </span>
           </button>
 
           {totalSouvenirs > 0 && (
