@@ -36,8 +36,8 @@ export class CatPaws {
   private phaseTimer = 0;
   private phaseDuration = 0;
 
-  public restPosLeft = new THREE.Vector3(-0.44, 0.16, 0.58);
-  public restPosRight = new THREE.Vector3(0.44, 0.16, 0.58);
+  public restPosLeft = new THREE.Vector3(-0.56, 0.1, 0.72);
+  public restPosRight = new THREE.Vector3(0.56, 0.1, 0.72);
 
   public targetTrackPos = new THREE.Vector3();
   public lastHoverPoint = new THREE.Vector3();
@@ -45,7 +45,7 @@ export class CatPaws {
   public isHoveringCell = false;
   private currentClawExt = 0;
   private happyWaveTimer = 0;
-  private prevTrackPos = new THREE.Vector3(0.44, 0.16, 0.58);
+  private prevTrackPos = new THREE.Vector3(0.56, 0.1, 0.72);
   private trackVelX = 0;
   private trackVelZ = 0;
 
@@ -67,7 +67,7 @@ export class CatPaws {
     this.leftPaw = leftBuilt.paw;
     this.leftToes = leftBuilt.toes;
     this.leftPaw.position.copy(this.restPosLeft);
-    this.leftPaw.scale.set(1.3, 1.3, 1.3);
+    this.leftPaw.scale.set(1.12, 1.12, 1.12);
     this.group.add(this.leftPaw);
 
     const rightBuilt = buildCatPawMesh(false);
@@ -75,7 +75,7 @@ export class CatPaws {
     this.rightClaws = rightBuilt.claws;
     this.rightToes = rightBuilt.toes;
     this.rightPaw.position.copy(this.restPosRight);
-    this.rightPaw.scale.set(1.3, 1.3, 1.3);
+    this.rightPaw.scale.set(1.12, 1.12, 1.12);
     this.group.add(this.rightPaw);
 
     this.updateArms();

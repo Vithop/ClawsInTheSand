@@ -25,7 +25,7 @@ export interface ScenePointerContext {
   onCellSelect: (cell: number) => void;
   onSouvenirSelect: (type: SouvenirType) => void;
   onCharacterPet: (who: 'cat' | 'dog') => void;
-  emitCrabParticles: (pos: THREE.Vector3) => void;
+  emitPropParticles: (pos: THREE.Vector3) => void;
 }
 
 /**
@@ -69,12 +69,14 @@ export function bindBeachScenePointerEvents(ctx: ScenePointerContext): () => voi
     const dogHits = raycaster.intersectObjects(ctx.dog.group.children, true);
     const pawHits = raycaster.intersectObjects(ctx.catPaws.group.children, true);
     const crabHits = raycaster.intersectObjects(ctx.env.crabGroup.children, true);
+    const ballHits = raycaster.intersectObjects(ctx.env.props.beachBall.children, true);
 
     if (
       (hoveredCell !== null && interactive) ||
       dogHits.length > 0 ||
       pawHits.length > 0 ||
-      crabHits.length > 0
+      crabHits.length > 0 ||
+      ballHits.length > 0
     ) {
       dom.style.cursor = 'pointer';
     } else {
@@ -112,6 +114,15 @@ export function bindBeachScenePointerEvents(ctx: ScenePointerContext): () => voi
       }
     }
 
+    // Prioritize empty 3x3 board cells over foreground paws or Buster's sand paws
+    if (ctx.isInteractive()) {
+      const cell = getEmptyCellAtPointer();
+      if (cell !== null) {
+        ctx.onCellSelect(cell);
+        return;
+      }
+    }
+
     if (raycaster.intersectObjects(ctx.dog.group.children, true).length > 0) {
       ctx.onCharacterPet('dog');
       return;
@@ -125,15 +136,14 @@ export function bindBeachScenePointerEvents(ctx: ScenePointerContext): () => voi
     if (raycaster.intersectObjects(ctx.env.crabGroup.children, true).length > 0) {
       ctx.env.triggerCrabReaction();
       soundManager.playCrabSnap();
-      ctx.emitCrabParticles(ctx.env.crabGroup.position.clone());
+      ctx.emitPropParticles(ctx.env.crabGroup.position.clone());
       return;
     }
 
-    if (ctx.isInteractive()) {
-      const cell = getEmptyCellAtPointer();
-      if (cell !== null) {
-        ctx.onCellSelect(cell);
-      }
+    if (raycaster.intersectObjects(ctx.env.props.beachBall.children, true).length > 0) {
+      ctx.env.triggerBallBounce();
+      soundManager.playBallBounce();
+      ctx.emitPropParticles(ctx.env.props.beachBall.position.clone());
     }
   };
 

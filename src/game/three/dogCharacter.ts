@@ -25,8 +25,8 @@ export class DogCharacter {
   private actionPhase: 'idle' | 'lifting' | 'scratching' | 'returning' = 'idle';
 
   // Positions
-  public restPawRight = new THREE.Vector3(0.22, 0.04, 0.35);
-  public restPawLeft = new THREE.Vector3(-0.22, 0.04, 0.35);
+  public restPawRight = new THREE.Vector3(0.24, 0.04, 0.28);
+  public restPawLeft = new THREE.Vector3(-0.24, 0.04, 0.28);
   private startPawPos = new THREE.Vector3();
   private targetPawPos = new THREE.Vector3();
   private targetCellPos = new THREE.Vector3();
@@ -37,7 +37,7 @@ export class DogCharacter {
 
   constructor() {
     this.group = new THREE.Group();
-    this.group.position.set(0, 0, -1.6);
+    this.group.position.set(0, 0, -1.68);
 
     // Build the dog body and parts
     const furMat = new THREE.MeshStandardMaterial({
@@ -71,17 +71,22 @@ export class DogCharacter {
     chest.position.set(0, 0.4, 0.26);
     this.group.add(chest);
 
-    // 2. Beach Bandana (Cyan)
-    const bandanaGeo = new THREE.ConeGeometry(0.34, 0.22, 4);
+    // 2. Beach Bandana (Cyan) + Gold Tag
+    const bandanaGeo = new THREE.ConeGeometry(0.32, 0.22, 4);
     bandanaGeo.rotateY(Math.PI / 4);
     const bandanaMat = new THREE.MeshStandardMaterial({
       color: 0x06b6d4, // Bright beach cyan
       roughness: 0.7,
     });
     const bandana = new THREE.Mesh(bandanaGeo, bandanaMat);
-    bandana.position.set(0, 0.62, 0.16);
+    bandana.position.set(0, 0.56, 0.22);
     bandana.rotation.x = Math.PI / 6;
     this.group.add(bandana);
+
+    const tagMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.4 });
+    const collarTag = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), tagMat);
+    collarTag.position.set(0, 0.52, 0.34);
+    this.group.add(collarTag);
 
     // 3. Head Group (supports tilting/nodding)
     this.headGroup = new THREE.Group();
@@ -93,17 +98,18 @@ export class DogCharacter {
     const head = new THREE.Mesh(headGeo, furMat);
     this.headGroup.add(head);
 
-    // Muzzle / Snout
-    const muzzleGeo = new THREE.BoxGeometry(0.2, 0.16, 0.22);
+    // Sculpted Rounded Muzzle / Snout
+    const muzzleGeo = new THREE.SphereGeometry(0.135, 14, 12);
+    muzzleGeo.scale(1.18, 0.82, 1.2);
     const muzzle = new THREE.Mesh(muzzleGeo, creamFurMat);
-    muzzle.position.set(0, -0.04, 0.22);
+    muzzle.position.set(0, -0.045, 0.21);
     this.headGroup.add(muzzle);
 
     // Black Nose
     const noseGeo = new THREE.SphereGeometry(0.045, 10, 10);
     noseGeo.scale(1.2, 0.8, 1.0);
     const nose = new THREE.Mesh(noseGeo, blackMat);
-    nose.position.set(0, 0.02, 0.33);
+    nose.position.set(0, 0.015, 0.34);
     this.headGroup.add(nose);
 
     // Eyes
@@ -121,18 +127,19 @@ export class DogCharacter {
       this.headGroup.add(hl);
     });
 
-    // Floppy Ears
-    const earGeo = new THREE.BoxGeometry(0.09, 0.32, 0.12);
+    // Soft Rounded Floppy Ears
+    const earGeo = new THREE.SphereGeometry(0.11, 12, 10);
+    earGeo.scale(0.52, 1.45, 0.88);
     const earMat = new THREE.MeshStandardMaterial({ color: 0x854d0e, roughness: 0.85 });
 
     this.leftEar = new THREE.Mesh(earGeo, earMat);
-    this.leftEar.position.set(-0.24, 0.02, 0.02);
-    this.leftEar.rotation.z = 0.22;
+    this.leftEar.position.set(-0.24, -0.04, 0.02);
+    this.leftEar.rotation.z = -0.14;
     this.headGroup.add(this.leftEar);
 
     this.rightEar = new THREE.Mesh(earGeo, earMat);
-    this.rightEar.position.set(0.24, 0.02, 0.02);
-    this.rightEar.rotation.z = -0.22;
+    this.rightEar.position.set(0.24, -0.04, 0.02);
+    this.rightEar.rotation.z = 0.14;
     this.headGroup.add(this.rightEar);
 
     // Panting Pink Tongue
@@ -152,15 +159,15 @@ export class DogCharacter {
 
     // 5. Front Paws
     this.leftPaw = this.buildDogPaw(furMat, blackMat);
-    this.leftPaw.position.set(-0.22, 0.04, 0.35);
+    this.leftPaw.position.copy(this.restPawLeft);
     this.group.add(this.leftPaw);
 
     this.rightPaw = this.buildDogPaw(furMat, blackMat);
-    this.rightPaw.position.set(0.22, 0.04, 0.35);
+    this.rightPaw.position.copy(this.restPawRight);
     this.group.add(this.rightPaw);
 
     // Natural sand shadow / depression beneath Buster (blends with beach sand)
-    const sandHollowGeo = new THREE.CircleGeometry(0.55, 16);
+    const sandHollowGeo = new THREE.CircleGeometry(0.42, 16);
     const sandHollowMat = new THREE.MeshStandardMaterial({
       color: 0xc89e58,
       roughness: 0.95,
@@ -169,18 +176,18 @@ export class DogCharacter {
     });
     const sandHollow = new THREE.Mesh(sandHollowGeo, sandHollowMat);
     sandHollow.rotation.x = -Math.PI / 2;
-    sandHollow.position.set(0, 0.005, 0.1);
+    sandHollow.position.set(0, 0.005, 0.08);
     this.group.add(sandHollow);
   }
 
   private buildDogPaw(furMat: THREE.Material, padMat: THREE.Material): THREE.Group {
     const paw = new THREE.Group();
 
-    // Leg
-    const legGeo = new THREE.CylinderGeometry(0.08, 0.11, 0.6, 12);
+    // Compact front legs keeping chest, bandana, and cheeks clearly visible
+    const legGeo = new THREE.CylinderGeometry(0.068, 0.09, 0.34, 12);
     const leg = new THREE.Mesh(legGeo, furMat);
-    leg.position.set(0, 0.3, 0.1);
-    leg.rotation.x = -Math.PI / 8;
+    leg.position.set(0, 0.16, 0.12);
+    leg.rotation.x = -Math.PI / 10;
     paw.add(leg);
 
     // Main Paw Mitten
@@ -214,7 +221,7 @@ export class DogCharacter {
     this.rightPaw.position.copy(this.restPawRight);
     this.leftPaw.position.copy(this.restPawLeft);
     this.headGroup.rotation.set(0, 0, 0);
-    this.group.position.set(0, 0, -1.6);
+    this.group.position.set(0, 0, -1.68);
   }
 
   /**
@@ -271,10 +278,10 @@ export class DogCharacter {
     const wagAmp = this.petReactionTimer > 0 ? 0.72 : this.hasBoardThreat ? 0.58 : 0.45;
     const earPerk = this.petReactionTimer > 0 ? 0.18 : this.hasBoardThreat ? 0.1 : 0;
 
-    // 1. Idle tail wagging & head bob
+    // 1. Idle tail wagging & soft ear bounce
     this.tailMesh.rotation.z = Math.sin(totalTime * wagSpeed) * wagAmp;
-    this.leftEar.rotation.z = 0.2 + earPerk + Math.sin(totalTime * 3) * 0.05;
-    this.rightEar.rotation.z = -0.2 - earPerk - Math.sin(totalTime * 3) * 0.05;
+    this.leftEar.rotation.z = -0.14 - earPerk - Math.sin(totalTime * 3) * 0.05;
+    this.rightEar.rotation.z = 0.14 + earPerk + Math.sin(totalTime * 3) * 0.05;
 
     const targetHeadZ = this.hasBoardThreat ? 0.19 : 0.15;
     this.headGroup.position.z = THREE.MathUtils.lerp(

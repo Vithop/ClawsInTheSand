@@ -395,6 +395,32 @@ class SoundManager {
   }
 
   /**
+   * Bouncy hollow rubber thump when clicking the 3D beach ball
+   */
+  public playBallBounce() {
+    if (this.isMuted) return;
+    const ctx = this.initContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(190, now);
+    osc.frequency.exponentialRampToValueAtTime(340, now + 0.08);
+    osc.frequency.exponentialRampToValueAtTime(150, now + 0.22);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.22, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.25);
+  }
+
+  /**
    * Dog happy bark synthesis
    */
   public playDogBark(timeOffset?: number) {

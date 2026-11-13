@@ -95,6 +95,7 @@ export class BeachScene3D {
   private animFrameId: number | null = null;
   private isDestroyed = false;
   private clock = new THREE.Clock();
+  private cameraImpulseTimer = 0;
 
   constructor(container: HTMLElement) {
     this.container = container;
@@ -114,8 +115,8 @@ export class BeachScene3D {
 
     const aspect = container.clientWidth / (container.clientHeight || 1);
     this.camera = new THREE.PerspectiveCamera(54, aspect, 0.1, 50);
-    this.camera.position.set(0, 1.15, 1.45);
-    this.camera.lookAt(0, 0.35, -0.75);
+    this.camera.position.set(0, 1.22, 1.56);
+    this.camera.lookAt(0, 0.32, -0.72);
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: !this.isSoftwareGl,
@@ -189,7 +190,7 @@ export class BeachScene3D {
           this.triggerCharacterPet(who);
         }
       },
-      emitCrabParticles: (pos) => this.emitSandParticles(pos, new THREE.Vector3(0, 1, 0), 6),
+      emitPropParticles: (pos) => this.emitSandParticles(pos, new THREE.Vector3(0, 1, 0), 6),
     });
 
     this.startLoop();
@@ -237,6 +238,7 @@ export class BeachScene3D {
   }
 
   public triggerWinningCelebration(line: WinningLine) {
+    this.cameraImpulseTimer = 0.28;
     this.boardTexture.drawWinningLineCarve(line);
     for (const cellIdx of line) {
       const pos = this.getCellWorldPos(cellIdx);
@@ -281,8 +283,14 @@ export class BeachScene3D {
   public triggerCatClawMove(cellIndex: number, onComplete: () => void) {
     const worldPos = this.getCellWorldPos(cellIndex);
     this.catPaws.startDrawAnimation(cellIndex, worldPos, {
-      onStroke1Progress: (p) => this.boardTexture.drawCatClawSlash(cellIndex, 1, p),
-      onStroke2Progress: (p) => this.boardTexture.drawCatClawSlash(cellIndex, 2, p),
+      onStroke1Progress: (p) => {
+        if (p > 0.15 && p < 0.25) this.cameraImpulseTimer = Math.max(this.cameraImpulseTimer, 0.12);
+        this.boardTexture.drawCatClawSlash(cellIndex, 1, p);
+      },
+      onStroke2Progress: (p) => {
+        if (p > 0.15 && p < 0.25) this.cameraImpulseTimer = Math.max(this.cameraImpulseTimer, 0.12);
+        this.boardTexture.drawCatClawSlash(cellIndex, 2, p);
+      },
       onParticleEmit: (pos, dir) => this.emitSandParticles(pos, dir, 3),
       onComplete,
     });
@@ -291,7 +299,10 @@ export class BeachScene3D {
   public triggerDogMove(cellIndex: number, onComplete: () => void) {
     const worldPos = this.getCellWorldPos(cellIndex);
     this.dog.startDogMoveAnimation(worldPos, {
-      onProgress: (p) => this.boardTexture.drawDogMark(cellIndex, p),
+      onProgress: (p) => {
+        if (p > 0.2 && p < 0.35) this.cameraImpulseTimer = Math.max(this.cameraImpulseTimer, 0.14);
+        this.boardTexture.drawDogMark(cellIndex, p);
+      },
       onParticleEmit: (pos, dir) => this.emitSandParticles(pos, dir, 4),
       onComplete,
     });
@@ -358,16 +369,26 @@ export class BeachScene3D {
       const dt = clampDeltaTime(this.clock.getDelta(), 0.05);
       const totalTime = this.clock.getElapsedTime();
 
+      if (this.cameraImpulseTimer > 0) {
+        this.cameraImpulseTimer = Math.max(0, this.cameraImpulseTimer - dt);
+      }
+      const impulseAmp = this.cameraImpulseTimer > 0 ? this.cameraImpulseTimer * 0.09 : 0;
+      const impulseX = impulseAmp > 0 ? Math.sin(totalTime * 62) * impulseAmp : 0;
+      const impulseY = impulseAmp > 0 ? Math.cos(totalTime * 54) * impulseAmp : 0;
+
       const parallaxX =
-        (this.isInteractive ? this.mouse.x * 0.055 : 0) + Math.sin(totalTime * 0.45) * 0.012;
+        (this.isInteractive ? this.mouse.x * 0.055 : 0) +
+        Math.sin(totalTime * 0.45) * 0.012 +
+        impulseX;
       const parallaxY =
-        1.15 +
+        1.22 +
         (this.isInteractive ? this.mouse.y * 0.025 : 0) +
-        Math.sin(totalTime * 0.65) * 0.008;
+        Math.sin(totalTime * 0.65) * 0.008 +
+        impulseY;
       const camAlpha = 1 - Math.exp(-4.5 * dt);
       this.camera.position.x = THREE.MathUtils.lerp(this.camera.position.x, parallaxX, camAlpha);
       this.camera.position.y = THREE.MathUtils.lerp(this.camera.position.y, parallaxY, camAlpha);
-      this.camera.lookAt(0, 0.35, -0.75);
+      this.camera.lookAt(0, 0.32, -0.72);
 
       this.catPaws.update(dt, totalTime);
       this.dog.update(dt, totalTime);

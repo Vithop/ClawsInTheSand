@@ -26,6 +26,7 @@ export interface BeachEnvironmentController {
   props: BeachPropsHandle;
   setTimeOfDay: (mode: TimeOfDay) => void;
   triggerCrabReaction: () => void;
+  triggerBallBounce: () => void;
   update: (totalTime: number, dt?: number) => void;
 }
 
@@ -84,18 +85,18 @@ const ATMOSPHERE_PRESETS: Record<TimeOfDay, AtmospherePreset> = {
     starlightFactor: 0,
   },
   starlight: {
-    sky: new THREE.Color(0x0f172a),
+    sky: new THREE.Color(0x0b1120),
     fog: new THREE.Color(0x0f172a),
-    sunColor: new THREE.Color(0xe0f2fe),
-    sunIntensity: 1.35,
+    sunColor: new THREE.Color(0x93c5fd),
+    sunIntensity: 0.45,
     sunPos: new THREE.Vector3(2, 6, 3),
     hemiSky: new THREE.Color(0x38bdf8),
-    hemiGround: new THREE.Color(0x92400e),
-    hemiIntensity: 0.78,
-    oceanColor: new THREE.Color(0x0369a1),
-    swellColor: new THREE.Color(0x06b6d4),
+    hemiGround: new THREE.Color(0x1e3a5f),
+    hemiIntensity: 0.36,
+    oceanColor: new THREE.Color(0x0c4a6e),
+    swellColor: new THREE.Color(0x0284c7),
     oceanEmissive: new THREE.Color(0x06b6d4),
-    emissiveIntensity: 0.42,
+    emissiveIntensity: 0.16,
     sunsetFactor: 0,
     starlightFactor: 1,
   },
@@ -183,11 +184,11 @@ export function createBeachEnvironment(
   shoreFoam.position.set(0, 0.02, -2.6);
   scene.add(shoreFoam);
 
-  // 5. Rolling Ocean Waves
+  // 5. Rolling Ocean Waves (Soft organic swells rather than stark bars)
   const waveConfigs = [
-    { z: -3.3, y: 0.06, height: 0.18, width: 60, speed: 1.8, phase: 0 },
-    { z: -5.4, y: 0.09, height: 0.26, width: 70, speed: 1.5, phase: 1.8 },
-    { z: -8.2, y: 0.12, height: 0.34, width: 80, speed: 1.2, phase: 3.5 },
+    { z: -3.5, y: 0.04, height: 0.12, width: 60, speed: 1.8, phase: 0 },
+    { z: -5.8, y: 0.06, height: 0.16, width: 70, speed: 1.5, phase: 1.8 },
+    { z: -8.6, y: 0.08, height: 0.21, width: 80, speed: 1.2, phase: 3.5 },
   ];
 
   const rollingWaveMeshes: RollingWaveItem[] = [];
@@ -249,7 +250,7 @@ export function createBeachEnvironment(
 
   // 7. Scuttling 3D Beach Crab Companion
   const crabGroup = buildCrabMesh();
-  crabGroup.position.set(1.45, 0.04, -1.1);
+  crabGroup.position.set(1.28, 0.04, -1.05);
   scene.add(crabGroup);
 
   // 8. Circling Coastal Seagulls in the Sky
@@ -263,6 +264,7 @@ export function createBeachEnvironment(
   let currentStarlightFactor = 0;
   let currentEmissiveBase = 0.04;
   let crabHopTimer = 0;
+  let ballBounceTimer = 0;
 
   const setTimeOfDay = (mode: TimeOfDay) => {
     targetMode = mode;
@@ -270,6 +272,10 @@ export function createBeachEnvironment(
 
   const triggerCrabReaction = () => {
     crabHopTimer = 0.6;
+  };
+
+  const triggerBallBounce = () => {
+    ballBounceTimer = 0.75;
   };
 
   const update = (totalTime: number, dt = 0.016) => {
@@ -318,21 +324,30 @@ export function createBeachEnvironment(
       w.waveGroup.position.y = w.baseY + Math.sin(cycle) * w.amplitude;
       w.waveGroup.position.z = w.baseZ + Math.cos(cycle) * (w.amplitude * 0.9);
       w.waveGroup.rotation.x = Math.sin(cycle) * 0.12;
-      w.foamMesh.material.opacity = 0.82 + Math.sin(cycle * 1.5) * 0.15;
+      w.foamMesh.material.opacity = 0.42 + Math.sin(cycle * 1.5) * 0.12;
       w.swellMesh.material.color.lerp(target.swellColor, lerpAlpha);
       w.swellMesh.material.emissiveIntensity =
-        0.04 + currentStarlightFactor * (0.35 + Math.sin(cycle * 2) * 0.2);
-      w.foamMesh.material.emissiveIntensity = currentStarlightFactor * (0.3 + bioPulse * 0.4);
+        0.04 + currentStarlightFactor * (0.22 + Math.sin(cycle * 2) * 0.12);
+      w.foamMesh.material.emissiveIntensity = currentStarlightFactor * (0.2 + bioPulse * 0.25);
     }
 
-    updateBeachProps(props, totalTime, currentSunsetFactor, currentStarlightFactor);
+    if (ballBounceTimer > 0) {
+      ballBounceTimer = Math.max(0, ballBounceTimer - clampedDt);
+    }
+    updateBeachProps(
+      props,
+      totalTime,
+      currentSunsetFactor,
+      currentStarlightFactor,
+      ballBounceTimer / 0.75
+    );
 
     // Scuttling crab sideways motion + click hop reaction
     if (crabHopTimer > 0) {
       crabHopTimer = Math.max(0, crabHopTimer - clampedDt);
     }
     const crabHop = crabHopTimer > 0 ? Math.abs(Math.sin((crabHopTimer / 0.6) * Math.PI * 2)) * 0.16 : 0;
-    crabGroup.position.x = 1.45 + Math.sin(totalTime * 1.4) * 0.32;
+    crabGroup.position.x = 1.28 + Math.sin(totalTime * 1.4) * 0.22;
     crabGroup.position.y = 0.04 + crabHop;
     crabGroup.rotation.z = Math.sin(totalTime * (crabHopTimer > 0 ? 18 : 9)) * 0.1;
     crabGroup.rotation.y = -0.35 + Math.cos(totalTime * 1.4) * 0.15;
@@ -357,6 +372,7 @@ export function createBeachEnvironment(
     props,
     setTimeOfDay,
     triggerCrabReaction,
+    triggerBallBounce,
     update,
   };
 }

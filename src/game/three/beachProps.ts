@@ -15,26 +15,26 @@ export interface BeachPropsHandle {
  * starfish, spiral conches, and sky celestials (sunset disc, moon, starfield).
  */
 export function populateBeachProps(scene: THREE.Scene): BeachPropsHandle {
-  // Palm Trees framing the tropical cove
-  addPalmTree(scene, -3.8, -4.2);
-  addPalmTree(scene, -6.5, -5.5);
-  addPalmTree(scene, 3.8, -4.5);
-  addPalmTree(scene, 6.5, -5.8);
+  // Palm Trees framing the tropical cove within standard viewports
+  addPalmTree(scene, -3.1, -4.0);
+  addPalmTree(scene, -5.8, -5.2);
+  addPalmTree(scene, 3.1, -4.2);
+  addPalmTree(scene, 5.8, -5.5);
 
   // Decorative Starfish & Sculpted Spiral Conches around the sand board perimeter
-  addStarfish(scene, -1.25, -0.35, 0xf97316, 0.2);
-  addStarfish(scene, 1.32, 0.25, 0xf43f5e, -0.5);
-  addSpiralConch(scene, -1.18, 0.42, 0xfde68a, 0.4);
-  addSpiralConch(scene, 1.18, -0.82, 0xfecdd3, -0.8);
-  addSpiralConch(scene, -1.48, -1.05, 0xfdba74, 1.1);
+  addStarfish(scene, -1.16, -0.35, 0xf97316, 0.2);
+  addStarfish(scene, 1.18, 0.22, 0xf43f5e, -0.5);
+  addSpiralConch(scene, -1.12, 0.38, 0xfde68a, 0.4);
+  addSpiralConch(scene, 1.14, -0.8, 0xfecdd3, -0.8);
+  addSpiralConch(scene, -1.32, -0.95, 0xfdba74, 1.1);
 
   // Playground Beach Ball & Turreted Sandcastle
   const beachBall = buildBeachBallMesh();
-  beachBall.position.set(-1.95, 0.24, -1.55);
+  beachBall.position.set(-1.38, 0.22, -1.25);
   scene.add(beachBall);
 
   const { castle, flagMesh } = buildSandcastleMesh();
-  castle.position.set(2.05, 0, -1.75);
+  castle.position.set(1.48, 0, -1.42);
   castle.rotation.y = -0.35;
   scene.add(castle);
 
@@ -90,11 +90,17 @@ export function updateBeachProps(
   props: BeachPropsHandle,
   totalTime: number,
   sunsetFactor: number,
-  starlightFactor: number
+  starlightFactor: number,
+  ballBounceProgress = 0
 ) {
-  props.beachBall.rotation.z = Math.sin(totalTime * 1.1) * 0.12;
-  props.beachBall.rotation.x = Math.cos(totalTime * 0.9) * 0.08;
-  props.beachBall.position.y = 0.24 + Math.abs(Math.sin(totalTime * 1.4)) * 0.025;
+  const bounceHop =
+    ballBounceProgress > 0 ? Math.abs(Math.sin(ballBounceProgress * Math.PI * 2.5)) * 0.28 : 0;
+  const spinBoost = ballBounceProgress > 0 ? Math.sin(ballBounceProgress * Math.PI) * 1.4 : 0;
+
+  props.beachBall.rotation.z = Math.sin(totalTime * 1.1) * 0.12 + spinBoost;
+  props.beachBall.rotation.x = Math.cos(totalTime * 0.9) * 0.08 + spinBoost * 0.5;
+  props.beachBall.position.y =
+    0.22 + Math.abs(Math.sin(totalTime * 1.4)) * 0.025 + bounceHop;
 
   props.sandcastleFlag.rotation.y = Math.sin(totalTime * 4.5) * 0.22;
 
