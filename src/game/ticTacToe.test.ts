@@ -18,7 +18,11 @@ import {
   computeTideWaveZ,
   shouldTriggerBuddyCombo,
 } from './interactionGuards';
-import { LATEST_VERSION_ID, LATEST_VERSION_LABEL } from './versionHistory';
+import {
+  formatVersionLabel,
+  LATEST_VERSION_ID,
+  LATEST_VERSION_LABEL,
+} from './versionHistory';
 import {
   loadBeachSettings,
   saveBeachSettings,
@@ -222,9 +226,13 @@ test('shouldTriggerBuddyCombo detects alternating companion pets and every 3rd b
   assert.equal(shouldTriggerBuddyCombo('dog', 'cat', 4), true);
 });
 
-test('versionHistory exposes v1.9.0 as latest version label', () => {
+test('versionHistory exposes v1.9.0 as latest version label and preserves 1.9.x revisions', () => {
   assert.equal(LATEST_VERSION_ID, 'v1.9.0');
   assert.equal(LATEST_VERSION_LABEL, 'v1.9');
+  assert.equal(formatVersionLabel('v1.9.1'), 'v1.9.1');
+  assert.equal(formatVersionLabel('v1.9.2'), 'v1.9.2');
+  assert.equal(formatVersionLabel('v1.9.10'), 'v1.9.10');
+  assert.equal(formatVersionLabel('v1.9.11'), 'v1.9.11');
 });
 
 test('resolveBufferedMove validates empty cell and rejects occupied or invalid moves', () => {

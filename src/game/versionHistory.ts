@@ -372,7 +372,15 @@ export const VERSION_IMPROVEMENTS: ImprovementCycle[] = [
   },
 ];
 
+/**
+ * Formats a version string for HUD badges, trimming only a trailing `.0` patch
+ * so `v1.9.0` renders as `v1.9` while `v1.9.1`, `v1.9.10`, etc. remain intact.
+ */
+export function formatVersionLabel(version: string): string {
+  return version.replace(/\.0$/, '');
+}
+
 export const LATEST_VERSION_ID =
   VERSION_IMPROVEMENTS[VERSION_IMPROVEMENTS.length - 1]?.version ?? 'v1.6.0';
-export const LATEST_VERSION_LABEL = LATEST_VERSION_ID.replace(/\.\d+$/, '');
+export const LATEST_VERSION_LABEL = formatVersionLabel(LATEST_VERSION_ID);
 
