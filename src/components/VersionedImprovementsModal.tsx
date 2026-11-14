@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   LATEST_VERSION_ID,
   VERSION_IMPROVEMENTS,
@@ -14,6 +14,7 @@ import {
   History,
   TrendingUp,
 } from 'lucide-react';
+import { useModalFocusTrap } from './useModalFocusTrap';
 
 interface VersionedImprovementsModalProps {
   isOpen: boolean;
@@ -25,16 +26,7 @@ export const VersionedImprovementsModal: React.FC<VersionedImprovementsModalProp
   onClose,
 }) => {
   const [selectedVersion, setSelectedVersion] = useState<string>(LATEST_VERSION_ID);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    if (isOpen) {
-      window.addEventListener('keydown', handleKeyDown);
-    }
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  const modalRef = useModalFocusTrap(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -42,8 +34,19 @@ export const VersionedImprovementsModal: React.FC<VersionedImprovementsModalProp
     VERSION_IMPROVEMENTS.find((v) => v.version === selectedVersion) || VERSION_IMPROVEMENTS[0];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-stone-950/75 select-none animate-fade-in">
-      <div className="relative w-full max-w-3xl max-h-[92vh] flex flex-col bg-white rounded-3xl shadow-2xl border-2 border-amber-300 overflow-hidden">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="versioned-improvements-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-stone-950/75 select-none animate-fade-in"
+      onClick={onClose}
+    >
+      <div
+        ref={modalRef}
+        tabIndex={-1}
+        className="relative w-full max-w-3xl max-h-[92vh] flex flex-col bg-white rounded-3xl shadow-2xl border-2 border-amber-300 overflow-hidden focus:outline-none"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="px-5 py-4 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white flex items-center justify-between shadow-md">
           <div className="flex items-center gap-2.5">
@@ -52,8 +55,10 @@ export const VersionedImprovementsModal: React.FC<VersionedImprovementsModalProp
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-lg font-black tracking-tight leading-tight">Versioned Improvements</h2>
-                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-white/25 text-amber-100">
+                <h2 id="versioned-improvements-title" className="text-lg font-black tracking-tight leading-tight">
+                  Versioned Improvements
+                </h2>
+                <span className="text-xs font-black uppercase px-2 py-0.5 rounded-full bg-white/25 text-amber-100">
                   1,000-Persona Playtest Log
                 </span>
               </div>
@@ -67,7 +72,7 @@ export const VersionedImprovementsModal: React.FC<VersionedImprovementsModalProp
             type="button"
             aria-label="Close Versioned Improvements"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-colors"
+            className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-none"
           >
             <X className="w-4 h-4" />
           </button>
