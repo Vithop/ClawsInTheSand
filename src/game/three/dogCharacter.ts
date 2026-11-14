@@ -38,27 +38,19 @@ export class DogCharacter {
   private targetCellPos = new THREE.Vector3();
   private callbacks: DogAnimCallback | null = null;
   private petReactionTimer: number = 0;
+  private hopPhase: number = 0;
+  public animationSpeed: number = 1.0;
   private hasBoardThreat: boolean = false;
   private cursorLookTarget: THREE.Vector3 | null = null;
+  private sandHollowMesh: THREE.Mesh;
 
   constructor() {
     this.group = new THREE.Group();
     this.group.position.set(0, 0, -1.68);
 
-    const furMat = new THREE.MeshStandardMaterial({
-      color: 0xc27a38,
-      roughness: 0.82,
-      metalness: 0.05,
-    });
-    const creamFurMat = new THREE.MeshStandardMaterial({
-      color: 0xfef08a,
-      roughness: 0.85,
-    });
-    const blackMat = new THREE.MeshStandardMaterial({
-      color: 0x18181b,
-      roughness: 0.3,
-      metalness: 0.1,
-    });
+    const furMat = new THREE.MeshStandardMaterial({ color: 0xc27a38, roughness: 0.82, metalness: 0.05 });
+    const creamFurMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.85 });
+    const blackMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.3, metalness: 0.1 });
 
     // 1. Torso, Chest & Sitting Haunches
     const bodyGeo = new THREE.SphereGeometry(0.34, 16, 16);
@@ -134,18 +126,25 @@ export class DogCharacter {
     this.updateLegs();
 
     // Soft sand shadow beneath Buster
-    const sandHollow = new THREE.Mesh(
+    this.sandHollowMesh = new THREE.Mesh(
       new THREE.CircleGeometry(0.42, 16),
-      new THREE.MeshStandardMaterial({
-        color: 0xc89e58,
-        roughness: 0.95,
-        transparent: true,
-        opacity: 0.45,
-      })
+      new THREE.MeshStandardMaterial({ color: 0xc89e58, roughness: 0.95, transparent: true, opacity: 0.45 })
     );
-    sandHollow.rotation.x = -Math.PI / 2;
-    sandHollow.position.set(0, 0.005, 0.06);
-    this.group.add(sandHollow);
+    this.sandHollowMesh.rotation.x = -Math.PI / 2;
+    this.sandHollowMesh.position.set(0, 0.005, 0.06);
+    this.sandHollowMesh.castShadow = false;
+    this.sandHollowMesh.receiveShadow = false;
+    this.group.add(this.sandHollowMesh);
+
+    this.enableShadowCasting();
+  }
+
+  private enableShadowCasting() {
+    this.group.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh && child !== this.sandHollowMesh) {
+        child.castShadow = true;
+      }
+    });
   }
 
   private buildSittingHaunches(furMat: THREE.Material, padMat: THREE.Material) {
@@ -157,15 +156,11 @@ export class DogCharacter {
     [-1, 1].forEach((side) => {
       const haunch = new THREE.Mesh(haunchGeo, furMat);
       haunch.position.set(side * 0.23, 0.18, -0.04);
-      this.group.add(haunch);
-
       const hindPaw = new THREE.Mesh(hindPawGeo, furMat);
       hindPaw.position.set(side * 0.25, 0.04, 0.12);
-      this.group.add(hindPaw);
-
       const padTip = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), padMat);
       padTip.position.set(side * 0.25, 0.02, 0.22);
-      this.group.add(padTip);
+      this.group.add(haunch, hindPaw, padTip);
     });
   }
 
@@ -291,6 +286,7 @@ export class DogCharacter {
     this.actionTimer = 0;
     this.callbacks = null;
     this.petReactionTimer = 0;
+    this.hopPhase = 0;
     this.rightPaw.position.copy(this.restPawRight);
     this.leftPaw.position.copy(this.restPawLeft);
     this.headGroup.rotation.set(0, 0, 0);
@@ -299,7 +295,33 @@ export class DogCharacter {
   }
 
   public triggerPetReaction() {
-    this.petReactionTimer = 0.9;
+    if (this.petReactionTimer <= 0) {
+      this.petReactionTimer = 0.9;
+      this.hopPhase = 0;
+    } else {
+      // Extend timer smoothly without resetting hop phase to avoid snapping mid-air
+      this.petReactionTimer = Math.min(1.8, Math.max(this.petReactionTimer, 0.6) + 0.45);
+    }
+  }
+
+  public setAnimationSpeed(speed: number) {
+    this.animationSpeed = THREE.MathUtils.clamp(speed, 0.5, 5.0);
+  }
+
+  public getAnimationSpeed(): number {
+    return this.animationSpeed;
+  }
+
+  public fastForward(multiplier = 2.0) {
+    this.animationSpeed = THREE.MathUtils.clamp(multiplier, 1.0, 5.0);
+  }
+
+  public completeCurrentAnimation() {
+    if (!this.isActing) return;
+    this.callbacks?.onProgress?.(1);
+    const cb = this.callbacks?.onComplete;
+    this.resetToIdle();
+    cb?.();
   }
 
   public setCursorLookTarget(worldPoint: THREE.Vector3 | null) {
@@ -311,6 +333,13 @@ export class DogCharacter {
   }
 
   public startDogMoveAnimation(cellWorldPos: THREE.Vector3, callbacks: DogAnimCallback) {
+    // Prevent callback clobbering: complete pending callbacks gracefully
+    if (this.isActing && this.callbacks?.onComplete) {
+      const pendingComplete = this.callbacks.onComplete;
+      this.callbacks.onComplete = undefined;
+      pendingComplete();
+    }
+
     this.callbacks = callbacks;
     this.targetCellPos.copy(cellWorldPos);
 
@@ -332,6 +361,26 @@ export class DogCharacter {
       this.petReactionTimer = Math.max(0, this.petReactionTimer - clampedDt);
     }
 
+    // Continuous hop animation smoothing
+    const isHopping = this.petReactionTimer > 0 || this.hopPhase > 0;
+    if (isHopping) {
+      this.hopPhase += clampedDt * 14.0;
+      const hopSin = Math.sin(this.hopPhase);
+      if (hopSin >= 0) {
+        this.group.position.y = hopSin * 0.12;
+      } else {
+        if (this.petReactionTimer > 0) {
+          this.hopPhase = this.hopPhase % Math.PI;
+          this.group.position.y = Math.sin(this.hopPhase) * 0.12;
+        } else {
+          this.hopPhase = 0;
+          this.group.position.y = 0;
+        }
+      }
+    } else {
+      this.group.position.y = 0;
+    }
+
     const wagSpeed = this.petReactionTimer > 0 ? 18 : this.hasBoardThreat ? 13.5 : 7.5;
     const wagAmp = this.petReactionTimer > 0 ? 0.72 : this.hasBoardThreat ? 0.58 : 0.45;
     const earPerk = this.petReactionTimer > 0 ? 0.18 : this.hasBoardThreat ? 0.1 : 0;
@@ -346,9 +395,6 @@ export class DogCharacter {
       targetHeadZ,
       clampedDt * 6
     );
-
-    this.group.position.y =
-      this.petReactionTimer > 0 ? Math.abs(Math.sin(this.petReactionTimer * Math.PI * 2)) * 0.12 : 0;
 
     if (!this.isActing) {
       if (this.cursorLookTarget) {
@@ -366,21 +412,26 @@ export class DogCharacter {
       return;
     }
 
-    this.actionTimer += clampedDt;
+    const actionDt = clampedDt * this.animationSpeed;
+    this.actionTimer += actionDt;
     const progress = Math.min(1, this.actionTimer / this.actionDuration);
     const ease = progress * progress * (3 - 2 * progress);
     const localCell = this.targetCellPos.clone().sub(this.group.position);
 
+    const updateHeadLookAtCell = () => {
+      const targetYaw = THREE.MathUtils.clamp(
+        Math.atan2(localCell.x, Math.max(0.25, localCell.z)) * 0.35,
+        -0.45,
+        0.45
+      );
+      this.headGroup.rotation.y = THREE.MathUtils.lerp(this.headGroup.rotation.y, targetYaw, clampedDt * 8);
+      this.headGroup.rotation.x = THREE.MathUtils.lerp(this.headGroup.rotation.x, 0.18, clampedDt * 8);
+    };
+
     switch (this.actionPhase) {
       case 'lifting': {
         this.rightPaw.position.lerpVectors(this.startPawPos, this.targetPawPos, ease);
-        const targetYaw = THREE.MathUtils.clamp(
-          Math.atan2(localCell.x, Math.max(0.25, localCell.z)) * 0.35,
-          -0.45,
-          0.45
-        );
-        this.headGroup.rotation.y = THREE.MathUtils.lerp(this.headGroup.rotation.y, targetYaw, clampedDt * 8);
-        this.headGroup.rotation.x = THREE.MathUtils.lerp(this.headGroup.rotation.x, 0.18, clampedDt * 8);
+        updateHeadLookAtCell();
 
         if (progress >= 1) {
           this.actionPhase = 'scratching';
@@ -395,13 +446,7 @@ export class DogCharacter {
 
       case 'scratching': {
         this.rightPaw.position.lerpVectors(this.startPawPos, this.targetPawPos, ease);
-        const targetYaw = THREE.MathUtils.clamp(
-          Math.atan2(localCell.x, Math.max(0.25, localCell.z)) * 0.35,
-          -0.45,
-          0.45
-        );
-        this.headGroup.rotation.y = THREE.MathUtils.lerp(this.headGroup.rotation.y, targetYaw, clampedDt * 8);
-        this.headGroup.rotation.x = THREE.MathUtils.lerp(this.headGroup.rotation.x, 0.18, clampedDt * 8);
+        updateHeadLookAtCell();
 
         this.callbacks?.onProgress?.(progress);
         if (this.callbacks?.onParticleEmit && progress > 0.2 && progress < 0.85) {

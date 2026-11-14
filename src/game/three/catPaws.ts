@@ -53,6 +53,7 @@ export class CatPaws {
   private targetPos = new THREE.Vector3();
   private cellWorldPos = new THREE.Vector3();
   private callbacks: DrawAnimCallback | null = null;
+  public animationSpeed = 1.0;
 
   constructor() {
     this.group = new THREE.Group();
@@ -68,6 +69,7 @@ export class CatPaws {
     this.leftToes = leftBuilt.toes;
     this.leftPaw.position.copy(this.restPosLeft);
     this.leftPaw.scale.set(1.12, 1.12, 1.12);
+    this.createPawHitProxy(this.leftPaw);
     this.group.add(this.leftPaw);
 
     const rightBuilt = buildCatPawMesh(false);
@@ -76,9 +78,37 @@ export class CatPaws {
     this.rightToes = rightBuilt.toes;
     this.rightPaw.position.copy(this.restPosRight);
     this.rightPaw.scale.set(1.12, 1.12, 1.12);
+    this.createPawHitProxy(this.rightPaw);
     this.group.add(this.rightPaw);
 
     this.updateArms();
+    this.enableShadowCasting();
+  }
+
+  private createPawHitProxy(paw: THREE.Group): THREE.Mesh {
+    const hitGeo = new THREE.SphereGeometry(0.32, 12, 10);
+    hitGeo.scale(1.25, 0.85, 1.4);
+    const hitMat = new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    const hitProxy = new THREE.Mesh(hitGeo, hitMat);
+    hitProxy.name = 'catPawHitProxy';
+    hitProxy.userData.isHitProxy = true;
+    hitProxy.position.set(0, 0.07, -0.04);
+    hitProxy.castShadow = false;
+    hitProxy.receiveShadow = false;
+    paw.add(hitProxy);
+    return hitProxy;
+  }
+
+  private enableShadowCasting() {
+    this.group.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh && !child.userData.isHitProxy) {
+        child.castShadow = true;
+      }
+    });
   }
 
   private updateArms() {
@@ -144,11 +174,39 @@ export class CatPaws {
     this.happyWaveTimer = 0.85;
   }
 
+  public setAnimationSpeed(speed: number) {
+    this.animationSpeed = THREE.MathUtils.clamp(speed, 0.5, 5.0);
+  }
+
+  public getAnimationSpeed(): number {
+    return this.animationSpeed;
+  }
+
+  public fastForward(multiplier = 2.0) {
+    this.animationSpeed = THREE.MathUtils.clamp(multiplier, 1.0, 5.0);
+  }
+
+  public completeCurrentAnimation() {
+    if (this.phase === 'idle') return;
+    this.callbacks?.onStroke1Progress?.(1);
+    this.callbacks?.onStroke2Progress?.(1);
+    const cb = this.callbacks?.onComplete;
+    this.resetToIdle();
+    cb?.();
+  }
+
   public startDrawAnimation(
     _cellIndex: number,
     cellWorldPos: THREE.Vector3,
     callbacks: DrawAnimCallback
   ) {
+    // Prevent callback clobbering: complete pending callbacks gracefully
+    if (this.phase !== 'idle' && this.callbacks?.onComplete) {
+      const priorOnComplete = this.callbacks.onComplete;
+      this.callbacks.onComplete = undefined;
+      priorOnComplete();
+    }
+
     this.cellWorldPos.copy(cellWorldPos);
     this.callbacks = callbacks;
     this.happyWaveTimer = 0;
@@ -174,7 +232,8 @@ export class CatPaws {
       return;
     }
 
-    this.phaseTimer += clampedDt;
+    const animDt = clampedDt * this.animationSpeed;
+    this.phaseTimer += animDt;
     const progress = Math.min(1, this.phaseTimer / Math.max(this.phaseDuration, 0.001));
     const ease = progress * progress * (3 - 2 * progress);
 
