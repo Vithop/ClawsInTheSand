@@ -3,6 +3,8 @@
  * Zero external audio assets required; synthesized in real-time.
  */
 
+import { createNoiseBuffer, playSparkleChime } from './proceduralAudioHelpers';
+
 class SoundManager {
   private ctx: AudioContext | null = null;
   private isMuted: boolean = false;
@@ -70,25 +72,7 @@ class SoundManager {
   private createNoiseBuffer(duration: number): AudioBuffer | null {
     const ctx = this.initContext();
     if (!ctx) return null;
-    const sampleRate = ctx.sampleRate;
-    const bufferSize = sampleRate * duration;
-    const buffer = ctx.createBuffer(1, bufferSize, sampleRate);
-    const data = buffer.getChannelData(0);
-    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-
-    for (let i = 0; i < bufferSize; i++) {
-      const white = Math.random() * 2 - 1;
-      // Pink noise filter approximation
-      b0 = 0.99886 * b0 + white * 0.0555179;
-      b1 = 0.99332 * b1 + white * 0.0750759;
-      b2 = 0.96900 * b2 + white * 0.1538520;
-      b3 = 0.86650 * b3 + white * 0.3104856;
-      b4 = 0.55000 * b4 + white * 0.5329522;
-      b5 = -0.7616 * b5 - white * 0.0168980;
-      data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
-      b6 = white * 0.115926;
-    }
-    return buffer;
+    return createNoiseBuffer(ctx, duration);
   }
 
   /**
@@ -298,23 +282,8 @@ class SoundManager {
   }
 
   private playSparkleChime(startTime: number) {
-    const ctx = this.ctx;
-    if (!ctx) return;
-    const chords = [880, 1108.73, 1318.51, 1760];
-    chords.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, startTime + idx * 0.05);
-
-      gain.gain.setValueAtTime(0.12, startTime + idx * 0.05);
-      gain.gain.exponentialRampToValueAtTime(0.001, startTime + idx * 0.05 + 0.4);
-
-      osc.connect(gain);
-      gain.connect(this.getMasterOutput());
-      osc.start(startTime + idx * 0.05);
-      osc.stop(startTime + idx * 0.05 + 0.4);
-    });
+    if (!this.ctx) return;
+    playSparkleChime(this.ctx, this.getMasterOutput(), startTime);
   }
 
   /**
