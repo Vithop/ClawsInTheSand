@@ -6,6 +6,7 @@
 class SoundManager {
   private ctx: AudioContext | null = null;
   private isMuted: boolean = false;
+  private masterGainNode: GainNode | null = null;
   private ambientGain: GainNode | null = null;
   private ambientSource: AudioBufferSourceNode | null = null;
   private isAmbientPlaying: boolean = false;
@@ -34,13 +35,27 @@ class SoundManager {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
+    if (this.ctx && !this.masterGainNode) {
+      this.masterGainNode = this.ctx.createGain();
+      this.masterGainNode.gain.setValueAtTime(this.isMuted ? 0 : 1.0, this.ctx.currentTime);
+      this.masterGainNode.connect(this.ctx.destination);
+    }
     return this.ctx;
+  }
+
+  private getMasterOutput(): AudioNode {
+    this.initContext();
+    return this.masterGainNode ?? this.ctx!.destination;
   }
 
   public toggleMute(): boolean {
     this.isMuted = !this.isMuted;
-    if (this.ambientGain) {
-      this.ambientGain.gain.value = this.isMuted ? 0 : 0.08;
+    const ctx = this.initContext();
+    if (this.masterGainNode && ctx) {
+      this.masterGainNode.gain.setValueAtTime(this.isMuted ? 0 : 1.0, ctx.currentTime);
+    }
+    if (this.ambientGain && ctx) {
+      this.ambientGain.gain.setValueAtTime(this.isMuted ? 0 : 0.06, ctx.currentTime);
     }
     return this.isMuted;
   }
@@ -119,10 +134,10 @@ class SoundManager {
     oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
 
     osc.connect(oscGain);
-    oscGain.connect(ctx.destination);
+    oscGain.connect(this.getMasterOutput());
     noise.connect(bandpass);
     bandpass.connect(gainNode);
-    gainNode.connect(ctx.destination);
+    gainNode.connect(this.getMasterOutput());
 
     noise.start(now);
     noise.stop(now + duration);
@@ -185,11 +200,11 @@ class SoundManager {
 
     noise.connect(filter);
     filter.connect(gainNode);
-    gainNode.connect(ctx.destination);
+    gainNode.connect(this.getMasterOutput());
 
     noise.connect(foamFilter);
     foamFilter.connect(foamGain);
-    foamGain.connect(ctx.destination);
+    foamGain.connect(this.getMasterOutput());
 
     noise.start(now);
     noise.stop(now + duration);
@@ -217,7 +232,7 @@ class SoundManager {
       gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.45);
 
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.getMasterOutput());
 
       osc.start(now + idx * 0.08);
       osc.stop(now + idx * 0.08 + 0.45);
@@ -247,7 +262,7 @@ class SoundManager {
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
 
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.getMasterOutput());
       osc.start(now);
       osc.stop(now + 0.35);
 
@@ -267,7 +282,7 @@ class SoundManager {
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
 
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.getMasterOutput());
       osc.start(now);
       osc.stop(now + 0.38);
 
@@ -296,7 +311,7 @@ class SoundManager {
       gain.gain.exponentialRampToValueAtTime(0.001, startTime + idx * 0.05 + 0.4);
 
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.getMasterOutput());
       osc.start(startTime + idx * 0.05);
       osc.stop(startTime + idx * 0.05 + 0.4);
     });
@@ -325,7 +340,7 @@ class SoundManager {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.getMasterOutput());
     osc.start(now);
     osc.stop(now + 0.45);
   }
@@ -358,7 +373,7 @@ class SoundManager {
     lfo.connect(lfoGain);
     lfoGain.connect(masterGain.gain);
     purrOsc.connect(masterGain);
-    masterGain.connect(ctx.destination);
+    masterGain.connect(this.getMasterOutput());
 
     purrOsc.start(now);
     lfo.start(now);
@@ -388,7 +403,7 @@ class SoundManager {
       gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.055);
 
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.getMasterOutput());
       osc.start(now + offset);
       osc.stop(now + offset + 0.06);
     });
@@ -415,7 +430,7 @@ class SoundManager {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.getMasterOutput());
     osc.start(now);
     osc.stop(now + 0.25);
   }
@@ -448,7 +463,7 @@ class SoundManager {
 
     osc.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.getMasterOutput());
 
     osc.start(now);
     osc.stop(now + 0.16);
@@ -479,7 +494,7 @@ class SoundManager {
 
       source.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.getMasterOutput());
 
       source.start();
       this.ambientSource = source;
