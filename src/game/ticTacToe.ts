@@ -202,3 +202,25 @@ export function getDogMove(board: BoardState, difficulty: Difficulty = 'medium')
   const res = minimax(workingBoard, 0, true);
   return res.bestMove !== undefined ? res.bestMove : available[0];
 }
+
+/**
+ * Resolves a buffered player move against the given board.
+ * Returns the cell index if it remains empty and legal; otherwise null.
+ */
+export function resolveBufferedMove(
+  bufferedCell: number | null,
+  board: BoardState
+): number | null {
+  if (bufferedCell === null) return null;
+  return isValidCellMove(board, bufferedCell) ? bufferedCell : null;
+}
+
+/**
+ * Computes AI thinking latency in milliseconds.
+ * Hard mode uses a snappy 280ms delay for fluid speedrunner matches,
+ * while medium/easy provides a relaxed 450ms tempo.
+ */
+export function getAiThinkingDelay(difficulty: Difficulty): number {
+  return difficulty === 'hard' ? 280 : 450;
+}
+

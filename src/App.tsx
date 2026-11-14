@@ -5,30 +5,17 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import {
-  type BoardState,
-  type Player,
-  type Difficulty,
-  type WinningLine,
-  createEmptyBoard,
-  checkGameResult,
-  getBoardThreatState,
-  getDogMove,
-  isValidCellMove,
+  type BoardState, type Player, type WinningLine,
+  createEmptyBoard, checkGameResult, getBoardThreatState,
+  getDogMove, getAiThinkingDelay, isValidCellMove,
 } from './game/ticTacToe';
 import {
-  type SouvenirType,
-  type SouvenirStats,
-  type GameScoreStats,
-  loadSouvenirs,
-  saveSouvenirs,
-  loadScoreStats,
-  saveScoreStats,
+  type SouvenirType, type SouvenirStats, type GameScoreStats,
+  loadSouvenirs, saveSouvenirs, loadScoreStats, saveScoreStats,
 } from './game/souvenirs';
 import {
-  KEY_HINTS_NOTICES,
-  SOUVENIR_COLLECT_NOTICES,
-  SOUVENIR_DROP_NOTICES,
-  TIME_MODE_NOTICES,
+  KEY_HINTS_NOTICES, SOUVENIR_COLLECT_NOTICES,
+  SOUVENIR_DROP_NOTICES, TIME_MODE_NOTICES,
 } from './game/bannerCopy';
 import { soundManager } from './audio/soundEffects';
 import { BeachScene3D } from './game/three/beachScene3D';
@@ -41,6 +28,7 @@ import { TitleScreen } from './components/TitleScreen';
 import { SouvenirModal } from './components/SouvenirModal';
 import { VersionedImprovementsModal } from './components/VersionedImprovementsModal';
 import { useBeachGameControls } from './hooks/useBeachGameControls';
+import { useBeachSettings } from './hooks/useBeachSettings';
 import { useCompanionBond } from './hooks/useCompanionBond';
 import { useMoodEmotes } from './hooks/useMoodEmotes';
 
@@ -48,83 +36,68 @@ const TIME_MODES: TimeOfDay[] = ['sunny', 'sunset', 'starlight'];
 
 export default function App() {
   const [inTitleScreen, setInTitleScreen] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      return params.get('autostart') !== '1';
-    }
-    return true;
+    return typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('autostart') !== '1'
+      : true;
   });
 
-  const [difficulty, setDifficulty] = useState<Difficulty>('medium');
-  const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>('sunny');
+  const {
+    difficulty, setDifficulty, timeOfDay, setTimeOfDay, isMuted,
+    toggleMute: handleToggleMute, showKeyHints, setShowKeyHints,
+    isFullscreen, toggleFullscreen,
+  } = useBeachSettings();
+
+  const difficultyRef = useRef(difficulty);
+  useEffect(() => { difficultyRef.current = difficulty; }, [difficulty]);
+
   const boardRef = useRef<BoardState>(createEmptyBoard());
   const [board, setBoard] = useState<BoardState>(boardRef.current);
   const [currentTurn, setCurrentTurn] = useState<Player>('cat');
-  const [isDogThinking, setIsDogThinking] = useState<boolean>(false);
-  const [isAnimatingMove, setIsAnimatingMove] = useState<boolean>(false);
+  const [isDogThinking, setIsDogThinking] = useState(false);
+  const [isAnimatingMove, setIsAnimatingMove] = useState(false);
   const [winningLine, setWinningLine] = useState<WinningLine | null>(null);
 
-  const [gameOutcome, setGameOutcome] = useState<'playing' | 'cat_win' | 'dog_win' | 'tie'>(
-    'playing'
-  );
+  const [gameOutcome, setGameOutcome] = useState<'playing' | 'cat_win' | 'dog_win' | 'tie'>('playing');
   const [souvenir, setSouvenir] = useState<SouvenirType | null>(null);
-  const [souvenirCollected, setSouvenirCollected] = useState<boolean>(false);
-  const souvenirCollectedRef = useRef<boolean>(false);
+  const [souvenirCollected, setSouvenirCollected] = useState(false);
+  const souvenirCollectedRef = useRef(false);
   const souvenirRef = useRef<SouvenirType | null>(null);
-  const roundIdRef = useRef<number>(0);
+  const roundIdRef = useRef(0);
   const tideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const isMoveLockedRef = useRef(false);
+  const inputBufferRef = useRef<number | null>(null);
+  const pendingSouvenirCollectRef = useRef(false);
 
   const [souvenirStats, setSouvenirStats] = useState<SouvenirStats>(loadSouvenirs);
   const [scoreStats, setScoreStats] = useState<GameScoreStats>(loadScoreStats);
-  const [winStreak, setWinStreak] = useState<number>(0);
+  const [winStreak, setWinStreak] = useState(0);
   const { emotes, spawnEmotes } = useMoodEmotes();
 
-  const [isBagModalOpen, setIsBagModalOpen] = useState<boolean>(false);
-  const [showInfoBanner, setShowInfoBanner] = useState<boolean>(false);
-  const [showKeyHints, setShowKeyHints] = useState<boolean>(false);
-  const [isMuted, setIsMuted] = useState<boolean>(() => soundManager.getMuted());
+  const [isBagModalOpen, setIsBagModalOpen] = useState(false);
+  const [showInfoBanner, setShowInfoBanner] = useState(false);
   const [bannerNotice, setBannerNotice] = useState<string | null>(null);
-  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
-  const [isImprovementsOpen, setIsImprovementsOpen] = useState<boolean>(false);
+  const [isImprovementsOpen, setIsImprovementsOpen] = useState(false);
 
   const sceneRef = useRef<BeachScene3D | null>(null);
   const { bondCount, recentlyPetted, handlePetCharacter } = useCompanionBond({
-    sceneRef,
-    spawnEmotes,
-    setBannerNotice,
+    sceneRef, spawnEmotes, setBannerNotice,
   });
 
   useEffect(() => {
-    const handleFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
-    document.addEventListener('fullscreenchange', handleFsChange);
-    return () => {
-      document.removeEventListener('fullscreenchange', handleFsChange);
-      if (tideTimeoutRef.current) clearTimeout(tideTimeoutRef.current);
-    };
-  }, []);
-
-  const toggleFullscreen = useCallback(() => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
-    } else {
-      document.exitFullscreen().catch(() => {});
-    }
+    return () => { if (tideTimeoutRef.current) clearTimeout(tideTimeoutRef.current); };
   }, []);
 
   const cycleTimeOfDay = useCallback(() => {
     setTimeOfDay((prev) => {
       const next = TIME_MODES[(TIME_MODES.indexOf(prev) + 1) % TIME_MODES.length];
-      setBannerNotice(TIME_MODE_NOTICES[next]);
+      if (gameOutcome === 'playing' && !souvenirRef.current) setBannerNotice(TIME_MODE_NOTICES[next]);
       return next;
     });
-  }, []);
+  }, [gameOutcome, setTimeOfDay]);
 
   useEffect(() => {
-    document.body.dataset.state = inTitleScreen
-      ? 'title'
-      : gameOutcome !== 'playing'
-      ? 'gameover'
-      : 'playing';
+    document.body.dataset.state = inTitleScreen ? 'title' : gameOutcome !== 'playing' ? 'gameover' : 'playing';
   }, [inTitleScreen, gameOutcome]);
 
   useEffect(() => {
@@ -133,6 +106,9 @@ export default function App() {
 
   const startNewRound = useCallback(() => {
     roundIdRef.current += 1;
+    isMoveLockedRef.current = false;
+    inputBufferRef.current = null;
+    pendingSouvenirCollectRef.current = false;
     if (tideTimeoutRef.current) {
       clearTimeout(tideTimeoutRef.current);
       tideTimeoutRef.current = null;
@@ -167,18 +143,41 @@ export default function App() {
     startNewRound();
   }, [startNewRound]);
 
+  const handleCollectSouvenir = useCallback(
+    (type: SouvenirType) => {
+      if (!souvenirRef.current || souvenirCollectedRef.current) return;
+      souvenirCollectedRef.current = true;
+      soundManager.playCollectItem(type);
+      setSouvenirCollected(true);
+      spawnEmotes(['✨', '❤️'], 'center');
+
+      setSouvenirStats((prev) => {
+        const updated: SouvenirStats = {
+          fish: type === 'fish' ? prev.fish + 1 : prev.fish,
+          kittens: type === 'kitten' ? prev.kittens + 1 : prev.kittens,
+          bones: type === 'bone' ? prev.bones + 1 : prev.bones,
+          total: prev.total + 1,
+        };
+        saveSouvenirs(updated);
+        return updated;
+      });
+      setBannerNotice(SOUVENIR_COLLECT_NOTICES[type]);
+    },
+    [spawnEmotes]
+  );
+
   const handleMatchEnd = useCallback(
     (outcome: 'cat_win' | 'dog_win' | 'tie', winLine: WinningLine | null, activeRound: number) => {
       if (roundIdRef.current !== activeRound) return;
-
+      isMoveLockedRef.current = true;
+      inputBufferRef.current = null;
       setGameOutcome(outcome);
       setWinningLine(winLine);
       setWinStreak((prev) => (outcome === 'cat_win' ? prev + 1 : 0));
 
       setScoreStats((prev) => {
         const updated = {
-          ...prev,
-          roundsPlayed: prev.roundsPlayed + 1,
+          ...prev, roundsPlayed: prev.roundsPlayed + 1,
           catWins: outcome === 'cat_win' ? prev.catWins + 1 : prev.catWins,
           dogWins: outcome === 'dog_win' ? prev.dogWins + 1 : prev.dogWins,
           ties: outcome === 'tie' ? prev.ties + 1 : prev.ties,
@@ -187,9 +186,7 @@ export default function App() {
         return updated;
       });
 
-      if (winLine && sceneRef.current) {
-        sceneRef.current.triggerWinningCelebration(winLine);
-      }
+      if (winLine && sceneRef.current) sceneRef.current.triggerWinningCelebration(winLine);
 
       if (outcome === 'cat_win') {
         soundManager.playCatMeow();
@@ -211,31 +208,32 @@ export default function App() {
         if (roundIdRef.current !== activeRound || !sceneRef.current) return;
         sceneRef.current.triggerTideWash(() => {
           if (roundIdRef.current !== activeRound) return;
-          const droppedSouvenir: SouvenirType =
-            outcome === 'cat_win' ? 'fish' : outcome === 'tie' ? 'kitten' : 'bone';
-
-          souvenirRef.current = droppedSouvenir;
-          setSouvenir(droppedSouvenir);
-          sceneRef.current?.revealSouvenir(droppedSouvenir);
-          setBannerNotice(SOUVENIR_DROP_NOTICES[droppedSouvenir]);
+          const dropped: SouvenirType = outcome === 'cat_win' ? 'fish' : outcome === 'tie' ? 'kitten' : 'bone';
+          souvenirRef.current = dropped;
+          setSouvenir(dropped);
+          sceneRef.current?.revealSouvenir(dropped);
+          setBannerNotice(SOUVENIR_DROP_NOTICES[dropped]);
+          if (pendingSouvenirCollectRef.current) {
+            pendingSouvenirCollectRef.current = false;
+            handleCollectSouvenir(dropped);
+          }
         });
       }, 900);
     },
-    [spawnEmotes]
+    [spawnEmotes, handleCollectSouvenir]
   );
 
   const handleCellClick = useCallback(
     (index: number) => {
-      if (
-        gameOutcome !== 'playing' ||
-        currentTurn !== 'cat' ||
-        isDogThinking ||
-        isAnimatingMove ||
-        !isValidCellMove(boardRef.current, index)
-      ) {
+      if (gameOutcome !== 'playing') return;
+      if (isMoveLockedRef.current || currentTurn !== 'cat' || isDogThinking || isAnimatingMove) {
+        if (isValidCellMove(boardRef.current, index)) inputBufferRef.current = index;
         return;
       }
+      if (!isValidCellMove(boardRef.current, index)) return;
 
+      isMoveLockedRef.current = true;
+      inputBufferRef.current = null;
       const activeRound = roundIdRef.current;
       boardRef.current[index] = 'cat';
       setBoard([...boardRef.current]);
@@ -244,23 +242,19 @@ export default function App() {
 
       const finishCatMove = () => {
         if (roundIdRef.current !== activeRound) return;
+        isMoveLockedRef.current = false;
         setIsAnimatingMove(false);
         const result = checkGameResult(boardRef.current);
-        if (result.winner === 'cat') {
-          handleMatchEnd('cat_win', result.winningLine, activeRound);
-        } else if (result.isTie) {
-          handleMatchEnd('tie', null, activeRound);
-        } else {
+        if (result.winner === 'cat') handleMatchEnd('cat_win', result.winningLine, activeRound);
+        else if (result.isTie) handleMatchEnd('tie', null, activeRound);
+        else {
           setCurrentTurn('dog');
           setBannerNotice('Buster is watching and sniffing out a move...');
         }
       };
 
-      if (sceneRef.current) {
-        sceneRef.current.triggerCatClawMove(index, finishCatMove);
-      } else {
-        finishCatMove();
-      }
+      if (sceneRef.current) sceneRef.current.triggerCatClawMove(index, finishCatMove);
+      else finishCatMove();
     },
     [gameOutcome, currentTurn, isDogThinking, isAnimatingMove, handleMatchEnd]
   );
@@ -270,12 +264,12 @@ export default function App() {
 
     const activeRound = roundIdRef.current;
     setIsDogThinking(true);
-    const thinkingDelay = difficulty === 'hard' ? 750 : 600;
+    const thinkingDelay = getAiThinkingDelay(difficultyRef.current);
 
     const timer = setTimeout(() => {
       if (roundIdRef.current !== activeRound) return;
       const currentBoard = boardRef.current;
-      const dogMove = getDogMove(currentBoard, difficulty);
+      const dogMove = getDogMove(currentBoard, difficultyRef.current);
       if (!isValidCellMove(currentBoard, dogMove)) {
         setIsDogThinking(false);
         return;
@@ -288,55 +282,30 @@ export default function App() {
 
       const finishDogMove = () => {
         if (roundIdRef.current !== activeRound) return;
+        isMoveLockedRef.current = false;
         setIsAnimatingMove(false);
         const result = checkGameResult(currentBoard);
-        if (result.winner === 'dog') {
-          handleMatchEnd('dog_win', result.winningLine, activeRound);
-        } else if (result.isTie) {
-          handleMatchEnd('tie', null, activeRound);
-        } else {
+        if (result.winner === 'dog') handleMatchEnd('dog_win', result.winningLine, activeRound);
+        else if (result.isTie) handleMatchEnd('tie', null, activeRound);
+        else {
           setCurrentTurn('cat');
           setBannerNotice('Your turn! Click a spot or press [1-9] to scratch.');
+          if (inputBufferRef.current !== null) {
+            const buffered = inputBufferRef.current;
+            inputBufferRef.current = null;
+            if (isValidCellMove(currentBoard, buffered)) {
+              setTimeout(() => { if (roundIdRef.current === activeRound) handleCellClick(buffered); }, 20);
+            }
+          }
         }
       };
 
-      if (sceneRef.current) {
-        sceneRef.current.triggerDogMove(dogMove, finishDogMove);
-      } else {
-        finishDogMove();
-      }
+      if (sceneRef.current) sceneRef.current.triggerDogMove(dogMove, finishDogMove);
+      else finishDogMove();
     }, thinkingDelay);
 
     return () => clearTimeout(timer);
-  }, [currentTurn, gameOutcome, isAnimatingMove, difficulty, handleMatchEnd]);
-
-  const handleCollectSouvenir = useCallback(
-    (type: SouvenirType) => {
-      if (!souvenirRef.current || souvenirCollectedRef.current) return;
-      souvenirCollectedRef.current = true;
-      soundManager.playCollectItem(type);
-      setSouvenirCollected(true);
-      spawnEmotes(['✨', '❤️'], 'center');
-
-      setSouvenirStats((prev) => {
-        const updated: SouvenirStats = {
-          fish: type === 'fish' ? prev.fish + 1 : prev.fish,
-          kittens: type === 'kitten' ? prev.kittens + 1 : prev.kittens,
-          bones: type === 'bone' ? prev.bones + 1 : prev.bones,
-          total: prev.total + 1,
-        };
-        saveSouvenirs(updated);
-        return updated;
-      });
-
-      setBannerNotice(SOUVENIR_COLLECT_NOTICES[type]);
-    },
-    [spawnEmotes]
-  );
-
-  const handleToggleMute = useCallback(() => {
-    setIsMuted(soundManager.toggleMute());
-  }, []);
+  }, [currentTurn, gameOutcome, isAnimatingMove, handleCellClick, handleMatchEnd]);
 
   const toggleKeyHints = useCallback(() => {
     setShowKeyHints((prev) => {
@@ -344,131 +313,76 @@ export default function App() {
       setBannerNotice(next ? KEY_HINTS_NOTICES.shown : KEY_HINTS_NOTICES.hidden);
       return next;
     });
-  }, []);
+  }, [setShowKeyHints]);
 
   const hasModalOpen = isBagModalOpen || isImprovementsOpen || showInfoBanner;
   const closeOverlays = useCallback(() => {
-    setIsBagModalOpen(false);
-    setIsImprovementsOpen(false);
-    setShowInfoBanner(false);
+    setIsBagModalOpen(false); setIsImprovementsOpen(false); setShowInfoBanner(false);
   }, []);
 
   useBeachGameControls({
-    inTitleScreen,
-    hasModalOpen,
-    currentTurn,
-    souvenir,
-    souvenirCollected,
-    onCellSelect: handleCellClick,
+    inTitleScreen, hasModalOpen, isBagModalOpen, isImprovementsOpen, isAnimatingMove, gameOutcome,
+    currentTurn, souvenir, souvenirCollected, onCellSelect: handleCellClick,
     onCollectSouvenir: handleCollectSouvenir,
-    onNextRound: startNewRound,
-    onToggleMute: handleToggleMute,
-    onToggleFullscreen: toggleFullscreen,
-    onCycleTimeOfDay: cycleTimeOfDay,
-    onPetCharacter: handlePetCharacter,
-    onToggleKeyHints: toggleKeyHints,
-    onToggleBag: () => setIsBagModalOpen((prev) => !prev),
-    onCloseOverlays: closeOverlays,
+    onPreBufferSouvenirCollect: () => {
+      if (gameOutcome !== 'playing' && !souvenirRef.current) pendingSouvenirCollectRef.current = true;
+    },
+    onNextRound: startNewRound, onToggleMute: handleToggleMute, onToggleFullscreen: toggleFullscreen,
+    onCycleTimeOfDay: cycleTimeOfDay, onPetCharacter: handlePetCharacter, onToggleKeyHints: toggleKeyHints,
+    onToggleBag: () => setIsBagModalOpen((prev) => !prev), onCloseOverlays: closeOverlays,
   });
 
   if (inTitleScreen) {
     return (
       <TitleScreen
-        onStart={handleStartGame}
-        difficulty={difficulty}
-        onSetDifficulty={setDifficulty}
-        isMuted={isMuted}
-        onToggleMute={handleToggleMute}
-        totalSouvenirs={souvenirStats.total}
+        onStart={handleStartGame} difficulty={difficulty} onSetDifficulty={setDifficulty}
+        isMuted={isMuted} onToggleMute={handleToggleMute} totalSouvenirs={souvenirStats.total}
       />
     );
   }
 
   const hasThreat = gameOutcome === 'playing' && getBoardThreatState(board).hasThreat;
   const isInteractive =
-    gameOutcome === 'playing' &&
-    currentTurn === 'cat' &&
-    !isDogThinking &&
-    !isAnimatingMove &&
-    !souvenir &&
-    !hasModalOpen;
+    gameOutcome === 'playing' && currentTurn === 'cat' && !isDogThinking && !isAnimatingMove && !souvenir && !hasModalOpen;
 
   return (
     <div className="fixed inset-0 w-screen h-screen overflow-hidden font-sans select-none bg-sky-300">
       <BeachBoard3D
-        board={board}
-        turn={currentTurn}
-        isInteractive={isInteractive}
-        showKeyHints={showKeyHints}
-        winningLine={winningLine}
-        souvenir={souvenir}
-        souvenirCollected={souvenirCollected}
-        timeOfDay={timeOfDay}
-        onCellClick={handleCellClick}
-        onCollectSouvenir={handleCollectSouvenir}
-        onNextRound={startNewRound}
-        onPetCharacter={handlePetCharacter}
-        sceneRef={sceneRef}
+        board={board} turn={currentTurn} isInteractive={isInteractive} showKeyHints={showKeyHints}
+        winningLine={winningLine} souvenir={souvenir} souvenirCollected={souvenirCollected}
+        timeOfDay={timeOfDay} onCellClick={handleCellClick} onCollectSouvenir={handleCollectSouvenir}
+        onNextRound={startNewRound} onPetCharacter={handlePetCharacter} sceneRef={sceneRef}
       />
 
       <TopHudBar
-        bannerNotice={bannerNotice}
-        difficulty={difficulty}
-        onSetDifficulty={setDifficulty}
-        timeOfDay={timeOfDay}
-        onCycleTimeOfDay={cycleTimeOfDay}
-        onRestartRound={startNewRound}
-        isMuted={isMuted}
-        onToggleMute={handleToggleMute}
-        showKeyHints={showKeyHints}
-        onToggleKeyHints={toggleKeyHints}
-        isFullscreen={isFullscreen}
-        onToggleFullscreen={toggleFullscreen}
-        onOpenImprovements={() => setIsImprovementsOpen(true)}
-        showInfoBanner={showInfoBanner}
-        onToggleInfo={() => setShowInfoBanner((prev) => !prev)}
-        souvenirTotal={souvenirStats.total}
-        roundsPlayed={scoreStats.roundsPlayed}
-        ties={scoreStats.ties}
-        onOpenBag={() => setIsBagModalOpen(true)}
+        bannerNotice={bannerNotice} difficulty={difficulty} onSetDifficulty={setDifficulty}
+        timeOfDay={timeOfDay} onCycleTimeOfDay={cycleTimeOfDay} onRestartRound={startNewRound}
+        isMuted={isMuted} onToggleMute={handleToggleMute} showKeyHints={showKeyHints}
+        onToggleKeyHints={toggleKeyHints} isFullscreen={isFullscreen} onToggleFullscreen={toggleFullscreen}
+        onOpenImprovements={() => setIsImprovementsOpen(true)} showInfoBanner={showInfoBanner}
+        onToggleInfo={() => setShowInfoBanner((prev) => !prev)} souvenirTotal={souvenirStats.total}
+        roundsPlayed={scoreStats.roundsPlayed} ties={scoreStats.ties} onOpenBag={() => setIsBagModalOpen(true)}
       />
 
       <MoodEmoteOverlay emotes={emotes} />
 
-      <div className="fixed top-14 inset-x-4 z-20 pointer-events-none md:hidden flex justify-center">
-        <div className="pointer-events-auto inline-flex items-center gap-1.5 px-3.5 py-1 bg-stone-900/75 rounded-full border border-amber-400/30 text-amber-200 shadow-md text-xs font-bold">
+      <div className="fixed top-14 sm:top-16 inset-x-3 sm:inset-x-6 z-20 pointer-events-none flex flex-col items-center gap-2">
+        <div className="pointer-events-auto md:hidden inline-flex items-center gap-1.5 px-3.5 py-1 bg-stone-900/75 rounded-full border border-amber-400/30 text-amber-200 shadow-md text-xs font-bold">
           <span className="text-xs">🌊</span>
           <span>{bannerNotice || 'Carve 3 in a row in the sand!'}</span>
         </div>
-      </div>
-
-      <div className="fixed top-14 sm:top-16 inset-x-3 sm:inset-x-6 z-20 pointer-events-none flex justify-center">
-        <div className="w-full max-w-2xl">
+        <div className="w-full max-w-2xl pointer-events-none">
           <CharacterAvatars
-            currentTurn={currentTurn}
-            isThinking={isDogThinking}
-            gameOutcome={gameOutcome}
-            catScore={scoreStats.catWins}
-            dogScore={scoreStats.dogWins}
-            winStreak={winStreak}
-            bondCount={bondCount}
-            hasThreat={hasThreat}
-            recentlyPetted={recentlyPetted}
+            currentTurn={currentTurn} isThinking={isDogThinking} gameOutcome={gameOutcome}
+            catScore={scoreStats.catWins} dogScore={scoreStats.dogWins} winStreak={winStreak}
+            bondCount={bondCount} hasThreat={hasThreat} recentlyPetted={recentlyPetted}
             onPetCharacter={handlePetCharacter}
           />
         </div>
       </div>
 
-      <SouvenirModal
-        isOpen={isBagModalOpen}
-        onClose={() => setIsBagModalOpen(false)}
-        stats={souvenirStats}
-      />
-
-      <VersionedImprovementsModal
-        isOpen={isImprovementsOpen}
-        onClose={() => setIsImprovementsOpen(false)}
-      />
+      <SouvenirModal isOpen={isBagModalOpen} onClose={() => setIsBagModalOpen(false)} stats={souvenirStats} />
+      <VersionedImprovementsModal isOpen={isImprovementsOpen} onClose={() => setIsImprovementsOpen(false)} />
     </div>
   );
 }
