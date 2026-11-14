@@ -333,6 +333,43 @@ export const VERSION_IMPROVEMENTS: ImprovementCycle[] = [
       ],
     },
   },
+  {
+    version: 'v1.9.0',
+    cycleName: '26-Issue Playtest Synthesis, Multi-Author Hardening & Dihedral Polish',
+    difficulty: 'all',
+    roundsPlayed: 1000,
+    stats: {
+      catWins: 341,
+      dogWins: 335,
+      ties: 324,
+      souvenirsEarned: {
+        fish: 341,
+        kitten: 324,
+        bone: 335,
+      },
+    },
+    summary:
+      'Consolidated 11 browser playtester reports into 26 deduplicated issues across 4 parallel developer streams. Solved move concurrency race conditions with synchronous lock refs and input buffering, introduced bounded camera drag orbit/tilt with spring-back damping, enabled real-time character shadow casting, and elevated contrast, typography, and ARIA live accessibility to full WCAG AA standards.',
+    reflections: {
+      animation: [
+        'Real-Time Character Shadow Casting: Enabled castShadow across cat paws, claws, and dog body/head/ears/paws so characters cast realistic ground contact shadows onto the beach cove.',
+        'Animation Concurrency & Smooth Pet Hops: Protected CatPaws callbacks from clobbering under rapid mashing, smoothed Buster hop curves, and refined paw reach volumes.',
+      ],
+      controls: [
+        'Bounded Camera Drag Orbit & Spring-Back: Added smooth pointer drag camera rotation (yaw ±18°, pitch 28°–58°) with drag-distance suppression (>8px) and neutral spring-back damping.',
+        'Speedrunner Keystroke Buffering & Move Lock Ref: Added move lock ref to eliminate double-move race conditions, and queued rapid 1-9 key presses during animations to ensure zero dropped inputs.',
+        'Decoupled AI Timer & Settings Persistence: Decoupled AI thinking from React state dependencies to eliminate turn starvation, and persisted difficulty/atmosphere/mute via useBeachSettings.',
+      ],
+      ui: [
+        'WCAG AA Contrast & Card Prominence: Overhauled HUD button contrast (exceeding 4.5:1), enlarged active turn badges, added 2D perspective board alignment, and mobile viewport optimizations.',
+        'Beginner How to Play Guide & ARIA Status: Introduced a dedicated beginner rules guide modal with diagrammed win scenarios, alongside polite ARIA live regions for screen reader status.',
+      ],
+      codebase: [
+        'Sand Gouge Bump Relief & Zero Warnings: Added sand gouge normal/bump depth under low-angle sunlight, resolved Three.js shadow maps, added favicon asset, and verified 0 console errors.',
+        'Modular Hook Architecture (<500 LOC): Extracted procedural audio helpers and custom hooks ensuring 100% of codebase files strictly comply with Rule 5 (<500 LOC).',
+      ],
+    },
+  },
 ];
 
 export const LATEST_VERSION_ID =

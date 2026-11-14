@@ -222,9 +222,9 @@ test('shouldTriggerBuddyCombo detects alternating companion pets and every 3rd b
   assert.equal(shouldTriggerBuddyCombo('dog', 'cat', 4), true);
 });
 
-test('versionHistory exposes v1.8.0 as latest version label', () => {
-  assert.equal(LATEST_VERSION_ID, 'v1.8.0');
-  assert.equal(LATEST_VERSION_LABEL, 'v1.8');
+test('versionHistory exposes v1.9.0 as latest version label', () => {
+  assert.equal(LATEST_VERSION_ID, 'v1.9.0');
+  assert.equal(LATEST_VERSION_LABEL, 'v1.9');
 });
 
 test('resolveBufferedMove validates empty cell and rejects occupied or invalid moves', () => {

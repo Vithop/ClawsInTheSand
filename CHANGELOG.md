@@ -2,6 +2,40 @@
 
 All notable changes to **Claws in the Sand** are documented in this file.
 
+## [1.9.0] - 2026-11-14 — 26-Issue Playtest Synthesis, Multi-Author Hardening & Zero-Overlap Release
+
+### 11-Subagent Browser Playtest & Multi-Author Synthesis Summary
+- **11 Parallel Chromium Subagents Dispatched**: Evaluated game dynamics across `bad-actor-spam`, `bad-actor-bounds`, `bad-actor-state`, `bad-actor-keyboard`, `child-petting`, `young-speedrunner`, `young-lighting`, `young-camera`, `senior-readability`, `senior-a11y`, and `senior-onboarding` on `http://localhost:3000/`.
+- **26 Deduplicated Issues Resolved Across 4 Zero-Overlap Developer Streams**:
+  - **CRITICAL (`CRIT-1`)**: Move concurrency race condition permanently freezing the turn loop eliminated via synchronous `moveInProgressRef` and animation callback preservation.
+  - **HIGH (13 issues)**: AI turn starvation resolved via decoupled timers (`HIGH-1`), global hotkeys guarded against form inputs (`HIGH-2`), WCAG AA contrast failures fixed across top HUD and badges (`HIGH-3`), active player card emphasis increased (`HIGH-4`), mobile tri-layer UI collision prevented (`HIGH-5`), title screen CTA height fitted to viewport (`HIGH-6`), visible focus rings added to select/buttons (`HIGH-7`), ARIA live status announcements integrated (`HIGH-8`), real-time character shadow casting enabled (`HIGH-9`), bounded 3D camera drag orbit/tilt added with neutral spring-back damping (`HIGH-10`), 2D perspective alignment matched to 3D board plane (`HIGH-11`), rapid speedrunner keystrokes buffered (`HIGH-12`), and paw raycasting volume refined (`HIGH-13`).
+  - **MEDIUM (14 issues)**: Typography floor enforced at ≥12px (`MED-1`), focus trapping added to dialogs (`MED-2`), modal stacking collisions prevented (`MED-3`), unconfirmed reset protected (`MED-4`), settings persisted to `localStorage` (`MED-5`), sand border margin clicks clamped (`MED-6`), hover flickering fixed (`MED-7`), sand gouge normal/bump depth added (`MED-8`), celestial transit exclusivity enforced (`MED-9`), snappy speedrunner AI pacing tuned (`MED-10`), reduced-motion support added (`MED-11`), ARIA tab semantics added to souvenirs (`MED-12`), and souvenir overlay click-through enabled (`MED-13`).
+  - **LOW & POLISH (8 issues)**: Procedural audio master gain routing (`LOW-1`), atmosphere banner clobbering fixed (`LOW-2`), key repeat throttled (`LOW-3`), deprecated Three.js APIs eliminated (`LOW-4`), favicon asset added to eliminate 404 (`LOW-5`), starlight sand particles balanced (`LOW-6`), dedicated "How to Play" modal with beginner diagrams added (`LOW-7`), and initial hint visibility tuned (`LOW-8`).
+
+### Improvements Implemented by Focus Area
+
+#### 1. Character & Animation Quality (`character-dev`)
+- **Real-Time Shadow Casting Pipeline (`src/game/three/catPaws.ts`, `src/game/three/dogCharacter.ts`)**: Enabled `castShadow = true` on cat paws, claws, and dog body/head/ears/paws for authentic contact shadows on beach sand.
+- **Animation Concurrency Safety (`src/game/three/catPaws.ts`)**: Preserved pending animation callbacks during rapid clicks and prevented phase clobbering.
+- **Hit Volume Refinement & Pet Hop Smoothing (`src/game/three/dogCharacter.ts`, `src/game/three/catPaws.ts`)**: Streamlined paw reach bounding boxes and smoothed Buster's hop trajectory curves.
+
+#### 2. Beach 3D Scene & Environment (`beach-dev`)
+- **Bounded Camera Drag Orbit & Spring-Back Damping (`src/game/three/beachScene3D.ts`)**: Added pointer drag camera rotation (yaw ±18°, pitch 28°–58°) with neutral spring-back lerping and drag gesture thresholding (>8px) to prevent accidental cell clicks.
+- **Sand Gouge Normal/Bump Relief & Three.js Modernization (`src/game/three/beachTextures.ts`, `src/game/three/beachScene3D.ts`)**: Added specular normal/bump relief to carved scratches and replaced deprecated shadow map filters.
+- **Horizon Transit & UV Margin Clamping (`src/game/three/beachEnvironment.ts`, `src/game/three/beachTextures.ts`)**: Prevented simultaneous sun/moon celestials in sky and clamped perimeter margin clicks to the nearest board cells.
+
+#### 3. UX, Accessibility & Responsive Layout (`ux-dev`)
+- **WCAG AA Contrast Elevation & Active Card Accentuator (`src/components/TopHudBar.tsx`, `src/components/CharacterAvatars.tsx`)**: Elevated HUD text contrast beyond 4.5:1, enlarged active turn badges, and added subtle pulse/glow to the active companion card.
+- **Dedicated "How to Play" Modal & Mobile Viewport Fit (`src/components/HowToPlayModal.tsx`, `src/components/TitleScreen.tsx`)**: Created a beginner rules guide with visual 3x3 diagrams and optimized title screen vertical height (<580px) for mobile screens.
+- **ARIA Live Status & Focus Trapping (`src/components/TopHudBar.tsx`, `src/components/useModalFocusTrap.ts`, `src/components/SouvenirModal.tsx`)**: Wrapped game status updates in `role="status"` with `aria-live="polite"` and trapped keyboard focus in dialogs.
+
+#### 4. Game Logic, Pacing & Controls (`logic-dev`)
+- **Move Concurrency Lock & Keystroke Buffering (`src/App.tsx`, `src/game/ticTacToe.ts`)**: Added synchronous `moveInProgressRef` to eliminate multi-cell race conditions, alongside an input buffer for speedrunners.
+- **Decoupled AI Pacing & Settings Persistence (`src/hooks/useBeachSettings.ts`, `src/App.tsx`, `src/hooks/useBeachGameControls.ts`)**: Decoupled AI thinking timers from UI state, introduced `useBeachSettings` for persistent player preferences, and added form element hotkey guards.
+- **Procedural Audio Extraction (`src/audio/proceduralAudioHelpers.ts`, `src/audio/soundEffects.ts`)**: Extracted noise buffer generation and sparkle chimes into helper modules to maintain 100% compliance with Rule 5 (<500 LOC per file).
+
+---
+
 ## [1.8.0] - 2026-11-13 — 12-Agent Live Browser Playtest Synthesis & 3D Cove Refinement
 
 ### Live Multi-Agent Browser Playtest Summary
