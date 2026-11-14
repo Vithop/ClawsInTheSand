@@ -46,3 +46,26 @@
 .animate-scale-up {
   animation: scale-up 0.22s ease-out forwards;
 }
+
+@keyframes pet-jiggle {
+  0% { transform: scale(1); }
+  25% { transform: scale(0.94) rotate(-3deg); }
+  50% { transform: scale(1.06) rotate(3deg); }
+  75% { transform: scale(0.98) rotate(-1deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+.animate-pet-jiggle {
+  animation: pet-jiggle 0.32s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
