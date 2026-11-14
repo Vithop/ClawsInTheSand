@@ -77,14 +77,18 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
           <h1 className="text-xs sm:text-sm font-black tracking-wide leading-tight">
             Claws in the Sand
           </h1>
-          <p className="text-[10px] text-amber-200/90 font-semibold leading-none">
+          <p className="text-xs text-amber-300 font-semibold leading-none">
             3D Beach Tic-Tac-Toe
           </p>
         </div>
       </div>
 
-      {/* Dynamic Status Banner Notice (Centered in sky on md+ screens) */}
-      <div className="pointer-events-auto hidden md:flex items-center gap-2 px-4 py-1.5 bg-stone-900/80 rounded-full border border-amber-400/30 text-amber-200 shadow-xl">
+      {/* Dynamic Status Banner Notice (Centered in sky on md+ screens; ARIA live for screen readers) */}
+      <div
+        role="status"
+        aria-live="polite"
+        className="pointer-events-auto sr-only md:not-sr-only md:flex items-center gap-2 px-4 py-1.5 bg-stone-900/80 rounded-full border border-amber-400/30 text-amber-200 shadow-xl"
+      >
         <span className="text-xs">🌊</span>
         <span className="text-xs font-bold tracking-wide">
           {bannerNotice || 'Carve 3 in a row in the sand!'}
@@ -99,17 +103,17 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
           aria-label={`Switch beach atmosphere (current: ${timeLabels[timeOfDay]}) [T]`}
           title={`Switch Atmosphere: ${timeLabels[timeOfDay]} [T]`}
           onClick={onCycleTimeOfDay}
-          className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-amber-200 text-xs font-bold transition-colors cursor-pointer"
+          className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-amber-200 text-xs font-bold transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
         >
           {timeOfDay === 'sunny' && <Sun className="w-3.5 h-3.5 text-amber-300" />}
           {timeOfDay === 'sunset' && <Sunset className="w-3.5 h-3.5 text-orange-400" />}
           {timeOfDay === 'starlight' && <Moon className="w-3.5 h-3.5 text-sky-300" />}
-          <span className="hidden lg:inline text-[11px]">{timeLabels[timeOfDay]}</span>
+          <span className="hidden lg:inline text-xs">{timeLabels[timeOfDay]}</span>
         </button>
 
         {/* Difficulty Selector in Header (auto-blurs so [1-9] keys never trap focus) */}
         <div className="relative hidden sm:flex items-center whitespace-nowrap bg-stone-800/85 rounded-xl px-2.5 py-1 text-xs">
-          <span className="text-amber-200 mr-1.5 text-[11px] font-bold">Buster:</span>
+          <span className="text-amber-200 mr-1.5 text-xs font-bold">Buster:</span>
           <select
             aria-label="Select AI Difficulty"
             value={difficulty}
@@ -117,7 +121,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
               onSetDifficulty(e.target.value as Difficulty);
               e.currentTarget.blur();
             }}
-            className="bg-transparent text-white font-bold text-xs focus:outline-none cursor-pointer"
+            className="bg-transparent text-white font-bold text-xs focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none cursor-pointer"
           >
             <option value="easy" className="text-stone-900">
               Puppy (Easy)
@@ -138,9 +142,9 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
           aria-label={showKeyHints ? 'Hide grid number hints [H]' : 'Show grid number hints [H]'}
           title={showKeyHints ? 'Hide grid numbers [H]' : 'Show grid numbers [H]'}
           onClick={onToggleKeyHints}
-          className={`p-1.5 rounded-xl transition-colors cursor-pointer ${
+          className={`p-1.5 rounded-xl transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none ${
             showKeyHints
-              ? 'bg-amber-500 text-white'
+              ? 'bg-amber-400 text-stone-950 font-bold'
               : 'bg-stone-800/85 hover:bg-stone-700 text-white'
           }`}
         >
@@ -153,7 +157,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
           aria-label="Restart round [R]"
           title="Restart round [R]"
           onClick={onRestartRound}
-          className="p-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-white transition-colors cursor-pointer"
+          className="p-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-white transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
         >
           <RotateCcw className="w-4 h-4" />
         </button>
@@ -164,41 +168,41 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
           aria-label={isMuted ? 'Unmute audio [M]' : 'Mute audio [M]'}
           title={isMuted ? 'Unmute audio [M]' : 'Mute audio [M]'}
           onClick={onToggleMute}
-          className="p-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-white transition-colors cursor-pointer"
+          className="p-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-white transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
         >
           {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
         </button>
 
-        {/* Fullscreen Toggle Button */}
+        {/* Fullscreen Toggle Button (Collapsed on mobile to keep HUD <= 42px) */}
         <button
           type="button"
           aria-label={isFullscreen ? 'Exit Fullscreen [F]' : 'Enter Fullscreen [F]'}
           title={isFullscreen ? 'Exit Fullscreen [F]' : 'Enter Fullscreen [F]'}
           onClick={onToggleFullscreen}
-          className="p-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-white transition-colors cursor-pointer"
+          className="hidden sm:inline-flex p-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-white transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
         >
           {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
         </button>
 
-        {/* Version Improvements Modal Toggle */}
+        {/* Version Improvements Modal Toggle (Collapsed on mobile to keep HUD <= 42px) */}
         <button
           type="button"
           aria-label="View Versioned Improvements and Reflections Log"
           title="Versioned Improvements & 1,000-Persona Log"
           onClick={onOpenImprovements}
-          className="p-1.5 rounded-xl bg-amber-600/90 hover:bg-amber-500 text-white transition-colors cursor-pointer flex items-center gap-1 px-2 text-xs font-bold"
+          className="hidden sm:inline-flex p-1.5 rounded-xl bg-amber-800 hover:bg-amber-700 text-white transition-colors cursor-pointer items-center gap-1 px-2 text-xs font-bold focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
         >
           <History className="w-3.5 h-3.5" />
-          <span className="hidden lg:inline text-[11px]">{LATEST_VERSION_LABEL}</span>
+          <span className="hidden lg:inline text-xs">{LATEST_VERSION_LABEL}</span>
         </button>
 
-        {/* Info toggle */}
+        {/* Info toggle (Collapsed on mobile to keep HUD <= 42px) */}
         <button
           type="button"
           aria-label="Game rules and souvenir info"
           title="Beach Rules & Shortcuts"
           onClick={onToggleInfo}
-          className="p-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-white transition-colors cursor-pointer"
+          className="hidden sm:inline-flex p-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-white transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
         >
           <Info className="w-4 h-4" />
         </button>
@@ -245,7 +249,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
           type="button"
           aria-label={`Beach Treasures: ${souvenirTotal} items collected overall. Click to view bag`}
           onClick={onOpenBag}
-          className="group relative flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 hover:from-amber-500 hover:to-orange-500 text-white shadow-2xl border-2 border-white/80 active:scale-95 transition-all duration-200 cursor-pointer"
+          className="group relative flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 hover:from-amber-500 hover:to-orange-500 text-amber-950 shadow-2xl border-2 border-white/80 active:scale-95 transition-all duration-200 cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
         >
           <div className="relative text-xl group-hover:scale-110 transition-transform">
             🎒
@@ -254,14 +258,14 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
             )}
           </div>
           <div className="text-left">
-            <span className="block text-[9px] font-black uppercase tracking-wider text-amber-100 leading-none">
+            <span className="block text-xs font-black uppercase tracking-wider text-amber-950 leading-none">
               Souvenirs
             </span>
-            <span className="block text-sm font-black tracking-tight leading-tight text-white drop-shadow-xs">
+            <span className="block text-sm font-black tracking-tight leading-tight text-amber-950 drop-shadow-xs">
               {souvenirTotal} Collected
             </span>
           </div>
-          <Sparkles className="w-3.5 h-3.5 text-amber-200 opacity-80 group-hover:opacity-100 group-hover:rotate-12 transition-all" />
+          <Sparkles className="w-3.5 h-3.5 text-amber-950 opacity-90 group-hover:opacity-100 group-hover:rotate-12 transition-all" />
         </button>
       </div>
 
