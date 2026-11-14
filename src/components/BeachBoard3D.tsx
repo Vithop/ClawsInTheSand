@@ -120,7 +120,11 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
 
       {/* Accessible Button Overlay for keyboard / screen-reader accessibility */}
       <div
-        className="absolute left-1/2 -translate-x-1/2 bottom-8 sm:bottom-12 md:bottom-16 w-[320px] sm:w-[420px] md:w-[480px] aspect-square grid grid-cols-3 grid-rows-3 p-3 pointer-events-none z-10"
+        className="absolute left-1/2 bottom-6 sm:bottom-10 md:bottom-14 w-[min(480px,70vmin)] aspect-square grid grid-cols-3 grid-rows-3 p-3 pointer-events-none z-10"
+        style={{
+          transform: 'translateX(-50%) perspective(800px) rotateX(34deg)',
+          transformOrigin: '50% 85%',
+        }}
         aria-label="3D Sand Tic-Tac-Toe Board"
       >
         {board.map((cellValue, idx) => {
@@ -147,7 +151,7 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
                   : 'opacity-0 focus:opacity-100 focus:bg-amber-300/30 focus:ring-2 focus:ring-amber-500'
               }`}
             >
-              <span className="text-xs bg-white/90 text-amber-950 border border-amber-300 px-2 py-0.5 rounded-full shadow-sm">
+              <span className="text-sm sm:text-base font-black bg-white/95 text-amber-950 border border-amber-300 px-3 py-1 rounded-full shadow-md">
                 {idx + 1}
               </span>
             </button>
@@ -155,17 +159,17 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
         })}
       </div>
 
-      {/* Souvenir Presentation Overlay */}
+      {/* Souvenir Presentation Overlay (Outer container pointer-events-none so Buster/3D canvas remain clickable) */}
       {souvenir && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-auto z-20 animate-fade-in">
+        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-20 animate-fade-in">
           {!souvenirCollected ? (
-            <div className="flex flex-col items-center group">
+            <div className="flex flex-col items-center group pointer-events-auto">
               <button
                 type="button"
                 data-testid="collect-souvenir"
                 aria-label={`Collect ${souvenir} souvenir`}
                 onClick={() => onCollectSouvenir(souvenir)}
-                className="relative flex flex-col items-center p-6 rounded-3xl bg-white/95 border-2 border-amber-300 shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer group"
+                className="relative flex flex-col items-center p-6 rounded-3xl bg-white/95 border-2 border-amber-300 shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer group focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
               >
                 <div className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-amber-400 text-white flex items-center justify-center shadow-lg animate-spin">
                   <Sparkles className="w-5 h-5 text-amber-950" />
@@ -219,7 +223,7 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
               </button>
             </div>
           ) : (
-            <div className="flex flex-col items-center bg-white/95 p-6 rounded-3xl border-2 border-amber-300 shadow-2xl text-center max-w-xs animate-scale-up">
+            <div className="flex flex-col items-center bg-white/95 p-6 rounded-3xl border-2 border-amber-300 shadow-2xl text-center max-w-xs animate-scale-up pointer-events-auto">
               <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mb-3">
                 <Sparkles className="w-6 h-6" />
               </div>
@@ -231,7 +235,7 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
                 type="button"
                 data-start="true"
                 onClick={onNextRound}
-                className="w-full py-3 px-5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 active:scale-98 text-white font-bold text-sm rounded-xl shadow-lg hover:shadow-xl transition-all cursor-pointer flex items-center justify-center gap-2"
+                className="w-full py-3 px-5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 active:scale-98 text-white font-bold text-sm rounded-xl shadow-lg hover:shadow-xl transition-all cursor-pointer flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
               >
                 <span>🐾 Carve New Board</span>
               </button>

@@ -152,15 +152,15 @@ export const BeachBoard: React.FC<BeachBoardProps> = ({
 
       {/* Souvenir Presentation Overlay (Washed up by the tide) */}
       {souvenir && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-auto z-20 animate-fade-in">
+        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-20 animate-fade-in">
           {!souvenirCollected ? (
-            <div className="flex flex-col items-center group">
+            <div className="flex flex-col items-center group pointer-events-auto">
               <button
                 type="button"
                 data-testid="collect-souvenir"
                 aria-label={`Collect ${souvenir} souvenir`}
                 onClick={() => onCollectSouvenir(souvenir)}
-                className="relative flex flex-col items-center p-6 rounded-3xl bg-white/95 border-2 border-amber-300 shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer group"
+                className="relative flex flex-col items-center p-6 rounded-3xl bg-white/95 border-2 border-amber-300 shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer group focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
               >
                 {/* Sparkle badge */}
                 <div className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-amber-400 text-white flex items-center justify-center shadow-lg animate-spin">
@@ -203,7 +203,7 @@ export const BeachBoard: React.FC<BeachBoardProps> = ({
                     {souvenir === 'kitten' && 'Rescue Kitten!'}
                     {souvenir === 'bone' && 'Give Buster Bone!'}
                   </span>
-                  <span className="text-xs text-amber-800/80 font-medium">
+                  <span className="text-xs text-amber-900 font-medium">
                     {souvenir === 'fish' && 'The tide washed up a fresh catch for you'}
                     {souvenir === 'kitten' && 'A tie left a cozy kitten in a seashell souvenir'}
                     {souvenir === 'bone' && 'Tide left a tasty bone for your dog buddy'}
@@ -218,19 +218,19 @@ export const BeachBoard: React.FC<BeachBoardProps> = ({
             </div>
           ) : (
             /* Collected state - Option to Start Next Round */
-            <div className="flex flex-col items-center bg-white/95 p-6 rounded-3xl border-2 border-amber-300 shadow-2xl text-center max-w-xs animate-scale-up">
+            <div className="flex flex-col items-center bg-white/95 p-6 rounded-3xl border-2 border-amber-300 shadow-2xl text-center max-w-xs animate-scale-up pointer-events-auto">
               <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mb-3">
                 <Sparkles className="w-6 h-6" />
               </div>
               <h3 className="text-lg font-black text-amber-950 mb-1">Added to Collection!</h3>
-              <p className="text-xs text-amber-800/80 mb-4 font-medium">
+              <p className="text-xs text-amber-900 mb-4 font-semibold">
                 The tide has smoothed the beach clean and ready for another match!
               </p>
               <button
                 type="button"
                 data-start="true"
                 onClick={onNextRound}
-                className="w-full py-3 px-5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 active:scale-98 text-white font-bold text-sm rounded-xl shadow-lg hover:shadow-xl transition-all cursor-pointer flex items-center justify-center gap-2"
+                className="w-full py-3 px-5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 active:scale-98 text-white font-bold text-sm rounded-xl shadow-lg hover:shadow-xl transition-all cursor-pointer flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
               >
                 <span>🐾 Carve New Board</span>
               </button>
