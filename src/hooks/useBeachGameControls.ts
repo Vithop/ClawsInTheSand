@@ -5,11 +5,16 @@ import { type SouvenirType } from '../game/souvenirs';
 interface BeachGameControlsOptions {
   inTitleScreen: boolean;
   hasModalOpen: boolean;
+  isBagModalOpen?: boolean;
+  isImprovementsOpen?: boolean;
+  isAnimatingMove?: boolean;
+  gameOutcome?: 'playing' | 'cat_win' | 'dog_win' | 'tie';
   currentTurn: Player;
   souvenir: SouvenirType | null;
   souvenirCollected: boolean;
   onCellSelect: (index: number) => void;
   onCollectSouvenir: (type: SouvenirType) => void;
+  onPreBufferSouvenirCollect?: () => void;
   onNextRound: () => void;
   onToggleMute: () => void;
   onToggleFullscreen: () => void;
@@ -27,11 +32,16 @@ interface BeachGameControlsOptions {
 export function useBeachGameControls({
   inTitleScreen,
   hasModalOpen,
+  isBagModalOpen = false,
+  isImprovementsOpen = false,
+  isAnimatingMove = false,
+  gameOutcome = 'playing',
   currentTurn,
   souvenir,
   souvenirCollected,
   onCellSelect,
   onCollectSouvenir,
+  onPreBufferSouvenirCollect,
   onNextRound,
   onToggleMute,
   onToggleFullscreen,
@@ -45,26 +55,50 @@ export function useBeachGameControls({
     const handleGlobalKeys = (e: KeyboardEvent) => {
       if (inTitleScreen) return;
 
+      // Ignore repeating keys to prevent runaway audio/lighting oscillation
+      if (e.repeat) return;
+
+      // Ignore global shortcut triggers when focused on form controls
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'SELECT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
       if (e.key === 'Escape') {
         onCloseOverlays();
         return;
       }
 
+      // Prevent modal stacking: [B] cannot open Bag if Improvements modal is open
       if (hasModalOpen) {
-        if (e.key === 'b' || e.key === 'B') {
+        if (isImprovementsOpen) return;
+        if (isBagModalOpen && (e.key === 'b' || e.key === 'B')) {
           onToggleBag();
         }
         return;
       }
 
-      if (souvenir && (e.key === ' ' || e.key === 'Enter')) {
+      // Space / Enter for souvenir collection and round restart
+      if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
-        if (!souvenirCollected) {
-          onCollectSouvenir(souvenir);
-        } else {
-          onNextRound();
+        if (souvenir) {
+          if (!souvenirCollected) {
+            onCollectSouvenir(souvenir);
+          } else {
+            onNextRound();
+          }
+          return;
+        } else if (gameOutcome !== 'playing') {
+          // Pre-buffer collection during post-game tide sequence
+          onPreBufferSouvenirCollect?.();
+          return;
         }
-        return;
       }
 
       if (e.key >= '1' && e.key <= '9') {
@@ -72,7 +106,10 @@ export function useBeachGameControls({
       } else if (e.key === 'm' || e.key === 'M') {
         onToggleMute();
       } else if (e.key === 'r' || e.key === 'R') {
-        onNextRound();
+        // Guard against destructive resets during animations or match-end tide wash
+        if (!isAnimatingMove && gameOutcome === 'playing') {
+          onNextRound();
+        }
       } else if (e.key === 'b' || e.key === 'B') {
         onToggleBag();
       } else if (e.key === 'h' || e.key === 'H') {
@@ -91,11 +128,16 @@ export function useBeachGameControls({
   }, [
     inTitleScreen,
     hasModalOpen,
+    isBagModalOpen,
+    isImprovementsOpen,
+    isAnimatingMove,
+    gameOutcome,
     currentTurn,
     souvenir,
     souvenirCollected,
     onCellSelect,
     onCollectSouvenir,
+    onPreBufferSouvenirCollect,
     onNextRound,
     onToggleMute,
     onToggleFullscreen,
