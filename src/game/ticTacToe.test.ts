@@ -6,7 +6,9 @@ import {
   getAvailableMoves,
   getBoardThreatState,
   getDogMove,
+  getAiThinkingDelay,
   isValidCellMove,
+  resolveBufferedMove,
   type BoardState,
 } from './ticTacToe';
 import {
@@ -17,6 +19,12 @@ import {
   shouldTriggerBuddyCombo,
 } from './interactionGuards';
 import { LATEST_VERSION_ID, LATEST_VERSION_LABEL } from './versionHistory';
+import {
+  loadBeachSettings,
+  saveBeachSettings,
+  DEFAULT_BEACH_SETTINGS,
+  SETTINGS_STORAGE_KEY,
+} from '../hooks/useBeachSettings';
 
 test('createEmptyBoard initializes with 9 null values', () => {
   const board = createEmptyBoard();
@@ -218,3 +226,89 @@ test('versionHistory exposes v1.8.0 as latest version label', () => {
   assert.equal(LATEST_VERSION_ID, 'v1.8.0');
   assert.equal(LATEST_VERSION_LABEL, 'v1.8');
 });
+
+test('resolveBufferedMove validates empty cell and rejects occupied or invalid moves', () => {
+  const board = createEmptyBoard();
+  board[0] = 'cat';
+  board[4] = 'dog';
+
+  assert.equal(resolveBufferedMove(null, board), null);
+  assert.equal(resolveBufferedMove(0, board), null, 'Cell 0 already taken by cat');
+  assert.equal(resolveBufferedMove(4, board), null, 'Cell 4 already taken by dog');
+  assert.equal(resolveBufferedMove(9, board), null, 'Out of bounds index');
+  assert.equal(resolveBufferedMove(-1, board), null, 'Negative index');
+  assert.equal(resolveBufferedMove(2, board), 2, 'Cell 2 is unoccupied and valid');
+  assert.equal(resolveBufferedMove(8, board), 8, 'Cell 8 is unoccupied and valid');
+});
+
+test('getAiThinkingDelay provides snappy speedrunner pacing on hard mode', () => {
+  assert.equal(getAiThinkingDelay('hard'), 280, 'Hard AI should respond snappily in 280ms');
+  assert.equal(getAiThinkingDelay('medium'), 450, 'Medium AI provides balanced 450ms pacing');
+  assert.equal(getAiThinkingDelay('easy'), 450, 'Easy AI provides relaxed 450ms pacing');
+});
+
+test('settings persistence serialization restores defaults and handles localStorage safely', () => {
+  const store = new Map<string, string>();
+  const mockStorage: Storage = {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, val: string) => { store.set(key, String(val)); },
+    removeItem: (key: string) => { store.delete(key); },
+    clear: () => { store.clear(); },
+    key: (i: number) => Array.from(store.keys())[i] ?? null,
+    length: 0,
+  };
+
+  const originalWindow = globalThis.window;
+  const originalLocalStorage = globalThis.localStorage;
+
+  try {
+    // @ts-expect-error test mock
+    globalThis.window = { localStorage: mockStorage };
+    globalThis.localStorage = mockStorage;
+
+    // 1. Initial boot with empty storage returns defaults with hints active
+    mockStorage.clear();
+    const initial = loadBeachSettings();
+    assert.deepEqual(initial, DEFAULT_BEACH_SETTINGS);
+    assert.equal(initial.showKeyHints, true, 'First match must default showKeyHints to true');
+
+    // 2. Persist custom settings
+    saveBeachSettings({
+      difficulty: 'hard',
+      timeOfDay: 'starlight',
+      isMuted: true,
+      showKeyHints: false,
+    });
+
+    const loaded = loadBeachSettings();
+    assert.equal(loaded.difficulty, 'hard');
+    assert.equal(loaded.timeOfDay, 'starlight');
+    assert.equal(loaded.isMuted, true);
+    assert.equal(loaded.showKeyHints, false);
+
+    // 3. Corrupted JSON falls back safely without throwing
+    mockStorage.setItem(SETTINGS_STORAGE_KEY, '{corrupted-json:');
+    const fallback = loadBeachSettings();
+    assert.deepEqual(fallback, DEFAULT_BEACH_SETTINGS);
+  } finally {
+    globalThis.window = originalWindow;
+    globalThis.localStorage = originalLocalStorage;
+  }
+});
+
+test('fast AI turn transitions never stall across rapid difficulty switches', () => {
+  const board: BoardState = [
+    'cat', null, null,
+    null, 'cat', null,
+    null, null, 'dog',
+  ];
+
+  const difficulties = ['easy', 'medium', 'hard'] as const;
+  for (let round = 0; round < 30; round++) {
+    const diff = difficulties[round % difficulties.length];
+    const move = getDogMove(board, diff);
+    assert.ok(isValidCellMove(board, move), `Move ${move} must be valid under difficulty ${diff}`);
+    assert.ok(move !== 0 && move !== 4 && move !== 8, 'Move cannot take occupied cells');
+  }
+});
+
