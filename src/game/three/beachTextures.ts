@@ -211,19 +211,20 @@ export class DynamicSandBoardTexture {
   }
 
   /**
-   * Translates Three.js texture UV coordinates directly to a board cell index (0 to 8)
+   * Translates Three.js texture UV coordinates directly to a board cell index (0 to 8).
+   * Clamps near-edge UV clicks within the border padding margin to the nearest cell (MED-6).
    */
   public getCellFromUV(u: number, v: number): number | null {
+    if (u < 0 || u > 1 || v < 0 || v > 1) return null;
     const px = u * this.size;
     const py = (1 - v) * this.size; // Three.js texture default flipY
     const padding = DynamicSandBoardTexture.PADDING;
     const step = (this.size - padding * 2) / 3;
     const col = Math.floor((px - padding) / step);
     const row = Math.floor((py - padding) / step);
-    if (col >= 0 && col < 3 && row >= 0 && row < 3) {
-      return row * 3 + col;
-    }
-    return null;
+    const clampedCol = Math.max(0, Math.min(2, col));
+    const clampedRow = Math.max(0, Math.min(2, row));
+    return clampedRow * 3 + clampedCol;
   }
 
   /**
@@ -242,7 +243,7 @@ export class DynamicSandBoardTexture {
   }
 
   /**
-   * Progressively draws cat's claw scratches (X) into the sand
+   * Progressively draws cat's claw scratches (X) into the sand with beveled trough relief (MED-8)
    * stroke: 1 for first diagonal slash (\), 2 for second diagonal slash (/)
    */
   public drawCatClawSlash(index: number, stroke: 1 | 2, progress: number) {
@@ -268,28 +269,28 @@ export class DynamicSandBoardTexture {
         const curEndX = (startX + px) + ((endX + px) - (startX + px)) * progress;
         const curEndY = (startY + py) + ((endY + py) - (startY + py)) * progress;
 
-        // Shadow trench
-        ctx.lineWidth = 12;
-        ctx.strokeStyle = 'rgba(74, 44, 16, 0.45)';
+        // 1. Soft displaced sand berm shadow
+        ctx.lineWidth = 14;
+        ctx.strokeStyle = 'rgba(74, 44, 16, 0.42)';
         ctx.beginPath();
-        ctx.moveTo(startX + px + 3, startY + py + 3);
-        ctx.lineTo(curEndX + 3, curEndY + 3);
+        ctx.moveTo(startX + px + 4, startY + py + 4);
+        ctx.lineTo(curEndX + 4, curEndY + 4);
         ctx.stroke();
 
-        // Core claw groove
-        ctx.lineWidth = 7;
-        ctx.strokeStyle = 'rgba(52, 28, 8, 0.88)';
+        // 2. Core carved gouge trough
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = 'rgba(42, 20, 6, 0.94)';
         ctx.beginPath();
         ctx.moveTo(startX + px, startY + py);
         ctx.lineTo(curEndX, curEndY);
         ctx.stroke();
 
-        // Sunlit sand ridge
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = 'rgba(255, 248, 205, 0.78)';
+        // 3. Sunlit raised bevel crest highlight catching specular glint
+        ctx.lineWidth = 4.5;
+        ctx.strokeStyle = 'rgba(255, 250, 220, 0.85)';
         ctx.beginPath();
-        ctx.moveTo(startX + px - 3, startY + py - 3);
-        ctx.lineTo(curEndX - 3, curEndY - 3);
+        ctx.moveTo(startX + px - 3.5, startY + py - 3.5);
+        ctx.lineTo(curEndX - 3.5, curEndY - 3.5);
         ctx.stroke();
       });
     } else {
@@ -305,28 +306,28 @@ export class DynamicSandBoardTexture {
         const curEndX = (startX + px) + ((endX + px) - (startX + px)) * progress;
         const curEndY = (startY + py) + ((endY + py) - (startY + py)) * progress;
 
-        // Shadow trench
-        ctx.lineWidth = 12;
-        ctx.strokeStyle = 'rgba(74, 44, 16, 0.45)';
+        // 1. Soft displaced sand berm shadow
+        ctx.lineWidth = 14;
+        ctx.strokeStyle = 'rgba(74, 44, 16, 0.42)';
         ctx.beginPath();
-        ctx.moveTo(startX + px + 3, startY + py + 3);
-        ctx.lineTo(curEndX + 3, curEndY + 3);
+        ctx.moveTo(startX + px + 4, startY + py + 4);
+        ctx.lineTo(curEndX + 4, curEndY + 4);
         ctx.stroke();
 
-        // Core claw groove
-        ctx.lineWidth = 7;
-        ctx.strokeStyle = 'rgba(52, 28, 8, 0.88)';
+        // 2. Core carved gouge trough
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = 'rgba(42, 20, 6, 0.94)';
         ctx.beginPath();
         ctx.moveTo(startX + px, startY + py);
         ctx.lineTo(curEndX, curEndY);
         ctx.stroke();
 
-        // Sunlit sand ridge
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = 'rgba(255, 248, 205, 0.78)';
+        // 3. Sunlit raised bevel crest highlight catching specular glint
+        ctx.lineWidth = 4.5;
+        ctx.strokeStyle = 'rgba(255, 250, 220, 0.85)';
         ctx.beginPath();
-        ctx.moveTo(startX + px - 3, startY + py - 3);
-        ctx.lineTo(curEndX - 3, curEndY - 3);
+        ctx.moveTo(startX + px - 3.5, startY + py - 3.5);
+        ctx.lineTo(curEndX - 3.5, curEndY - 3.5);
         ctx.stroke();
       });
     }
@@ -336,7 +337,7 @@ export class DynamicSandBoardTexture {
   }
 
   /**
-   * Draws dog's paw print / bone mark in the sand
+   * Draws dog's paw print in the sand with beveled depth gradients (MED-8)
    */
   public drawDogMark(index: number, progress: number) {
     const { x, y } = this.getCellCenter(index);
@@ -348,17 +349,28 @@ export class DynamicSandBoardTexture {
 
     const p = Math.min(1, progress);
 
-    // Large central paw pad
+    // 1. Large central paw pad with carved bevel radial gradient
     const padRadius = 45 * p;
-    ctx.lineWidth = 16;
-    ctx.strokeStyle = 'rgba(70, 40, 14, 0.5)';
-    ctx.fillStyle = 'rgba(50, 26, 8, 0.85)';
+    ctx.lineWidth = 18;
+    ctx.strokeStyle = 'rgba(70, 40, 14, 0.45)';
+    const padGrad = ctx.createRadialGradient(x - 5, y + 6, padRadius * 0.15, x + 3, y + 12, padRadius * 1.15);
+    padGrad.addColorStop(0, 'rgba(34, 16, 4, 0.96)');
+    padGrad.addColorStop(0.7, 'rgba(54, 26, 8, 0.9)');
+    padGrad.addColorStop(1, 'rgba(84, 44, 16, 0.72)');
+    ctx.fillStyle = padGrad;
     ctx.beginPath();
     ctx.ellipse(x + 2, y + 10, padRadius * 1.1, padRadius * 0.85, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // 4 claw indentations at top
+    // Sunlit bevel crest on top edge of pad
+    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = 'rgba(255, 250, 225, 0.78)';
+    ctx.beginPath();
+    ctx.ellipse(x - 1, y + 6, padRadius * 1.05, padRadius * 0.8, 0, Math.PI * 0.85, Math.PI * 1.85);
+    ctx.stroke();
+
+    // 2. 4 claw indentations with carved trough bevels
     const angles = [-0.7, -0.25, 0.25, 0.7];
     angles.forEach((ang) => {
       const bx = x + Math.sin(ang) * (50 * p);
@@ -366,15 +378,17 @@ export class DynamicSandBoardTexture {
       const tx = x + Math.sin(ang) * (85 * p);
       const ty = y - Math.cos(ang) * (78 * p);
 
-      ctx.lineWidth = 12;
-      ctx.strokeStyle = 'rgba(50, 26, 8, 0.85)';
+      // Deep gouge shadow
+      ctx.lineWidth = 14;
+      ctx.strokeStyle = 'rgba(44, 20, 6, 0.9)';
       ctx.beginPath();
-      ctx.moveTo(bx, by);
-      ctx.lineTo(tx, ty);
+      ctx.moveTo(bx + 2, by + 2);
+      ctx.lineTo(tx + 2, ty + 2);
       ctx.stroke();
 
+      // Sunlit ridge highlight
       ctx.lineWidth = 5;
-      ctx.strokeStyle = 'rgba(255, 248, 205, 0.75)';
+      ctx.strokeStyle = 'rgba(255, 250, 220, 0.82)';
       ctx.beginPath();
       ctx.moveTo(bx - 3, by - 3);
       ctx.lineTo(tx - 3, ty - 3);

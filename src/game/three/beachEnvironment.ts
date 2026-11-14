@@ -45,6 +45,7 @@ interface AtmospherePreset {
   emissiveIntensity: number;
   sunsetFactor: number;
   starlightFactor: number;
+  shadowBounds: { left: number; right: number; top: number; bottom: number; far: number };
 }
 
 const SHIMMER_SUNNY = new THREE.Color(0xe0f2fe);
@@ -67,6 +68,7 @@ const ATMOSPHERE_PRESETS: Record<TimeOfDay, AtmospherePreset> = {
     emissiveIntensity: 0.04,
     sunsetFactor: 0,
     starlightFactor: 0,
+    shadowBounds: { left: -5.5, right: 5.5, top: 5.5, bottom: -5.5, far: 20 },
   },
   sunset: {
     sky: new THREE.Color(0xfb923c),
@@ -83,6 +85,7 @@ const ATMOSPHERE_PRESETS: Record<TimeOfDay, AtmospherePreset> = {
     emissiveIntensity: 0.1,
     sunsetFactor: 1,
     starlightFactor: 0,
+    shadowBounds: { left: -7.5, right: 7.5, top: 7.5, bottom: -7.5, far: 26 },
   },
   starlight: {
     sky: new THREE.Color(0x0b1120),
@@ -99,6 +102,7 @@ const ATMOSPHERE_PRESETS: Record<TimeOfDay, AtmospherePreset> = {
     emissiveIntensity: 0.16,
     sunsetFactor: 0,
     starlightFactor: 1,
+    shadowBounds: { left: -5.5, right: 5.5, top: 5.5, bottom: -5.5, far: 20 },
   },
 };
 
@@ -106,19 +110,20 @@ export function createBeachEnvironment(
   scene: THREE.Scene,
   isSoftwareGl: boolean
 ): BeachEnvironmentController {
-  // 1. Lighting Rig
+  // 1. Lighting Rig with expanded shadow frustum to eliminate peripheral clipping (HIGH-9)
   const sunLight = new THREE.DirectionalLight(0xfff7ed, 1.8);
   sunLight.position.set(3, 7, 4);
   sunLight.castShadow = !isSoftwareGl;
   sunLight.shadow.mapSize.width = 1024;
   sunLight.shadow.mapSize.height = 1024;
   sunLight.shadow.camera.near = 0.5;
-  sunLight.shadow.camera.far = 16;
-  sunLight.shadow.camera.left = -3;
-  sunLight.shadow.camera.right = 3;
-  sunLight.shadow.camera.top = 3;
-  sunLight.shadow.camera.bottom = -3;
+  sunLight.shadow.camera.far = 20;
+  sunLight.shadow.camera.left = -5.5;
+  sunLight.shadow.camera.right = 5.5;
+  sunLight.shadow.camera.top = 5.5;
+  sunLight.shadow.camera.bottom = -5.5;
   sunLight.shadow.bias = -0.0005;
+  sunLight.shadow.camera.updateProjectionMatrix();
   scene.add(sunLight);
 
   const hemiLight = new THREE.HemisphereLight(0xbae6fd, 0xfde047, 0.85);
@@ -248,8 +253,14 @@ export function createBeachEnvironment(
   // 6. Playground Props, Palm Trees, Conches, Starfish & Celestials
   const props = populateBeachProps(scene);
 
-  // 7. Scuttling 3D Beach Crab Companion
+  // 7. Scuttling 3D Beach Crab Companion (with shadow casting)
   const crabGroup = buildCrabMesh();
+  crabGroup.traverse((child) => {
+    if (child instanceof THREE.Mesh) {
+      child.castShadow = !isSoftwareGl;
+      child.receiveShadow = !isSoftwareGl;
+    }
+  });
   crabGroup.position.set(1.28, 0.04, -1.05);
   scene.add(crabGroup);
 
@@ -268,6 +279,15 @@ export function createBeachEnvironment(
 
   const setTimeOfDay = (mode: TimeOfDay) => {
     targetMode = mode;
+    if (sunLight.castShadow) {
+      const b = ATMOSPHERE_PRESETS[mode].shadowBounds;
+      sunLight.shadow.camera.left = b.left;
+      sunLight.shadow.camera.right = b.right;
+      sunLight.shadow.camera.top = b.top;
+      sunLight.shadow.camera.bottom = b.bottom;
+      sunLight.shadow.camera.far = b.far;
+      sunLight.shadow.camera.updateProjectionMatrix();
+    }
   };
 
   const triggerCrabReaction = () => {
@@ -306,6 +326,17 @@ export function createBeachEnvironment(
       lerpAlpha
     );
 
+    // Clamp exponential lerp residuals to 0 when mode switch is within 0.01 (MED-9)
+    if (Math.abs(currentSunsetFactor - target.sunsetFactor) < 0.01) {
+      currentSunsetFactor = target.sunsetFactor;
+    }
+    if (Math.abs(currentStarlightFactor - target.starlightFactor) < 0.01) {
+      currentStarlightFactor = target.starlightFactor;
+    }
+    if (Math.abs(currentEmissiveBase - target.emissiveIntensity) < 0.005) {
+      currentEmissiveBase = target.emissiveIntensity;
+    }
+
     // Bioluminescent cyan shimmer pulse in Starlight mode + warm specular shimmer in Sunlight/Sunset
     const bioPulse = 0.5 + 0.5 * Math.sin(totalTime * 2.6);
     oceanMat.emissiveIntensity =
@@ -341,6 +372,33 @@ export function createBeachEnvironment(
       currentStarlightFactor,
       ballBounceTimer / 0.75
     );
+
+    // Enforce celestial mutual exclusivity: sun disc and moon are never visible simultaneously (MED-9)
+    if (props.sunDiscMesh.visible && props.moonMesh.visible) {
+      if (targetMode === 'sunset') {
+        props.moonMesh.visible = false;
+        props.moonMat.opacity = 0;
+      } else if (targetMode === 'starlight') {
+        props.sunDiscMesh.visible = false;
+        props.sunDiscMat.opacity = 0;
+      } else if (currentSunsetFactor >= currentStarlightFactor) {
+        props.moonMesh.visible = false;
+        props.moonMat.opacity = 0;
+      } else {
+        props.sunDiscMesh.visible = false;
+        props.sunDiscMat.opacity = 0;
+      }
+    }
+    if (targetMode === 'sunny') {
+      if (currentSunsetFactor <= 0.02) {
+        props.sunDiscMesh.visible = false;
+        props.sunDiscMat.opacity = 0;
+      }
+      if (currentStarlightFactor <= 0.02) {
+        props.moonMesh.visible = false;
+        props.moonMat.opacity = 0;
+      }
+    }
 
     // Scuttling crab sideways motion + click hop reaction
     if (crabHopTimer > 0) {
