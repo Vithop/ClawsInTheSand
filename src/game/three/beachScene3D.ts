@@ -8,12 +8,14 @@ import {
   buildOceanTideWaveMesh,
   buildSandBoardMeshes,
   createParticlePool3D,
+  disposeObject3DResources,
   populateSouvenirGroup,
   updateParticlePool3D,
 } from './souvenirMeshBuilder';
 import { createCellHoverIndicator, type CellHoverIndicator } from './hoverIndicator';
 import { disposeThreeScene } from './sceneResourceDisposer';
 import { bindBeachScenePointerEvents } from './scenePointerEvents';
+import { FirstPersonCatController } from './firstPersonCatController';
 import { soundManager } from '../../audio/soundEffects';
 import { type SouvenirType } from '../souvenirs';
 import { type BoardState, type WinningLine } from '../ticTacToe';
@@ -23,6 +25,8 @@ import {
   computeSouvenirSpawnBounce,
   computeTideWaveZ,
 } from '../interactionGuards';
+
+export type CameraMode = 'board' | 'firstPersonCat';
 
 export interface SandParticle3D {
   mesh: THREE.Mesh;
@@ -58,6 +62,11 @@ export class BeachScene3D {
   private isDestroyed = false; private lastTimeMs = performance.now();
   private totalElapsedTime = 0; private cameraImpulseTimer = 0;
   private currentTimeOfDay: TimeOfDay = 'sunny';
+  private cameraMode: CameraMode = 'board';
+  private fpCat: FirstPersonCatController;
+  private souvenirAttachedToMouth = false;
+  private isEatingSouvenir = false;
+  private souvenirEatCompleteCallback?: () => void;
 
   // Bounded orbit: Yaw ±18° (±0.314 rad), Pitch 28°–58° (0.4886–1.0123 rad) (HIGH-10)
   private static readonly NEUTRAL_PITCH = 0.5984; // ~34.3° neutral tilt atan2(1.20, 1.76)
@@ -135,6 +144,7 @@ export class BeachScene3D {
     this.hoverIndicator.group.traverse((c) => {
       if (c instanceof THREE.Mesh && c.material) {
         c.material.polygonOffset = true; c.material.polygonOffsetFactor = -3; c.material.polygonOffsetUnits = -3;
+        c.material.depthTest = false; c.renderOrder = 50;
       }
     });
 
@@ -146,13 +156,27 @@ export class BeachScene3D {
     this.particles = createParticlePool3D(this.scene);
     this.boardTexture.drawGrid(1.0);
 
+    this.fpCat = new FirstPersonCatController({
+      scene: this.scene,
+      camera: this.camera,
+      domElement: this.renderer.domElement,
+      colliders: [
+        { id: 'dog', getPosition: (out) => out.copy(this.dog.group.position), radius: 0.48 },
+        { id: 'beachBall', getPosition: (out) => out.copy(this.env.props.beachBall.position), radius: 0.32 },
+        { id: 'sandcastle', getPosition: (out) => out.set(1.48, 0, -1.42), radius: 0.5 },
+        { id: 'crab', getPosition: (out) => out.copy(this.env.crabGroup.position), radius: 0.28 },
+      ],
+      onScratchEmit: (pos, dir) => this.emitSandParticles(pos, dir, 6),
+    });
+
     this.cleanupEvents = bindBeachScenePointerEvents({
       dom: this.renderer.domElement, camera: this.camera, raycaster: this.raycaster, mouse: this.mouse,
       boardPlane: this.boardPlane, cellBoxes: this.cellBoxes, boardTexture: this.boardTexture,
       catPaws: this.catPaws, dog: this.dog, env: this.env, souvenirGroup: this.souvenirGroup,
-      isInteractive: () => this.isInteractive,
+      isInteractive: () => this.isInteractive && this.cameraMode === 'board',
+      getCameraMode: () => this.cameraMode,
       isEmptyCell: (cell) => Boolean(this.emptyCells[cell]),
-      getActiveSouvenir: () => (this.souvenirActive ? this.currentSouvenirType : null),
+      getActiveSouvenir: () => (this.souvenirActive && !this.isEatingSouvenir ? this.currentSouvenirType : null),
       onHoverCellChange: (cell) => { this.hoveredCell = cell; },
       onCellSelect: (cell) => this.onCellSelectCallback?.(cell),
       onSouvenirSelect: (type) => this.onSouvenirSelectCallback?.(type),
@@ -164,6 +188,34 @@ export class BeachScene3D {
     });
 
     this.startLoop();
+  }
+
+  public getCameraMode(): CameraMode {
+    return this.cameraMode;
+  }
+
+  public setCameraMode(mode: CameraMode) {
+    if (this.cameraMode === mode) return;
+    this.cameraMode = mode;
+    if (mode === 'firstPersonCat') {
+      this.isDraggingOrbit = false;
+      this.hoveredCell = null;
+      this.catPaws.setMouseTrackPoint(null, false);
+      this.dog.setCursorLookTarget(null);
+      this.catPaws.group.visible = false;
+      this.fpCat.activate();
+    } else {
+      this.fpCat.deactivate();
+      this.catPaws.group.visible = true;
+      this.isDraggingOrbit = false;
+      this.targetYaw = 0;
+      this.targetPitch = BeachScene3D.NEUTRAL_PITCH;
+      this.currentYaw = 0;
+      this.currentPitch = BeachScene3D.NEUTRAL_PITCH;
+      this.camera.position.set(0, 1.22, 1.56);
+      this.camera.lookAt(0, 0.32, -0.72);
+      this.resize(this.container.clientWidth, this.container.clientHeight);
+    }
   }
 
   public setTimeOfDay(mode: TimeOfDay) {
@@ -178,12 +230,26 @@ export class BeachScene3D {
     }
   }
 
+  private detachSouvenirFromMouth() {
+    if (this.souvenirGroup.parent !== this.scene) {
+      this.scene.add(this.souvenirGroup);
+    }
+    this.souvenirGroup.position.set(0, 0.15, -0.2);
+    this.souvenirGroup.rotation.set(0, 0, 0);
+    this.souvenirGroup.scale.setScalar(1);
+    this.souvenirAttachedToMouth = false;
+  }
+
   public resetAnimations() {
     this.waveActive = false;
     this.wavePhase = 'idle';
     this.wavePhaseProgress = 0;
     this.waveMesh.visible = false;
     this.onTideDone = undefined;
+    this.env.setTideSurge?.(0);
+    this.isEatingSouvenir = false;
+    this.souvenirEatCompleteCallback = undefined;
+    this.detachSouvenirFromMouth();
     this.catPaws.resetToIdle();
     this.dog.resetToIdle();
     for (const p of this.particles) { p.active = false; p.mesh.visible = false; }
@@ -282,11 +348,13 @@ export class BeachScene3D {
     this.waveY = -6;
     this.waveMesh.position.z = -6;
     this.waveMesh.visible = true;
+    this.env.setTideSurge?.(0);
     soundManager.playTideWave();
     this.onTideDone = () => {
       this.waveActive = false;
       this.wavePhase = 'done';
       this.waveMesh.visible = false;
+      this.env.setTideSurge?.(0);
       this.boardTexture.clear();
       this.boardTexture.drawGrid(1.0);
       onComplete();
@@ -295,6 +363,8 @@ export class BeachScene3D {
 
   public revealSouvenir(type: SouvenirType) {
     if (this.souvenirActive && this.currentSouvenirType === type) return;
+    this.detachSouvenirFromMouth();
+    this.isEatingSouvenir = false;
     this.currentSouvenirType = type;
     this.souvenirActive = true;
     this.souvenirAppearTimer = 0;
@@ -303,10 +373,86 @@ export class BeachScene3D {
   }
 
   public hideSouvenir() {
+    this.detachSouvenirFromMouth();
+    this.isEatingSouvenir = false;
+    this.souvenirEatCompleteCallback = undefined;
     this.souvenirActive = false;
     this.currentSouvenirType = null;
+    disposeObject3DResources(this.souvenirGroup);
     this.souvenirGroup.clear();
     this.souvenirGroup.scale.setScalar(1);
+  }
+
+  public triggerSouvenirEatSequence(type: SouvenirType, onComplete?: () => void) {
+    if (this.isEatingSouvenir) return;
+    if (!this.souvenirActive) {
+      this.revealSouvenir(type);
+    }
+    this.isEatingSouvenir = true;
+    this.souvenirEatCompleteCallback = onComplete;
+
+    const species: 'cat' | 'dog' = type === 'bone' ? 'dog' : 'cat';
+    const actor = species === 'dog' ? this.dog : this.catPaws;
+    const targetPos = new THREE.Vector3(0, 0.15, -0.2);
+
+    actor.startEatAnimation(
+      {
+        onPickup: () => {
+          if (this.isDestroyed || !this.isEatingSouvenir) return;
+          if (species === 'cat') {
+            this.catPaws.rightPaw.add(this.souvenirGroup);
+            this.souvenirGroup.position.set(-0.12, 0.06, -0.02);
+            this.souvenirGroup.rotation.set(0.25, 0, 0);
+            this.souvenirGroup.scale.setScalar(0.85);
+          } else {
+            const anchor = actor.getMouthAnchor();
+            anchor.add(this.souvenirGroup);
+            this.souvenirGroup.position.set(0, 0, 0);
+            this.souvenirGroup.rotation.set(0, 0, 0);
+            this.souvenirGroup.scale.setScalar(0.75);
+          }
+          this.souvenirAttachedToMouth = true;
+        },
+        onBite: (biteIndex) => {
+          if (this.isDestroyed || !this.isEatingSouvenir) return;
+          soundManager.playEatBite(species, biteIndex);
+          const mouthPos = new THREE.Vector3();
+          if (species === 'cat') {
+            this.catPaws.rightPaw.getWorldPosition(mouthPos);
+          } else {
+            actor.getMouthAnchor().getWorldPosition(mouthPos);
+          }
+          this.emitSandParticles(mouthPos, new THREE.Vector3(0, 1, 0), 8);
+        },
+        onParticleEmit: (pos) => {
+          if (this.isDestroyed) return;
+          this.emitSandParticles(pos, new THREE.Vector3(0, 1, 0), 6);
+        },
+        onComplete: () => {
+          if (this.isDestroyed) return;
+          const cb = this.souvenirEatCompleteCallback;
+          this.souvenirEatCompleteCallback = undefined;
+          this.isEatingSouvenir = false;
+          this.hideSouvenir();
+          soundManager.playEatFinish(species);
+          cb?.();
+        },
+      },
+      targetPos
+    );
+  }
+
+  /** Projects each board cell center to container-relative pixel coordinates (for aligned DOM badges). */
+  public getCellScreenPosition(index: number, out: { x: number; y: number }): boolean {
+    const w = this.container.clientWidth;
+    const h = this.container.clientHeight;
+    if (w <= 0 || h <= 0) return false;
+    const v = this.getCellWorldPos(index);
+    v.y = 0.03;
+    v.project(this.camera);
+    out.x = (v.x * 0.5 + 0.5) * w;
+    out.y = (-v.y * 0.5 + 0.5) * h;
+    return v.z < 1;
   }
 
   public onCellSelect(cb: (cellIndex: number) => void) { this.onCellSelectCallback = cb; }
@@ -316,7 +462,9 @@ export class BeachScene3D {
   public resize(w: number, h: number) {
     const aspect = w / (h || 1);
     this.camera.aspect = aspect;
-    this.camera.fov = aspect < 1.0 ? 54 + (1.0 - aspect) * 16 : 54;
+    if (this.cameraMode === 'board') {
+      this.camera.fov = aspect < 1.0 ? 54 + (1.0 - aspect) * 16 : 54;
+    }
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
   }
@@ -326,6 +474,7 @@ export class BeachScene3D {
     const dom = this.renderer.domElement;
 
     const onDown = (e: MouseEvent) => {
+      if (this.cameraMode !== 'board') return;
       if ((e as any)._syntheticClick) return;
       pointerDown = true;
       lastX = e.clientX; lastY = e.clientY;
@@ -335,7 +484,7 @@ export class BeachScene3D {
     };
 
     const onMove = (e: PointerEvent | MouseEvent) => {
-      if (!pointerDown) return;
+      if (!pointerDown || this.cameraMode !== 'board') return;
       const dx = e.clientX - lastX, dy = e.clientY - lastY;
       lastX = e.clientX; lastY = e.clientY;
       totalDist += Math.hypot(dx, dy);
@@ -359,6 +508,7 @@ export class BeachScene3D {
       if (!pointerDown) return;
       pointerDown = false;
       this.isDraggingOrbit = false;
+      if (this.cameraMode !== 'board') return;
       // Suppress cell selection / pet triggers when pointer drag exceeds 8px (HIGH-10)
       if (totalDist <= 8) {
         const syn = new MouseEvent('mousedown', {
@@ -398,30 +548,33 @@ export class BeachScene3D {
       const impulseX = impulseAmp > 0 ? Math.sin(totalTime * 62) * impulseAmp : 0;
       const impulseY = impulseAmp > 0 ? Math.cos(totalTime * 54) * impulseAmp : 0;
 
-      // Spring-back damping to neutral view (HIGH-10)
-      if (!this.isDraggingOrbit) {
-        const springAlpha = 1 - Math.exp(-4.5 * dt);
-        this.targetYaw = THREE.MathUtils.lerp(this.targetYaw, 0, springAlpha);
-        this.targetPitch = THREE.MathUtils.lerp(this.targetPitch, BeachScene3D.NEUTRAL_PITCH, springAlpha);
+      if (this.cameraMode === 'board') {
+        // Spring-back damping to neutral view (HIGH-10)
+        if (!this.isDraggingOrbit) {
+          const springAlpha = 1 - Math.exp(-4.5 * dt);
+          this.targetYaw = THREE.MathUtils.lerp(this.targetYaw, 0, springAlpha);
+          this.targetPitch = THREE.MathUtils.lerp(this.targetPitch, BeachScene3D.NEUTRAL_PITCH, springAlpha);
+        }
+        const camLerpAlpha = 1 - Math.exp(-9.0 * dt);
+        this.currentYaw = THREE.MathUtils.lerp(this.currentYaw, this.targetYaw, camLerpAlpha);
+        this.currentPitch = THREE.MathUtils.lerp(this.currentPitch, this.targetPitch, camLerpAlpha);
+
+        const hDist = BeachScene3D.ORBIT_RADIUS * Math.cos(this.currentPitch);
+        const camX = hDist * Math.sin(this.currentYaw) + (this.isInteractive ? this.mouse.x * 0.035 : 0) + impulseX;
+        const camY = 0.02 + BeachScene3D.ORBIT_RADIUS * Math.sin(this.currentPitch) + (this.isInteractive ? this.mouse.y * 0.02 : 0) + impulseY;
+        const camZ = -0.2 + hDist * Math.cos(this.currentYaw);
+        this.camera.position.set(camX, camY, camZ);
+        this.camera.lookAt(0, 0.32, -0.72);
       }
-      const camLerpAlpha = 1 - Math.exp(-9.0 * dt);
-      this.currentYaw = THREE.MathUtils.lerp(this.currentYaw, this.targetYaw, camLerpAlpha);
-      this.currentPitch = THREE.MathUtils.lerp(this.currentPitch, this.targetPitch, camLerpAlpha);
 
-      const hDist = BeachScene3D.ORBIT_RADIUS * Math.cos(this.currentPitch);
-      const camX = hDist * Math.sin(this.currentYaw) + (this.isInteractive ? this.mouse.x * 0.035 : 0) + impulseX;
-      const camY = 0.02 + BeachScene3D.ORBIT_RADIUS * Math.sin(this.currentPitch) + (this.isInteractive ? this.mouse.y * 0.02 : 0) + impulseY;
-      const camZ = -0.2 + hDist * Math.cos(this.currentYaw);
-      this.camera.position.set(camX, camY, camZ);
-      this.camera.lookAt(0, 0.32, -0.72);
-
+      this.fpCat.update(dt, totalTime);
       this.catPaws.update(dt, totalTime);
       this.dog.update(dt, totalTime);
       this.env.update(totalTime, dt);
       updateParticlePool3D(this.particles, dt);
 
       // Elevated hover indicator (y=0.035) with smooth cell lerping (MED-7)
-      const hasHover = this.isInteractive && this.hoveredCell !== null;
+      const hasHover = this.cameraMode === 'board' && this.isInteractive && this.hoveredCell !== null;
       if (hasHover) {
         const targetPos = this.getCellWorldPos(this.hoveredCell!);
         if (!this.hasHoverTarget) {
@@ -455,6 +608,7 @@ export class BeachScene3D {
         this.wavePhaseProgress = Math.min(1, this.wavePhaseProgress + dt / (isSurge ? 1.85 : 2.2));
         this.waveY = computeTideWaveZ(this.wavePhase as 'surging' | 'retreating', this.wavePhaseProgress);
         this.waveMesh.position.z = this.waveY;
+        this.env.setTideSurge?.(isSurge ? this.wavePhaseProgress : 1 - this.wavePhaseProgress);
         if (isSurge && this.waveY > -1.5) this.boardTexture.applyWash(dt * 1.8);
         if (this.wavePhaseProgress >= 1) {
           if (isSurge) {
@@ -469,7 +623,7 @@ export class BeachScene3D {
         }
       }
 
-      if (this.souvenirActive) {
+      if (this.souvenirActive && !this.souvenirAttachedToMouth) {
         this.souvenirAppearTimer += dt;
         const bounce = computeSouvenirSpawnBounce(this.souvenirAppearTimer);
         this.souvenirGroup.position.y = 0.14 + bounce.yOffset + Math.sin(totalTime * 3.5) * 0.04;
@@ -489,6 +643,7 @@ export class BeachScene3D {
     if (this.animFrameId) cancelAnimationFrame(this.animFrameId);
     this.cleanupOrbitControls?.();
     this.cleanupEvents?.();
+    this.fpCat.dispose();
     disposeThreeScene(this.scene, this.renderer, [this.boardTexture.texture]);
   }
 }

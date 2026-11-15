@@ -1,7 +1,12 @@
 import * as THREE from 'three';
-import { createSandTexture } from './beachTextures';
+import { createFoamNoiseTexture, createSandTexture } from './beachTextures';
 import { clampDeltaTime } from '../interactionGuards';
 import { populateBeachProps, updateBeachProps, type BeachPropsHandle } from './beachProps';
+import {
+  SHORELINE_GLSL,
+  createStylizedWaterMaterial,
+  type WaterUniforms,
+} from './waterShader';
 
 export type TimeOfDay = 'sunny' | 'sunset' | 'starlight';
 
@@ -19,12 +24,13 @@ export interface RollingWaveItem {
 export interface BeachEnvironmentController {
   sunLight: THREE.DirectionalLight;
   hemiLight: THREE.HemisphereLight;
-  oceanMat: THREE.MeshStandardMaterial;
+  oceanMat: THREE.ShaderMaterial | THREE.MeshStandardMaterial;
   rollingWaveMeshes: RollingWaveItem[];
   crabGroup: THREE.Group;
   seagullGroups: THREE.Group[];
   props: BeachPropsHandle;
   setTimeOfDay: (mode: TimeOfDay) => void;
+  setTideSurge?: (progress: number) => void;
   triggerCrabReaction: () => void;
   triggerBallBounce: () => void;
   update: (totalTime: number, dt?: number) => void;
@@ -40,17 +46,15 @@ interface AtmospherePreset {
   hemiGround: THREE.Color;
   hemiIntensity: number;
   oceanColor: THREE.Color;
+  shallowColor: THREE.Color;
   swellColor: THREE.Color;
+  foamColor: THREE.Color;
   oceanEmissive: THREE.Color;
   emissiveIntensity: number;
   sunsetFactor: number;
   starlightFactor: number;
   shadowBounds: { left: number; right: number; top: number; bottom: number; far: number };
 }
-
-const SHIMMER_SUNNY = new THREE.Color(0xe0f2fe);
-const SHIMMER_SUNSET = new THREE.Color(0xfef08a);
-const SHIMMER_STARLIGHT = new THREE.Color(0x22d3ee);
 
 const ATMOSPHERE_PRESETS: Record<TimeOfDay, AtmospherePreset> = {
   sunny: {
@@ -63,7 +67,9 @@ const ATMOSPHERE_PRESETS: Record<TimeOfDay, AtmospherePreset> = {
     hemiGround: new THREE.Color(0xfde047),
     hemiIntensity: 0.85,
     oceanColor: new THREE.Color(0x0284c7),
+    shallowColor: new THREE.Color(0x22d3ee),
     swellColor: new THREE.Color(0x0ea5e9),
+    foamColor: new THREE.Color(0xffffff),
     oceanEmissive: new THREE.Color(0x0284c7),
     emissiveIntensity: 0.04,
     sunsetFactor: 0,
@@ -80,7 +86,9 @@ const ATMOSPHERE_PRESETS: Record<TimeOfDay, AtmospherePreset> = {
     hemiGround: new THREE.Color(0xd97706),
     hemiIntensity: 0.9,
     oceanColor: new THREE.Color(0x0f766e),
+    shallowColor: new THREE.Color(0x2dd4bf),
     swellColor: new THREE.Color(0x14b8a6),
+    foamColor: new THREE.Color(0xfff1e6),
     oceanEmissive: new THREE.Color(0xf97316),
     emissiveIntensity: 0.1,
     sunsetFactor: 1,
@@ -97,7 +105,9 @@ const ATMOSPHERE_PRESETS: Record<TimeOfDay, AtmospherePreset> = {
     hemiGround: new THREE.Color(0x1e3a5f),
     hemiIntensity: 0.36,
     oceanColor: new THREE.Color(0x0c4a6e),
+    shallowColor: new THREE.Color(0x0891b2),
     swellColor: new THREE.Color(0x0284c7),
+    foamColor: new THREE.Color(0xcffafe),
     oceanEmissive: new THREE.Color(0x06b6d4),
     emissiveIntensity: 0.16,
     sunsetFactor: 0,
@@ -135,8 +145,13 @@ export function createBeachEnvironment(
   scene.background = bgColor;
   scene.fog = fogInstance;
 
-  // 2. Sand Ground Plane
+  // 2. Sand Ground Plane with synchronized Wet-Sand Swash (z ∈ [-3.2, -1.85])
   const { colorMap, bumpMap } = createSandTexture(512);
+  const swashUniforms = {
+    uTime: { value: 0 },
+    uTideSurge: { value: 0 },
+    uStarlightFactor: { value: 0 },
+  };
   const groundGeo = new THREE.PlaneGeometry(60, 60, 2, 2);
   const groundMat = new THREE.MeshStandardMaterial({
     map: colorMap,
@@ -145,115 +160,91 @@ export function createBeachEnvironment(
     roughness: 0.88,
     metalness: 0.02,
   });
+  groundMat.customProgramCacheKey = () => 'beach-sand-swash-v1';
+  groundMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = swashUniforms.uTime;
+    shader.uniforms.uTideSurge = swashUniforms.uTideSurge;
+    shader.uniforms.uStarlightFactor = swashUniforms.uStarlightFactor;
+
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>\nvarying vec3 vSwashWorldPos;`
+      )
+      .replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>\n  vSwashWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`
+      );
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+uniform float uTime;
+uniform float uTideSurge;
+uniform float uStarlightFactor;
+varying vec3 vSwashWorldPos;
+${SHORELINE_GLSL}
+void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out float swashBand, out float curShore) {
+  curShore = computeShoreZ(wp.x, t, surge);
+  float prev1 = computeShoreZ(wp.x, t - 0.85, surge) - 0.03;
+  float prev2 = computeShoreZ(wp.x, t - 1.70, surge) - 0.08;
+  float recentReach = max(curShore, max(prev1, prev2));
+  float wetAdvance = 1.0 - smoothstep(recentReach - 0.14, recentReach + 0.02, wp.z);
+  float safetyBound = 1.0 - smoothstep(-1.89, -1.85, wp.z);
+  swashBand = smoothstep(-3.2, -3.0, wp.z) * safetyBound;
+  wetMask = wetAdvance * safetyBound;
+}`
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+  float swashWetMask = 0.0;
+  float swashZoneBand = 0.0;
+  float swashCurShore = -2.42;
+  computeSwashState(vSwashWorldPos, uTime, uTideSurge, swashWetMask, swashZoneBand, swashCurShore);
+  diffuseColor.rgb *= mix(1.0, 0.56, swashWetMask);
+  float swashBioEdge = swashWetMask * (1.0 - smoothstep(0.0, 0.18, abs(vSwashWorldPos.z - swashCurShore))) * uStarlightFactor * 0.18;
+  diffuseColor.rgb += vec3(0.08, 0.72, 0.85) * swashBioEdge;`
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+  roughnessFactor = mix(roughnessFactor, 0.14, swashWetMask);`
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+  if (swashZoneBand > 0.01) {
+    float ripplePhase = vSwashWorldPos.z * 26.0 + sin(vSwashWorldPos.x * 0.9) * 1.4;
+    float rippleSlope = cos(ripplePhase) * 0.09 * swashZoneBand * (0.35 + 0.65 * swashWetMask);
+    vec3 rippleWorldOffset = vec3(cos(vSwashWorldPos.x * 0.9) * 0.08 * rippleSlope, 0.0, rippleSlope);
+    normal = normalize(normal + (viewMatrix * vec4(rippleWorldOffset, 0.0)).xyz);
+  }`
+      );
+  };
   const ground = new THREE.Mesh(groundGeo, groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = !isSoftwareGl;
   scene.add(ground);
 
-  // 3. Ocean Water Plane + Shimmering Specular Path
-  const oceanGeo = new THREE.PlaneGeometry(90, 45);
-  const oceanMat = new THREE.MeshStandardMaterial({
-    color: 0x0284c7,
-    emissive: 0x0284c7,
-    emissiveIntensity: 0.04,
-    roughness: 0.16,
-    metalness: 0.4,
-  });
+  // 3. Subdivided Stylized Ocean Mesh (140x84 HW / 72x40 SW)
+  const foamNoiseMap = createFoamNoiseTexture(256);
+  const segX = isSoftwareGl ? 72 : 140;
+  const segZ = isSoftwareGl ? 40 : 84;
+  const oceanGeo = new THREE.PlaneGeometry(90, 46.7, segX, segZ);
+  const oceanMat = createStylizedWaterMaterial(foamNoiseMap, isSoftwareGl);
   const ocean = new THREE.Mesh(oceanGeo, oceanMat);
   ocean.rotation.x = -Math.PI / 2;
-  ocean.position.set(0, 0.015, -25);
+  ocean.position.set(0, 0.015, -25.15);
   scene.add(ocean);
 
-  const shimmerMat = new THREE.MeshBasicMaterial({
-    color: 0xe0f2fe,
-    transparent: true,
-    opacity: 0.18,
-  });
-  const shimmerPath = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 22), shimmerMat);
-  shimmerPath.rotation.x = -Math.PI / 2;
-  shimmerPath.position.set(0, 0.018, -14);
-  scene.add(shimmerPath);
-
-  // 4. Shoreline Foam Wash
-  const shoreFoamGeo = new THREE.PlaneGeometry(90, 0.85);
-  const shoreFoamMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    emissive: 0x22d3ee,
-    emissiveIntensity: 0,
-    roughness: 0.7,
-    transparent: true,
-    opacity: 0.9,
-  });
-  const shoreFoam = new THREE.Mesh(shoreFoamGeo, shoreFoamMat);
-  shoreFoam.rotation.x = -Math.PI / 2;
-  shoreFoam.position.set(0, 0.02, -2.6);
-  scene.add(shoreFoam);
-
-  // 5. Rolling Ocean Waves (Soft organic swells rather than stark bars)
-  const waveConfigs = [
-    { z: -3.5, y: 0.04, height: 0.12, width: 60, speed: 1.8, phase: 0 },
-    { z: -5.8, y: 0.06, height: 0.16, width: 70, speed: 1.5, phase: 1.8 },
-    { z: -8.6, y: 0.08, height: 0.21, width: 80, speed: 1.2, phase: 3.5 },
-  ];
-
   const rollingWaveMeshes: RollingWaveItem[] = [];
-  waveConfigs.forEach((cfg) => {
-    const waveGroup = new THREE.Group();
-    waveGroup.position.set(0, cfg.y, cfg.z);
 
-    const swellGeo = new THREE.CylinderGeometry(
-      cfg.height,
-      cfg.height * 1.4,
-      cfg.width,
-      16,
-      1,
-      false,
-      0,
-      Math.PI
-    );
-    const swellMat = new THREE.MeshStandardMaterial({
-      color: 0x0ea5e9,
-      emissive: 0x06b6d4,
-      emissiveIntensity: 0.05,
-      roughness: 0.22,
-      metalness: 0.3,
-    });
-    const swellMesh = new THREE.Mesh(swellGeo, swellMat);
-    swellMesh.rotation.z = Math.PI / 2;
-    swellMesh.rotation.x = Math.PI * 0.45;
-    waveGroup.add(swellMesh);
-
-    const foamGeo = new THREE.CylinderGeometry(cfg.height * 0.35, cfg.height * 0.45, cfg.width, 10);
-    const foamMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      emissive: 0x67e8f9,
-      emissiveIntensity: 0,
-      roughness: 0.6,
-      transparent: true,
-      opacity: 0.92,
-    });
-    const foamMesh = new THREE.Mesh(foamGeo, foamMat);
-    foamMesh.rotation.z = Math.PI / 2;
-    foamMesh.position.set(0, cfg.height * 0.85, 0.08);
-    waveGroup.add(foamMesh);
-
-    scene.add(waveGroup);
-    rollingWaveMeshes.push({
-      waveGroup,
-      foamMesh,
-      swellMesh,
-      baseZ: cfg.z,
-      baseY: cfg.y,
-      amplitude: cfg.height * 0.6,
-      speed: cfg.speed,
-      phase: cfg.phase,
-    });
-  });
-
-  // 6. Playground Props, Palm Trees, Conches, Starfish & Celestials
+  // 4. Playground Props, Palm Trees, Conches, Starfish & Celestials
   const props = populateBeachProps(scene);
 
-  // 7. Scuttling 3D Beach Crab Companion (with shadow casting)
+  // 5. Scuttling 3D Beach Crab Companion (with shadow casting)
   const crabGroup = buildCrabMesh();
   crabGroup.traverse((child) => {
     if (child instanceof THREE.Mesh) {
@@ -264,7 +255,7 @@ export function createBeachEnvironment(
   crabGroup.position.set(1.28, 0.04, -1.05);
   scene.add(crabGroup);
 
-  // 8. Circling Coastal Seagulls in the Sky
+  // 6. Circling Coastal Seagulls in the Sky
   const seagullGroups = [buildSeagullMesh(), buildSeagullMesh()];
   seagullGroups[0].position.set(-3.5, 4.2, -10);
   seagullGroups[1].position.set(4.0, 4.8, -13);
@@ -274,6 +265,7 @@ export function createBeachEnvironment(
   let currentSunsetFactor = 0;
   let currentStarlightFactor = 0;
   let currentEmissiveBase = 0.04;
+  let currentTideSurge = 0;
   let crabHopTimer = 0;
   let ballBounceTimer = 0;
 
@@ -288,6 +280,10 @@ export function createBeachEnvironment(
       sunLight.shadow.camera.far = b.far;
       sunLight.shadow.camera.updateProjectionMatrix();
     }
+  };
+
+  const setTideSurge = (progress: number) => {
+    currentTideSurge = THREE.MathUtils.clamp(progress, 0, 1);
   };
 
   const triggerCrabReaction = () => {
@@ -311,8 +307,6 @@ export function createBeachEnvironment(
     hemiLight.color.lerp(target.hemiSky, lerpAlpha);
     hemiLight.groundColor.lerp(target.hemiGround, lerpAlpha);
     hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, target.hemiIntensity, lerpAlpha);
-    oceanMat.color.lerp(target.oceanColor, lerpAlpha);
-    oceanMat.emissive.lerp(target.oceanEmissive, lerpAlpha);
 
     currentSunsetFactor = THREE.MathUtils.lerp(currentSunsetFactor, target.sunsetFactor, lerpAlpha);
     currentStarlightFactor = THREE.MathUtils.lerp(
@@ -337,30 +331,26 @@ export function createBeachEnvironment(
       currentEmissiveBase = target.emissiveIntensity;
     }
 
-    // Bioluminescent cyan shimmer pulse in Starlight mode + warm specular shimmer in Sunlight/Sunset
-    const bioPulse = 0.5 + 0.5 * Math.sin(totalTime * 2.6);
-    oceanMat.emissiveIntensity =
-      currentEmissiveBase + currentStarlightFactor * bioPulse * 0.25;
-    shoreFoamMat.emissiveIntensity = currentStarlightFactor * (0.25 + bioPulse * 0.45);
-    shimmerMat.color.lerpColors(
-      SHIMMER_SUNNY,
-      currentStarlightFactor > currentSunsetFactor ? SHIMMER_STARLIGHT : SHIMMER_SUNSET,
-      Math.max(currentSunsetFactor, currentStarlightFactor)
-    );
-    shimmerMat.opacity = 0.14 + Math.sin(totalTime * 3.1) * 0.05 + currentStarlightFactor * 0.14;
-    shimmerPath.position.x = -currentSunsetFactor * 2.4 + currentStarlightFactor * 2.0;
+    // Update stylized water shader uniforms
+    const waterUniforms = oceanMat.uniforms as WaterUniforms;
+    waterUniforms.uTime.value = totalTime;
+    waterUniforms.uTideSurge.value = currentTideSurge;
+    waterUniforms.uDeepColor.value.lerp(target.oceanColor, lerpAlpha);
+    waterUniforms.uShallowColor.value.lerp(target.shallowColor, lerpAlpha);
+    waterUniforms.uSwellColor.value.lerp(target.swellColor, lerpAlpha);
+    waterUniforms.uEmissiveColor.value.lerp(target.oceanEmissive, lerpAlpha);
+    waterUniforms.uEmissiveIntensity.value = currentEmissiveBase;
+    waterUniforms.uFoamColor.value.lerp(target.foamColor, lerpAlpha);
+    waterUniforms.uSunDir.value.copy(sunLight.position).normalize();
+    waterUniforms.uSunColor.value.copy(sunLight.color);
+    waterUniforms.uSkyColor.value.copy(bgColor);
+    waterUniforms.uSunsetFactor.value = currentSunsetFactor;
+    waterUniforms.uStarlightFactor.value = currentStarlightFactor;
 
-    for (const w of rollingWaveMeshes) {
-      const cycle = totalTime * w.speed + w.phase;
-      w.waveGroup.position.y = w.baseY + Math.sin(cycle) * w.amplitude;
-      w.waveGroup.position.z = w.baseZ + Math.cos(cycle) * (w.amplitude * 0.9);
-      w.waveGroup.rotation.x = Math.sin(cycle) * 0.12;
-      w.foamMesh.material.opacity = 0.42 + Math.sin(cycle * 1.5) * 0.12;
-      w.swellMesh.material.color.lerp(target.swellColor, lerpAlpha);
-      w.swellMesh.material.emissiveIntensity =
-        0.04 + currentStarlightFactor * (0.22 + Math.sin(cycle * 2) * 0.12);
-      w.foamMesh.material.emissiveIntensity = currentStarlightFactor * (0.2 + bioPulse * 0.25);
-    }
+    // Update synchronized wet-sand swash uniforms
+    swashUniforms.uTime.value = totalTime;
+    swashUniforms.uTideSurge.value = currentTideSurge;
+    swashUniforms.uStarlightFactor.value = currentStarlightFactor;
 
     if (ballBounceTimer > 0) {
       ballBounceTimer = Math.max(0, ballBounceTimer - clampedDt);
@@ -429,6 +419,7 @@ export function createBeachEnvironment(
     seagullGroups,
     props,
     setTimeOfDay,
+    setTideSurge,
     triggerCrabReaction,
     triggerBallBounce,
     update,

@@ -287,6 +287,91 @@ class SoundManager {
   }
 
   /**
+   * Procedural eating/nibbling/crunching bite sound effect for Cat or Dog
+   */
+  public playEatBite(species: 'cat' | 'dog', biteIndex: number) {
+    if (this.isMuted) return;
+    const ctx = this.initContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const pitchJitter = 1 + (biteIndex % 3) * 0.08;
+    const noiseDuration = species === 'cat' ? 0.065 : 0.08;
+    const noiseBuffer = this.createNoiseBuffer(noiseDuration);
+
+    if (noiseBuffer) {
+      const noise = ctx.createBufferSource();
+      noise.buffer = noiseBuffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = species === 'cat' ? 'bandpass' : 'highpass';
+      filter.frequency.setValueAtTime(
+        (species === 'cat' ? 1250 : 2100) * pitchJitter,
+        now
+      );
+      if (species === 'cat') {
+        filter.Q.setValueAtTime(2.2, now);
+      }
+
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.001, now);
+      noiseGain.gain.linearRampToValueAtTime(species === 'cat' ? 0.2 : 0.34, now + 0.01);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + noiseDuration);
+
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(this.getMasterOutput());
+      noise.start(now);
+      noise.stop(now + noiseDuration);
+    }
+
+    const osc = ctx.createOscillator();
+    const oscGain = ctx.createGain();
+    if (species === 'cat') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(380 * pitchJitter, now);
+      osc.frequency.exponentialRampToValueAtTime(560 * pitchJitter, now + 0.065);
+      oscGain.gain.setValueAtTime(0.001, now);
+      oscGain.gain.linearRampToValueAtTime(0.14, now + 0.012);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+      osc.connect(oscGain);
+      oscGain.connect(this.getMasterOutput());
+      osc.start(now);
+      osc.stop(now + 0.08);
+    } else {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(175 * pitchJitter, now);
+      osc.frequency.exponentialRampToValueAtTime(82, now + 0.055);
+      oscGain.gain.setValueAtTime(0.001, now);
+      oscGain.gain.linearRampToValueAtTime(0.24, now + 0.008);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.connect(oscGain);
+      oscGain.connect(this.getMasterOutput());
+      osc.start(now);
+      osc.stop(now + 0.065);
+    }
+  }
+
+  /**
+   * Happy completion sound after finishing the in-world eating animation
+   */
+  public playEatFinish(species: 'cat' | 'dog') {
+    if (this.isMuted) return;
+    const ctx = this.initContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    if (species === 'cat') {
+      this.playCatPurr();
+      this.playSparkleChime(now + 0.08);
+    } else {
+      this.playDogBark(now);
+      this.playDogBark(now + 0.18);
+      this.playSparkleChime(now + 0.2);
+    }
+  }
+
+  /**
    * Cat meow vocoder simulation
    */
   public playCatMeow() {

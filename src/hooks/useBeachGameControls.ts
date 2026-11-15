@@ -9,6 +9,7 @@ interface BeachGameControlsOptions {
   isImprovementsOpen?: boolean;
   isAnimatingMove?: boolean;
   gameOutcome?: 'playing' | 'cat_win' | 'dog_win' | 'tie';
+  cameraMode?: 'board' | 'firstPersonCat';
   currentTurn: Player;
   souvenir: SouvenirType | null;
   souvenirCollected: boolean;
@@ -22,12 +23,13 @@ interface BeachGameControlsOptions {
   onPetCharacter: (who: 'cat' | 'dog') => void;
   onToggleKeyHints: () => void;
   onToggleBag: () => void;
+  onToggleCameraMode?: () => void;
   onCloseOverlays: () => void;
 }
 
 /**
  * Composes global keyboard controls for cell scratching, souvenir collection,
- * atmosphere toggling, companion petting, and modal dismissal.
+ * atmosphere toggling, companion petting, camera mode toggling, and modal dismissal.
  */
 export function useBeachGameControls({
   inTitleScreen,
@@ -36,6 +38,7 @@ export function useBeachGameControls({
   isImprovementsOpen = false,
   isAnimatingMove = false,
   gameOutcome = 'playing',
+  cameraMode = 'board',
   currentTurn,
   souvenir,
   souvenirCollected,
@@ -49,6 +52,7 @@ export function useBeachGameControls({
   onPetCharacter,
   onToggleKeyHints,
   onToggleBag,
+  onToggleCameraMode,
   onCloseOverlays,
 }: BeachGameControlsOptions) {
   useEffect(() => {
@@ -84,7 +88,24 @@ export function useBeachGameControls({
         return;
       }
 
-      // Space / Enter for souvenir collection and round restart
+      if (e.key === 'v' || e.key === 'V') {
+        onToggleCameraMode?.();
+        return;
+      }
+
+      // In First-Person Cat mode, Space is reserved for sand scratching
+      if (cameraMode === 'firstPersonCat') {
+        if (e.key === 'm' || e.key === 'M') {
+          onToggleMute();
+        } else if (e.key === 't' || e.key === 'T') {
+          onCycleTimeOfDay();
+        } else if (e.key === 'f' || e.key === 'F') {
+          onToggleFullscreen();
+        }
+        return;
+      }
+
+      // Space / Enter for souvenir eat trigger and round restart
       if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
         if (souvenir) {
@@ -95,7 +116,7 @@ export function useBeachGameControls({
           }
           return;
         } else if (gameOutcome !== 'playing') {
-          // Pre-buffer collection during post-game tide sequence
+          // Pre-buffer immediate eat during post-game tide sequence
           onPreBufferSouvenirCollect?.();
           return;
         }
@@ -106,8 +127,8 @@ export function useBeachGameControls({
       } else if (e.key === 'm' || e.key === 'M') {
         onToggleMute();
       } else if (e.key === 'r' || e.key === 'R') {
-        // Guard against destructive resets during animations or match-end tide wash
-        if (!isAnimatingMove && gameOutcome === 'playing') {
+        // Guard against destructive resets during active move animations or match-end tide/eat
+        if (!isAnimatingMove && (gameOutcome === 'playing' || souvenirCollected)) {
           onNextRound();
         }
       } else if (e.key === 'b' || e.key === 'B') {
@@ -132,6 +153,7 @@ export function useBeachGameControls({
     isImprovementsOpen,
     isAnimatingMove,
     gameOutcome,
+    cameraMode,
     currentTurn,
     souvenir,
     souvenirCollected,
@@ -145,6 +167,7 @@ export function useBeachGameControls({
     onPetCharacter,
     onToggleKeyHints,
     onToggleBag,
+    onToggleCameraMode,
     onCloseOverlays,
   ]);
 }

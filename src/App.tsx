@@ -18,7 +18,7 @@ import {
   SOUVENIR_DROP_NOTICES, TIME_MODE_NOTICES,
 } from './game/bannerCopy';
 import { soundManager } from './audio/soundEffects';
-import { BeachScene3D } from './game/three/beachScene3D';
+import { BeachScene3D, type CameraMode } from './game/three/beachScene3D';
 import { type TimeOfDay } from './game/three/beachEnvironment';
 import { BeachBoard3D } from './components/BeachBoard3D';
 import { CharacterAvatars } from './components/CharacterAvatars';
@@ -64,6 +64,7 @@ export default function App() {
   const souvenirRef = useRef<SouvenirType | null>(null);
   const roundIdRef = useRef(0);
   const tideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const eatTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const isMoveLockedRef = useRef(false);
   const inputBufferRef = useRef<number | null>(null);
@@ -74,6 +75,7 @@ export default function App() {
   const [winStreak, setWinStreak] = useState(0);
   const { emotes, spawnEmotes } = useMoodEmotes();
 
+  const [cameraMode, setCameraMode] = useState<CameraMode>('board');
   const [isBagModalOpen, setIsBagModalOpen] = useState(false);
   const [showInfoBanner, setShowInfoBanner] = useState(false);
   const [bannerNotice, setBannerNotice] = useState<string | null>(null);
@@ -85,7 +87,14 @@ export default function App() {
   });
 
   useEffect(() => {
-    return () => { if (tideTimeoutRef.current) clearTimeout(tideTimeoutRef.current); };
+    return () => {
+      if (tideTimeoutRef.current) clearTimeout(tideTimeoutRef.current);
+      if (eatTimeoutRef.current) clearTimeout(eatTimeoutRef.current);
+    };
+  }, []);
+
+  const toggleCameraMode = useCallback(() => {
+    setCameraMode((prev) => (prev === 'board' ? 'firstPersonCat' : 'board'));
   }, []);
 
   const cycleTimeOfDay = useCallback(() => {
@@ -112,6 +121,10 @@ export default function App() {
     if (tideTimeoutRef.current) {
       clearTimeout(tideTimeoutRef.current);
       tideTimeoutRef.current = null;
+    }
+    if (eatTimeoutRef.current) {
+      clearTimeout(eatTimeoutRef.current);
+      eatTimeoutRef.current = null;
     }
 
     const empty = createEmptyBoard();
@@ -166,6 +179,32 @@ export default function App() {
     [spawnEmotes]
   );
 
+  const triggerSouvenirEat = useCallback(
+    (dropped: SouvenirType, activeRound: number) => {
+      if (roundIdRef.current !== activeRound || souvenirCollectedRef.current) return;
+      if (eatTimeoutRef.current) {
+        clearTimeout(eatTimeoutRef.current);
+        eatTimeoutRef.current = null;
+      }
+      if (sceneRef.current) {
+        sceneRef.current.triggerSouvenirEatSequence(dropped, () => {
+          if (roundIdRef.current !== activeRound) return;
+          handleCollectSouvenir(dropped);
+        });
+      } else {
+        handleCollectSouvenir(dropped);
+      }
+    },
+    [handleCollectSouvenir]
+  );
+
+  const handleTriggerSouvenirEat = useCallback(
+    (type: SouvenirType) => {
+      triggerSouvenirEat(type, roundIdRef.current);
+    },
+    [triggerSouvenirEat]
+  );
+
   const handleMatchEnd = useCallback(
     (outcome: 'cat_win' | 'dog_win' | 'tie', winLine: WinningLine | null, activeRound: number) => {
       if (roundIdRef.current !== activeRound) return;
@@ -215,12 +254,17 @@ export default function App() {
           setBannerNotice(SOUVENIR_DROP_NOTICES[dropped]);
           if (pendingSouvenirCollectRef.current) {
             pendingSouvenirCollectRef.current = false;
-            handleCollectSouvenir(dropped);
+            triggerSouvenirEat(dropped, activeRound);
+          } else {
+            if (eatTimeoutRef.current) clearTimeout(eatTimeoutRef.current);
+            eatTimeoutRef.current = setTimeout(() => {
+              triggerSouvenirEat(dropped, activeRound);
+            }, 650);
           }
         });
       }, 900);
     },
-    [spawnEmotes, handleCollectSouvenir]
+    [spawnEmotes, triggerSouvenirEat]
   );
 
   const handleCellClick = useCallback(
@@ -322,14 +366,15 @@ export default function App() {
 
   useBeachGameControls({
     inTitleScreen, hasModalOpen, isBagModalOpen, isImprovementsOpen, isAnimatingMove, gameOutcome,
-    currentTurn, souvenir, souvenirCollected, onCellSelect: handleCellClick,
-    onCollectSouvenir: handleCollectSouvenir,
+    cameraMode, currentTurn, souvenir, souvenirCollected, onCellSelect: handleCellClick,
+    onCollectSouvenir: handleTriggerSouvenirEat,
     onPreBufferSouvenirCollect: () => {
       if (gameOutcome !== 'playing' && !souvenirRef.current) pendingSouvenirCollectRef.current = true;
     },
     onNextRound: startNewRound, onToggleMute: handleToggleMute, onToggleFullscreen: toggleFullscreen,
     onCycleTimeOfDay: cycleTimeOfDay, onPetCharacter: handlePetCharacter, onToggleKeyHints: toggleKeyHints,
-    onToggleBag: () => setIsBagModalOpen((prev) => !prev), onCloseOverlays: closeOverlays,
+    onToggleBag: () => setIsBagModalOpen((prev) => !prev), onToggleCameraMode: toggleCameraMode,
+    onCloseOverlays: closeOverlays,
   });
 
   if (inTitleScreen) {
@@ -343,14 +388,22 @@ export default function App() {
 
   const hasThreat = gameOutcome === 'playing' && getBoardThreatState(board).hasThreat;
   const isInteractive =
-    gameOutcome === 'playing' && currentTurn === 'cat' && !isDogThinking && !isAnimatingMove && !souvenir && !hasModalOpen;
+    cameraMode === 'board' &&
+    gameOutcome === 'playing' &&
+    currentTurn === 'cat' &&
+    !isDogThinking &&
+    !isAnimatingMove &&
+    !souvenir &&
+    !hasModalOpen;
 
   return (
     <div className="fixed inset-0 w-screen h-screen overflow-hidden font-sans select-none bg-sky-300">
       <BeachBoard3D
-        board={board} turn={currentTurn} isInteractive={isInteractive} showKeyHints={showKeyHints}
+        board={board} turn={currentTurn} isInteractive={isInteractive}
+        isMatchOver={gameOutcome !== 'playing'} showKeyHints={showKeyHints}
         winningLine={winningLine} souvenir={souvenir} souvenirCollected={souvenirCollected}
-        timeOfDay={timeOfDay} onCellClick={handleCellClick} onCollectSouvenir={handleCollectSouvenir}
+        timeOfDay={timeOfDay} cameraMode={cameraMode} onToggleCameraMode={toggleCameraMode}
+        onCellClick={handleCellClick} onCollectSouvenir={handleTriggerSouvenirEat}
         onNextRound={startNewRound} onPetCharacter={handlePetCharacter} sceneRef={sceneRef}
       />
 

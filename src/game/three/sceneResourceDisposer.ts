@@ -6,6 +6,30 @@ function disposeMaterial(mat: THREE.Material) {
   std.bumpMap?.dispose();
   std.roughnessMap?.dispose();
   std.emissiveMap?.dispose();
+  std.alphaMap?.dispose();
+  std.normalMap?.dispose();
+  std.envMap?.dispose();
+  std.metalnessMap?.dispose();
+  std.aoMap?.dispose();
+
+  if ((mat as THREE.ShaderMaterial).isShaderMaterial) {
+    const shaderMat = mat as THREE.ShaderMaterial;
+    for (const uniform of Object.values(shaderMat.uniforms)) {
+      if (uniform && uniform.value instanceof THREE.Texture) {
+        uniform.value.dispose();
+      }
+    }
+  }
+
+  const extra = mat.userData?.extraTextures;
+  if (Array.isArray(extra)) {
+    for (const tex of extra) {
+      if (tex instanceof THREE.Texture) {
+        tex.dispose();
+      }
+    }
+  }
+
   mat.dispose();
 }
 
@@ -29,6 +53,9 @@ export function disposeThreeScene(
       } else {
         disposeMaterial(renderable.material);
       }
+    }
+    if (obj instanceof THREE.InstancedMesh) {
+      obj.dispose();
     }
   });
 

@@ -19,6 +19,7 @@ export interface ScenePointerContext {
   env: BeachEnvironmentController;
   souvenirGroup: THREE.Group;
   isInteractive: () => boolean;
+  getCameraMode?: () => 'board' | 'firstPersonCat';
   isEmptyCell: (cell: number) => boolean;
   getActiveSouvenir: () => SouvenirType | null;
   onHoverCellChange: (cell: number | null) => void;
@@ -61,6 +62,11 @@ export function bindBeachScenePointerEvents(ctx: ScenePointerContext): () => voi
   };
 
   const handlePointerMove = (e: MouseEvent) => {
+    if (ctx.getCameraMode?.() === 'firstPersonCat') {
+      ctx.onHoverCellChange(null);
+      dom.style.cursor = 'crosshair';
+      return;
+    }
     if (!updateMouseNDC(e)) return;
     const interactive = ctx.isInteractive();
     const hoveredCell = interactive ? getEmptyCellAtPointer() : null;
@@ -103,6 +109,7 @@ export function bindBeachScenePointerEvents(ctx: ScenePointerContext): () => voi
   };
 
   const handlePointerDown = (e: MouseEvent) => {
+    if (ctx.getCameraMode?.() === 'firstPersonCat') return;
     if (!updateMouseNDC(e)) return;
 
     const activeSouvenir = ctx.getActiveSouvenir();

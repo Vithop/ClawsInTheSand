@@ -1,6 +1,12 @@
 import * as THREE from 'three';
 import { soundManager } from '../../audio/soundEffects';
 import { clampDeltaTime } from '../interactionGuards';
+import {
+  type AnimationPreset,
+  type EatAnimCallback,
+  type RigJointInfo,
+  solveTwoBoneIK,
+} from './rigTypes';
 
 export interface DogAnimCallback {
   onProgress?: (p: number) => void;
@@ -8,12 +14,24 @@ export interface DogAnimCallback {
   onParticleEmit?: (pos: THREE.Vector3, dir: THREE.Vector3) => void;
 }
 
-const UP_AXIS = new THREE.Vector3(0, 1, 0);
+const UPPER_LEG_LEN = 0.22;
+const LOWER_LEG_LEN = 0.22;
+const DOG_REST_POS = new THREE.Vector3(0, 0, -1.68);
+const DOG_REST_HEAD = new THREE.Vector3(0, 0.74, 0.12);
 
 export class DogCharacter {
   public group: THREE.Group;
+  public torsoGroup: THREE.Group;
+  public neckGroup: THREE.Group;
   public headGroup: THREE.Group;
+  public jawGroup: THREE.Group;
+  public mouthAnchor: THREE.Object3D;
+
   public tailMesh: THREE.Mesh;
+  public tailBase: THREE.Group;
+  public tailMid: THREE.Group;
+  public tailTip: THREE.Group;
+
   public leftEar: THREE.Mesh;
   public rightEar: THREE.Mesh;
   public rightPaw: THREE.Group;
@@ -22,11 +40,26 @@ export class DogCharacter {
   public rightLeg: THREE.Mesh;
   public tongue: THREE.Mesh;
 
+  private leftUpperLeg: THREE.Group;
+  private leftElbow: THREE.Group;
+  private leftLowerLeg: THREE.Group;
+  private rightUpperLeg: THREE.Group;
+  private rightElbow: THREE.Group;
+  private rightLowerLeg: THREE.Group;
+
   // Animation states
   public isActing: boolean = false;
   private actionTimer: number = 0;
   private actionDuration: number = 0;
-  private actionPhase: 'idle' | 'lifting' | 'scratching' | 'returning' = 'idle';
+  private actionPhase:
+    | 'idle'
+    | 'lifting'
+    | 'scratching'
+    | 'returning'
+    | 'eating_reach'
+    | 'eating_pickup'
+    | 'eating_chew'
+    | 'eating_return' = 'idle';
 
   // Positions
   public restPawRight = new THREE.Vector3(0.21, 0.04, 0.32);
@@ -37,6 +70,12 @@ export class DogCharacter {
   private targetPawPos = new THREE.Vector3();
   private targetCellPos = new THREE.Vector3();
   private callbacks: DogAnimCallback | null = null;
+  private eatCallbacks: EatAnimCallback | null = null;
+  private eatTargetPos = new THREE.Vector3(0, 0.15, -0.2);
+  private eatStartGroupPos = new THREE.Vector3();
+  private eatPickupFired = false;
+  private eatBiteIndex = 0;
+
   private petReactionTimer: number = 0;
   private hopPhase: number = 0;
   public animationSpeed: number = 1.0;
@@ -44,9 +83,22 @@ export class DogCharacter {
   private cursorLookTarget: THREE.Vector3 | null = null;
   private sandHollowMesh: THREE.Mesh;
 
+  // Inspector override & scrub state
+  private jointOverrides = new Map<string, THREE.Euler>();
+  private scrubPhase: number | null = null;
+  private rigJoints: RigJointInfo[] = [];
+
+  private readonly _wristTarget = new THREE.Vector3();
+  private readonly _poleLeft = new THREE.Vector3(-0.25, 0.35, -0.6);
+  private readonly _poleRight = new THREE.Vector3(0.25, 0.35, -0.6);
+  private readonly _worldTmp = new THREE.Vector3();
+
   constructor() {
     this.group = new THREE.Group();
-    this.group.position.set(0, 0, -1.68);
+    this.group.position.copy(DOG_REST_POS);
+
+    this.torsoGroup = new THREE.Group();
+    this.group.add(this.torsoGroup);
 
     const furMat = new THREE.MeshStandardMaterial({ color: 0xc27a38, roughness: 0.82, metalness: 0.05 });
     const creamFurMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.85 });
@@ -57,13 +109,13 @@ export class DogCharacter {
     bodyGeo.scale(0.88, 1.05, 0.96);
     const body = new THREE.Mesh(bodyGeo, furMat);
     body.position.set(0, 0.36, 0);
-    this.group.add(body);
+    this.torsoGroup.add(body);
 
     const chestGeo = new THREE.SphereGeometry(0.21, 12, 12);
     chestGeo.scale(0.75, 0.95, 0.45);
     const chest = new THREE.Mesh(chestGeo, creamFurMat);
     chest.position.set(0, 0.36, 0.24);
-    this.group.add(chest);
+    this.torsoGroup.add(chest);
 
     this.buildSittingHaunches(furMat, blackMat);
 
@@ -72,56 +124,107 @@ export class DogCharacter {
     const collar = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.026, 10, 24), bandanaMat);
     collar.rotation.x = Math.PI / 2;
     collar.position.set(0, 0.56, 0.07);
-    this.group.add(collar);
+    this.torsoGroup.add(collar);
 
     const kerchief = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.16, 3), bandanaMat);
     kerchief.position.set(0, 0.48, 0.24);
     kerchief.rotation.set(Math.PI + 0.25, Math.PI, 0);
-    this.group.add(kerchief);
+    this.torsoGroup.add(kerchief);
 
     const tagMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.4 });
     const collarTag = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 10), tagMat);
     collarTag.position.set(0, 0.53, 0.26);
-    this.group.add(collarTag);
+    this.torsoGroup.add(collarTag);
 
-    // 3. Head Group with Top-Pivoted Floppy Ears & Expressive Snout
+    // 3. Neck & Head Group with Top-Pivoted Floppy Ears, Articulated Jaw & Mouth Anchor
+    this.neckGroup = new THREE.Group();
+    this.neckGroup.position.copy(DOG_REST_HEAD);
+    this.torsoGroup.add(this.neckGroup);
+
     this.headGroup = new THREE.Group();
-    this.headGroup.position.set(0, 0.74, 0.12);
-    this.group.add(this.headGroup);
+    this.neckGroup.add(this.headGroup);
 
-    const { leftEar, rightEar, tongue } = this.buildHeadMeshes(furMat, creamFurMat, blackMat);
+    const { leftEar, rightEar, tongue, jawGroup, mouthAnchor } = this.buildHeadMeshes(
+      furMat,
+      creamFurMat,
+      blackMat
+    );
     this.leftEar = leftEar;
     this.rightEar = rightEar;
     this.tongue = tongue;
+    this.jawGroup = jawGroup;
+    this.mouthAnchor = mouthAnchor;
 
-    // 4. Wagging Tail
-    const tailGeo = new THREE.CylinderGeometry(0.04, 0.07, 0.42, 8);
-    this.tailMesh = new THREE.Mesh(tailGeo, furMat);
-    this.tailMesh.position.set(0, 0.24, -0.34);
-    this.tailMesh.rotation.x = -Math.PI / 3;
-    this.group.add(this.tailMesh);
+    // 4. 3-Segment Articulated Wagging Tail
+    this.tailBase = new THREE.Group();
+    this.tailBase.position.set(0, 0.18, -0.26);
+    this.tailBase.rotation.x = -Math.PI / 3;
+    this.torsoGroup.add(this.tailBase);
 
-    // 5. Shoulders, Dynamic Front Legs & Paws
+    const tail1Geo = new THREE.CylinderGeometry(0.048, 0.065, 0.16, 8);
+    tail1Geo.translate(0, 0.08, 0);
+    this.tailMesh = new THREE.Mesh(tail1Geo, furMat);
+    this.tailBase.add(this.tailMesh);
+
+    this.tailMid = new THREE.Group();
+    this.tailMid.position.set(0, 0.15, 0);
+    this.tailBase.add(this.tailMid);
+    const tail2Geo = new THREE.CylinderGeometry(0.04, 0.048, 0.14, 8);
+    tail2Geo.translate(0, 0.07, 0);
+    this.tailMid.add(new THREE.Mesh(tail2Geo, furMat));
+
+    this.tailTip = new THREE.Group();
+    this.tailTip.position.set(0, 0.13, 0);
+    this.tailMid.add(this.tailTip);
+    const tail3Geo = new THREE.CylinderGeometry(0.025, 0.04, 0.12, 8);
+    tail3Geo.translate(0, 0.06, 0);
+    this.tailTip.add(new THREE.Mesh(tail3Geo, creamFurMat));
+
+    // 5. Shoulders & Hierarchical 2-Bone Front Legs + Paws
     const shoulderGeo = new THREE.SphereGeometry(0.088, 12, 12);
     [this.leftShoulder, this.rightShoulder].forEach((pos) => {
       const shoulder = new THREE.Mesh(shoulderGeo, furMat);
       shoulder.position.copy(pos);
-      this.group.add(shoulder);
+      this.torsoGroup.add(shoulder);
     });
 
-    const legGeo = new THREE.CylinderGeometry(0.062, 0.078, 1, 12);
-    this.leftLeg = new THREE.Mesh(legGeo, furMat);
-    this.group.add(this.leftLeg);
-    this.rightLeg = new THREE.Mesh(legGeo, furMat);
-    this.group.add(this.rightLeg);
+    const upperLegGeo = new THREE.CylinderGeometry(0.068, 0.078, UPPER_LEG_LEN, 12);
+    upperLegGeo.translate(0, UPPER_LEG_LEN * 0.5, 0);
+    const lowerLegGeo = new THREE.CylinderGeometry(0.056, 0.068, LOWER_LEG_LEN, 12);
+    lowerLegGeo.translate(0, LOWER_LEG_LEN * 0.5, 0);
+    const elbowCapGeo = new THREE.SphereGeometry(0.066, 10, 10);
+
+    this.leftUpperLeg = new THREE.Group();
+    this.leftLeg = new THREE.Mesh(upperLegGeo, furMat);
+    this.leftUpperLeg.add(this.leftLeg);
+    this.leftElbow = new THREE.Group();
+    this.leftElbow.position.set(0, UPPER_LEG_LEN, 0);
+    this.leftElbow.add(new THREE.Mesh(elbowCapGeo, furMat));
+    this.leftLowerLeg = new THREE.Group();
+    this.leftLowerLeg.add(new THREE.Mesh(lowerLegGeo, furMat));
+    this.leftElbow.add(this.leftLowerLeg);
+    this.leftUpperLeg.add(this.leftElbow);
+    this.torsoGroup.add(this.leftUpperLeg);
+
+    this.rightUpperLeg = new THREE.Group();
+    this.rightLeg = new THREE.Mesh(upperLegGeo, furMat);
+    this.rightUpperLeg.add(this.rightLeg);
+    this.rightElbow = new THREE.Group();
+    this.rightElbow.position.set(0, UPPER_LEG_LEN, 0);
+    this.rightElbow.add(new THREE.Mesh(elbowCapGeo, furMat));
+    this.rightLowerLeg = new THREE.Group();
+    this.rightLowerLeg.add(new THREE.Mesh(lowerLegGeo, furMat));
+    this.rightElbow.add(this.rightLowerLeg);
+    this.rightUpperLeg.add(this.rightElbow);
+    this.torsoGroup.add(this.rightUpperLeg);
 
     this.leftPaw = this.buildDogPaw(furMat, blackMat);
     this.leftPaw.position.copy(this.restPawLeft);
-    this.group.add(this.leftPaw);
+    this.torsoGroup.add(this.leftPaw);
 
     this.rightPaw = this.buildDogPaw(furMat, blackMat);
     this.rightPaw.position.copy(this.restPawRight);
-    this.group.add(this.rightPaw);
+    this.torsoGroup.add(this.rightPaw);
 
     this.updateLegs();
 
@@ -136,7 +239,101 @@ export class DogCharacter {
     this.sandHollowMesh.receiveShadow = false;
     this.group.add(this.sandHollowMesh);
 
+    this.registerRigJoints();
     this.enableShadowCasting();
+  }
+
+  private registerRigJoints() {
+    this.rigJoints = [
+      {
+        name: 'torso',
+        label: 'Torso',
+        group: this.torsoGroup,
+        defaultRotation: [0, 0, 0],
+        min: [-0.6, -0.8, -0.5],
+        max: [0.6, 0.8, 0.5],
+      },
+      {
+        name: 'neck',
+        label: 'Neck',
+        group: this.neckGroup,
+        defaultRotation: [0, 0, 0],
+        min: [-0.6, -0.8, -0.5],
+        max: [0.8, 0.8, 0.5],
+      },
+      {
+        name: 'head',
+        label: 'Head',
+        group: this.headGroup,
+        defaultRotation: [0, 0, 0],
+        min: [-0.6, -0.9, -0.5],
+        max: [0.9, 0.9, 0.5],
+      },
+      {
+        name: 'jaw',
+        label: 'Jaw',
+        group: this.jawGroup,
+        defaultRotation: [0, 0, 0],
+        min: [-0.1, -0.1, -0.1],
+        max: [0.7, 0.1, 0.1],
+      },
+      {
+        name: 'leftEar',
+        label: 'Left Ear',
+        group: this.leftEar,
+        defaultRotation: [0.1, 0, -0.24],
+        min: [-0.5, -0.4, -0.9],
+        max: [0.5, 0.4, 0.3],
+      },
+      {
+        name: 'rightEar',
+        label: 'Right Ear',
+        group: this.rightEar,
+        defaultRotation: [0.1, 0, 0.24],
+        min: [-0.5, -0.4, -0.3],
+        max: [0.5, 0.4, 0.9],
+      },
+      {
+        name: 'tailBase',
+        label: 'Tail Base',
+        group: this.tailBase,
+        defaultRotation: [-Math.PI / 3, 0, 0],
+        min: [-1.5, -0.8, -1.0],
+        max: [0.4, 0.8, 1.0],
+      },
+      {
+        name: 'tailMid',
+        label: 'Tail Mid',
+        group: this.tailMid,
+        defaultRotation: [0, 0, 0],
+        min: [-0.8, -0.8, -1.0],
+        max: [0.8, 0.8, 1.0],
+      },
+      {
+        name: 'tailTip',
+        label: 'Tail Tip',
+        group: this.tailTip,
+        defaultRotation: [0, 0, 0],
+        min: [-0.8, -0.8, -1.0],
+        max: [0.8, 0.8, 1.0],
+      },
+      {
+        name: 'rightPaw',
+        label: 'Right Paw',
+        group: this.rightPaw,
+        defaultRotation: [0, 0, 0],
+        min: [-1.0, -1.0, -1.0],
+        max: [1.0, 1.0, 1.0],
+      },
+      {
+        name: 'leftPaw',
+        label: 'Left Paw',
+        group: this.leftPaw,
+        defaultRotation: [0, 0, 0],
+        min: [-1.0, -1.0, -1.0],
+        max: [1.0, 1.0, 1.0],
+      },
+    ];
   }
 
   private enableShadowCasting() {
@@ -154,13 +351,20 @@ export class DogCharacter {
     hindPawGeo.scale(1.0, 0.58, 1.25);
 
     [-1, 1].forEach((side) => {
+      const hip = new THREE.Group();
+      hip.position.set(side * 0.23, 0.18, -0.04);
       const haunch = new THREE.Mesh(haunchGeo, furMat);
-      haunch.position.set(side * 0.23, 0.18, -0.04);
+      hip.add(haunch);
+
+      const hindAnkle = new THREE.Group();
+      hindAnkle.position.set(side * 0.02, -0.14, 0.16);
       const hindPaw = new THREE.Mesh(hindPawGeo, furMat);
-      hindPaw.position.set(side * 0.25, 0.04, 0.12);
       const padTip = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), padMat);
-      padTip.position.set(side * 0.25, 0.02, 0.22);
-      this.group.add(haunch, hindPaw, padTip);
+      padTip.position.set(0, -0.02, 0.1);
+      hindAnkle.add(hindPaw, padTip);
+      hip.add(hindAnkle);
+
+      this.torsoGroup.add(hip);
     });
   }
 
@@ -168,10 +372,16 @@ export class DogCharacter {
     furMat: THREE.Material,
     creamFurMat: THREE.Material,
     blackMat: THREE.Material
-  ): { leftEar: THREE.Mesh; rightEar: THREE.Mesh; tongue: THREE.Mesh } {
+  ): {
+    leftEar: THREE.Mesh;
+    rightEar: THREE.Mesh;
+    tongue: THREE.Mesh;
+    jawGroup: THREE.Group;
+    mouthAnchor: THREE.Object3D;
+  } {
     this.headGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 16), furMat));
 
-    // Snout bridge + cream muzzle
+    // Snout bridge + upper cream muzzle
     const bridgeGeo = new THREE.SphereGeometry(0.085, 10, 10);
     bridgeGeo.scale(1.1, 0.75, 1.15);
     const bridge = new THREE.Mesh(bridgeGeo, furMat);
@@ -179,9 +389,9 @@ export class DogCharacter {
     this.headGroup.add(bridge);
 
     const muzzleGeo = new THREE.SphereGeometry(0.125, 14, 12);
-    muzzleGeo.scale(1.18, 0.78, 1.15);
+    muzzleGeo.scale(1.18, 0.65, 1.15);
     const muzzle = new THREE.Mesh(muzzleGeo, creamFurMat);
-    muzzle.position.set(0, -0.055, 0.21);
+    muzzle.position.set(0, -0.04, 0.21);
     this.headGroup.add(muzzle);
 
     // Nose & nose specular highlight
@@ -229,16 +439,32 @@ export class DogCharacter {
     rightEar.rotation.set(0.1, 0, 0.24);
     this.headGroup.add(rightEar);
 
-    // Rounded pink tongue
+    // Articulated Lower Jaw + Rounded Pink Tongue
+    const jawGroup = new THREE.Group();
+    jawGroup.position.set(0, -0.075, 0.12);
+    this.headGroup.add(jawGroup);
+
+    const lowerMuzzleGeo = new THREE.SphereGeometry(0.095, 12, 10);
+    lowerMuzzleGeo.scale(1.1, 0.48, 1.2);
+    const lowerMuzzle = new THREE.Mesh(lowerMuzzleGeo, creamFurMat);
+    lowerMuzzle.position.set(0, -0.015, 0.1);
+    jawGroup.add(lowerMuzzle);
+
     const tongueGeo = new THREE.SphereGeometry(0.042, 10, 10);
     tongueGeo.scale(0.85, 1.35, 0.35);
     const tongueMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.4 });
     const tongue = new THREE.Mesh(tongueGeo, tongueMat);
-    tongue.position.set(0, -0.12, 0.27);
+    tongue.position.set(0, -0.045, 0.15);
     tongue.rotation.x = Math.PI / 5;
-    this.headGroup.add(tongue);
+    jawGroup.add(tongue);
 
-    return { leftEar, rightEar, tongue };
+    // Mouth anchor for picking up 3D rewards
+    const mouthAnchor = new THREE.Object3D();
+    mouthAnchor.name = 'dogMouthAnchor';
+    mouthAnchor.position.set(0, -0.02, 0.28);
+    this.headGroup.add(mouthAnchor);
+
+    return { leftEar, rightEar, tongue, jawGroup, mouthAnchor };
   }
 
   private buildDogPaw(furMat: THREE.Material, padMat: THREE.Material): THREE.Group {
@@ -262,19 +488,102 @@ export class DogCharacter {
   }
 
   private updateLegs() {
-    this.updateSingleLeg(this.leftLeg, this.leftShoulder, this.leftPaw.position);
-    this.updateSingleLeg(this.rightLeg, this.rightShoulder, this.rightPaw.position);
+    this._wristTarget.copy(this.leftPaw.position).add(new THREE.Vector3(0, 0.05, 0.04));
+    solveTwoBoneIK(
+      this.leftShoulder,
+      this._wristTarget,
+      UPPER_LEG_LEN,
+      LOWER_LEG_LEN,
+      this._poleLeft,
+      this.leftUpperLeg,
+      this.leftElbow
+    );
+
+    this._wristTarget.copy(this.rightPaw.position).add(new THREE.Vector3(0, 0.05, 0.04));
+    solveTwoBoneIK(
+      this.rightShoulder,
+      this._wristTarget,
+      UPPER_LEG_LEN,
+      LOWER_LEG_LEN,
+      this._poleRight,
+      this.rightUpperLeg,
+      this.rightElbow
+    );
   }
 
-  private updateSingleLeg(legMesh: THREE.Mesh, shoulder: THREE.Vector3, pawPos: THREE.Vector3) {
-    const wrist = pawPos.clone().add(new THREE.Vector3(0, 0.05, 0.04));
-    const delta = shoulder.clone().sub(wrist);
-    const dist = delta.length();
-    if (dist < 0.05) return;
+  private applyJointOverrides() {
+    if (this.jointOverrides.size === 0) return;
+    for (const joint of this.rigJoints) {
+      const ov = this.jointOverrides.get(joint.name);
+      if (ov) {
+        joint.group.rotation.copy(ov);
+      }
+    }
+  }
 
-    legMesh.position.copy(wrist).addScaledVector(delta, 0.5);
-    legMesh.scale.set(1, dist, 1);
-    legMesh.quaternion.setFromUnitVectors(UP_AXIS, delta.normalize());
+  public getMouthAnchor(): THREE.Object3D {
+    return this.mouthAnchor;
+  }
+
+  public isEating(): boolean {
+    return (
+      this.actionPhase === 'eating_reach' ||
+      this.actionPhase === 'eating_pickup' ||
+      this.actionPhase === 'eating_chew' ||
+      this.actionPhase === 'eating_return'
+    );
+  }
+
+  public getRigJoints(): RigJointInfo[] {
+    return this.rigJoints;
+  }
+
+  public setJointOverride(name: string, euler: THREE.Euler): void {
+    this.jointOverrides.set(name, euler.clone());
+    const joint = this.rigJoints.find((j) => j.name === name);
+    if (joint) {
+      joint.group.rotation.copy(euler);
+    }
+  }
+
+  public clearJointOverrides(): void {
+    this.jointOverrides.clear();
+    this.resetToIdle();
+  }
+
+  public setScrubPhase(phase: number | null): void {
+    if (phase === null) {
+      this.scrubPhase = null;
+      return;
+    }
+    this.scrubPhase = THREE.MathUtils.clamp(phase, 0, 1);
+    if (this.scrubPhase < 0.5) {
+      const p = this.scrubPhase * 2;
+      this.rightPaw.position.lerpVectors(this.restPawRight, new THREE.Vector3(0.15, 0.32, 0.65), p);
+    } else {
+      const p = (this.scrubPhase - 0.5) * 2;
+      this.rightPaw.position.lerpVectors(new THREE.Vector3(0.15, 0.32, 0.65), this.restPawRight, p);
+    }
+    this.updateLegs();
+    this.applyJointOverrides();
+  }
+
+  public triggerPreset(preset: AnimationPreset): void {
+    switch (preset) {
+      case 'idle':
+        this.resetToIdle();
+        break;
+      case 'wave':
+        this.resetToIdle();
+        this.triggerPetReaction();
+        break;
+      case 'scratch':
+        this.startDogMoveAnimation(new THREE.Vector3(0, 0.03, -0.2), {});
+        break;
+      case 'eat':
+        this.startEatAnimation();
+        break;
+    }
   }
 
   /**
@@ -285,12 +594,20 @@ export class DogCharacter {
     this.actionPhase = 'idle';
     this.actionTimer = 0;
     this.callbacks = null;
+    this.eatCallbacks = null;
     this.petReactionTimer = 0;
     this.hopPhase = 0;
     this.rightPaw.position.copy(this.restPawRight);
     this.leftPaw.position.copy(this.restPawLeft);
+    this.torsoGroup.rotation.set(0, 0, 0);
+    this.neckGroup.position.copy(DOG_REST_HEAD);
+    this.neckGroup.rotation.set(0, 0, 0);
     this.headGroup.rotation.set(0, 0, 0);
-    this.group.position.set(0, 0, -1.68);
+    this.jawGroup.rotation.set(0, 0, 0);
+    this.tailBase.rotation.set(-Math.PI / 3, 0, 0);
+    this.tailMid.rotation.set(0, 0, 0);
+    this.tailTip.rotation.set(0, 0, 0);
+    this.group.position.copy(DOG_REST_POS);
     this.updateLegs();
   }
 
@@ -299,13 +616,12 @@ export class DogCharacter {
       this.petReactionTimer = 0.9;
       this.hopPhase = 0;
     } else {
-      // Extend timer smoothly without resetting hop phase to avoid snapping mid-air
       this.petReactionTimer = Math.min(1.8, Math.max(this.petReactionTimer, 0.6) + 0.45);
     }
   }
 
   public setAnimationSpeed(speed: number) {
-    this.animationSpeed = THREE.MathUtils.clamp(speed, 0.5, 5.0);
+    this.animationSpeed = THREE.MathUtils.clamp(speed, 0.2, 5.0);
   }
 
   public getAnimationSpeed(): number {
@@ -318,6 +634,12 @@ export class DogCharacter {
 
   public completeCurrentAnimation() {
     if (!this.isActing) return;
+    if (this.isEating()) {
+      const cb = this.eatCallbacks?.onComplete;
+      this.resetToIdle();
+      cb?.();
+      return;
+    }
     this.callbacks?.onProgress?.(1);
     const cb = this.callbacks?.onComplete;
     this.resetToIdle();
@@ -333,7 +655,6 @@ export class DogCharacter {
   }
 
   public startDogMoveAnimation(cellWorldPos: THREE.Vector3, callbacks: DogAnimCallback) {
-    // Prevent callback clobbering: complete pending callbacks gracefully
     if (this.isActing && this.callbacks?.onComplete) {
       const pendingComplete = this.callbacks.onComplete;
       this.callbacks.onComplete = undefined;
@@ -341,6 +662,7 @@ export class DogCharacter {
     }
 
     this.callbacks = callbacks;
+    this.eatCallbacks = null;
     this.targetCellPos.copy(cellWorldPos);
 
     this.isActing = true;
@@ -355,14 +677,37 @@ export class DogCharacter {
     soundManager.playDogBark();
   }
 
+  public startEatAnimation(callbacks?: EatAnimCallback, targetWorldPos?: THREE.Vector3): void {
+    if (this.isActing) {
+      this.completeCurrentAnimation();
+    }
+
+    this.eatCallbacks = callbacks ?? null;
+    this.callbacks = null;
+    this.eatTargetPos.copy(targetWorldPos ?? new THREE.Vector3(0, 0.15, -0.2));
+    this.eatPickupFired = false;
+    this.eatBiteIndex = 0;
+
+    this.isActing = true;
+    this.actionPhase = 'eating_reach';
+    this.actionTimer = 0;
+    this.actionDuration = 0.35;
+    this.eatStartGroupPos.copy(this.group.position);
+  }
+
   public update(dt: number, totalTime: number) {
+    if (this.scrubPhase !== null) {
+      this.applyJointOverrides();
+      return;
+    }
+
     const clampedDt = clampDeltaTime(dt, 0.05);
     if (this.petReactionTimer > 0) {
       this.petReactionTimer = Math.max(0, this.petReactionTimer - clampedDt);
     }
 
     // Continuous hop animation smoothing
-    const isHopping = this.petReactionTimer > 0 || this.hopPhase > 0;
+    const isHopping = (this.petReactionTimer > 0 || this.hopPhase > 0) && !this.isEating();
     if (isHopping) {
       this.hopPhase += clampedDt * 14.0;
       const hopSin = Math.sin(this.hopPhase);
@@ -385,16 +730,26 @@ export class DogCharacter {
     const wagAmp = this.petReactionTimer > 0 ? 0.72 : this.hasBoardThreat ? 0.58 : 0.45;
     const earPerk = this.petReactionTimer > 0 ? 0.18 : this.hasBoardThreat ? 0.1 : 0;
 
-    this.tailMesh.rotation.z = Math.sin(totalTime * wagSpeed) * wagAmp;
+    this.tailBase.rotation.z = Math.sin(totalTime * wagSpeed) * wagAmp * 0.65;
+    this.tailMid.rotation.z = Math.sin(totalTime * wagSpeed - 0.5) * wagAmp * 0.55;
+    this.tailTip.rotation.z = Math.sin(totalTime * wagSpeed - 1.0) * wagAmp * 0.45;
+
     this.leftEar.rotation.z = -0.24 - earPerk - Math.sin(totalTime * 3) * 0.05;
     this.rightEar.rotation.z = 0.24 + earPerk + Math.sin(totalTime * 3) * 0.05;
 
-    const targetHeadZ = this.hasBoardThreat ? 0.16 : 0.12;
-    this.headGroup.position.z = THREE.MathUtils.lerp(
-      this.headGroup.position.z,
-      targetHeadZ,
-      clampedDt * 6
-    );
+    if (!this.isEating()) {
+      const targetHeadZ = this.hasBoardThreat ? 0.16 : 0.12;
+      this.neckGroup.position.z = THREE.MathUtils.lerp(
+        this.neckGroup.position.z,
+        targetHeadZ,
+        clampedDt * 6
+      );
+      this.neckGroup.position.y = THREE.MathUtils.lerp(
+        this.neckGroup.position.y,
+        DOG_REST_HEAD.y,
+        clampedDt * 6
+      );
+    }
 
     if (!this.isActing) {
       if (this.cursorLookTarget) {
@@ -409,12 +764,13 @@ export class DogCharacter {
       this.headGroup.rotation.x = THREE.MathUtils.lerp(this.headGroup.rotation.x, 0, clampedDt * 8);
       this.tongue.scale.y = 1 + Math.sin(totalTime * 4) * 0.15;
       this.updateLegs();
+      this.applyJointOverrides();
       return;
     }
 
     const actionDt = clampedDt * this.animationSpeed;
     this.actionTimer += actionDt;
-    const progress = Math.min(1, this.actionTimer / this.actionDuration);
+    const progress = Math.min(1, this.actionTimer / Math.max(this.actionDuration, 0.001));
     const ease = progress * progress * (3 - 2 * progress);
     const localCell = this.targetCellPos.clone().sub(this.group.position);
 
@@ -478,8 +834,83 @@ export class DogCharacter {
         }
         break;
       }
+
+      case 'eating_reach': {
+        // Lunge Buster forward toward eatTargetPos (0, 0.15, -0.2) so mouthAnchor physically reaches it
+        const reachPos = new THREE.Vector3(this.eatTargetPos.x, 0, this.eatTargetPos.z - 0.37);
+        this.group.position.lerpVectors(this.eatStartGroupPos, reachPos, ease);
+        this.neckGroup.position.lerpVectors(DOG_REST_HEAD, new THREE.Vector3(0, 0.34, 0.16), ease);
+        this.headGroup.rotation.x = THREE.MathUtils.lerp(0, 0.65, ease);
+        this.headGroup.rotation.y = THREE.MathUtils.lerp(this.headGroup.rotation.y, 0, ease);
+        this.jawGroup.rotation.x = THREE.MathUtils.lerp(0, 0.48, ease);
+
+        if (progress >= 1) {
+          this.actionPhase = 'eating_pickup';
+          this.actionTimer = 0;
+          this.actionDuration = 0.22;
+        }
+        break;
+      }
+
+      case 'eating_pickup': {
+        this.jawGroup.rotation.x = THREE.MathUtils.lerp(0.48, 0.02, ease);
+        if (!this.eatPickupFired && progress >= 0.45) {
+          this.eatPickupFired = true;
+          this.group.updateMatrixWorld(true);
+          this.eatCallbacks?.onPickup?.();
+        }
+        if (progress >= 1) {
+          this.actionPhase = 'eating_chew';
+          this.actionTimer = 0;
+          this.actionDuration = 0.95;
+          this.eatStartGroupPos.copy(this.group.position);
+        }
+        break;
+      }
+
+      case 'eating_chew': {
+        const liftEase = Math.min(1, progress * 3);
+        const chewPos = new THREE.Vector3(this.eatTargetPos.x, 0, this.eatTargetPos.z - 0.58);
+        this.group.position.lerpVectors(this.eatStartGroupPos, chewPos, liftEase);
+        this.neckGroup.position.lerpVectors(new THREE.Vector3(0, 0.34, 0.16), DOG_REST_HEAD, liftEase);
+        this.headGroup.rotation.x = THREE.MathUtils.lerp(0.65, -0.05, liftEase) + Math.sin(progress * Math.PI * 6) * 0.1;
+        this.jawGroup.rotation.x = Math.abs(Math.sin(progress * Math.PI * 3)) * 0.38;
+
+        const targetBite = Math.floor(progress * 3);
+        if (targetBite > this.eatBiteIndex && this.eatBiteIndex < 3) {
+          this.eatCallbacks?.onBite?.(this.eatBiteIndex);
+          if (this.eatCallbacks?.onParticleEmit) {
+            this.mouthAnchor.getWorldPosition(this._worldTmp);
+            this.eatCallbacks.onParticleEmit(this._worldTmp.clone(), true);
+          }
+          this.eatBiteIndex = targetBite;
+        }
+
+        if (progress >= 1) {
+          this.actionPhase = 'eating_return';
+          this.actionTimer = 0;
+          this.actionDuration = 0.35;
+          this.eatStartGroupPos.copy(this.group.position);
+        }
+        break;
+      }
+
+      case 'eating_return': {
+        this.group.position.lerpVectors(this.eatStartGroupPos, DOG_REST_POS, ease);
+        this.neckGroup.position.lerpVectors(this.neckGroup.position, DOG_REST_HEAD, ease);
+        this.headGroup.rotation.x = THREE.MathUtils.lerp(this.headGroup.rotation.x, 0, ease);
+        this.jawGroup.rotation.x = THREE.MathUtils.lerp(this.jawGroup.rotation.x, 0, ease);
+
+        if (progress >= 1) {
+          const cb = this.eatCallbacks?.onComplete;
+          this.resetToIdle();
+          cb?.();
+        }
+        break;
+      }
     }
 
     this.updateLegs();
+    this.applyJointOverrides();
   }
 }
