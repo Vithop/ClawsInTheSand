@@ -10,3 +10,4 @@ screenshots/
 test-results/
 .playwright-mcp/
 tester_*.png
+.agents/

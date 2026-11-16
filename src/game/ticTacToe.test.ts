@@ -6,11 +6,17 @@ import {
   getAvailableMoves,
   getBoardThreatState,
   getDogMove,
+  getBestMoveForPlayer,
   getAiThinkingDelay,
   isValidCellMove,
   resolveBufferedMove,
   type BoardState,
 } from './ticTacToe';
+import {
+  loadScoreStats,
+  saveScoreStats,
+  resetScoreStats,
+} from './souvenirs';
 import {
   canTriggerPetReaction,
   clampDeltaTime,
@@ -317,6 +323,74 @@ test('fast AI turn transitions never stall across rapid difficulty switches', ()
     const move = getDogMove(board, diff);
     assert.ok(isValidCellMove(board, move), `Move ${move} must be valid under difficulty ${diff}`);
     assert.ok(move !== 0 && move !== 4 && move !== 8, 'Move cannot take occupied cells');
+  }
+});
+
+test('Hard AI (minimax) never loses against any Cat move sequence', () => {
+  function verifyDogNeverLoses(board: BoardState, isCatTurn: boolean) {
+    const res = checkGameResult(board);
+    assert.notEqual(res.winner, 'cat', `Hard AI lost on board ${JSON.stringify(board)}`);
+    if (res.winner !== null || res.isTie) return;
+
+    if (isCatTurn) {
+      for (const move of getAvailableMoves(board)) {
+        board[move] = 'cat';
+        verifyDogNeverLoses(board, false);
+        board[move] = null;
+      }
+    } else {
+      const dogMove = getDogMove(board, 'hard');
+      assert.ok(isValidCellMove(board, dogMove), 'Hard AI must return a valid move');
+      board[dogMove] = 'dog';
+      verifyDogNeverLoses(board, true);
+      board[dogMove] = null;
+    }
+  }
+
+  // Test Cat moving first (all 9 opening moves)
+  verifyDogNeverLoses(createEmptyBoard(), true);
+  // Test Dog moving first
+  verifyDogNeverLoses(createEmptyBoard(), false);
+});
+
+test('getBestMoveForPlayer recommends winning and blocking moves for Hint feature', () => {
+  // Cat can win immediately at index 2
+  const winBoard: BoardState = ['cat', 'cat', null, 'dog', 'dog', null, null, null, null];
+  assert.equal(getBestMoveForPlayer(winBoard, 'cat'), 2);
+
+  // Cat must block Dog at index 5
+  const blockBoard: BoardState = ['cat', null, null, 'dog', 'dog', null, 'cat', null, null];
+  assert.equal(getBestMoveForPlayer(blockBoard, 'cat'), 5);
+});
+
+test('scoreStats persistence saves, loads, and resets winStreak and counts', () => {
+  const store = new Map<string, string>();
+  const mockStorage: Storage = {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, val: string) => { store.set(key, String(val)); },
+    removeItem: (key: string) => { store.delete(key); },
+    clear: () => { store.clear(); },
+    key: (i: number) => Array.from(store.keys())[i] ?? null,
+    length: 0,
+  };
+
+  const originalWindow = globalThis.window;
+  const originalLocalStorage = globalThis.localStorage;
+  try {
+    // @ts-expect-error test mock
+    globalThis.window = { localStorage: mockStorage };
+    globalThis.localStorage = mockStorage;
+
+    saveScoreStats({ catWins: 3, dogWins: 1, ties: 2, roundsPlayed: 6, winStreak: 2 });
+    const loaded = loadScoreStats();
+    assert.deepEqual(loaded, { catWins: 3, dogWins: 1, ties: 2, roundsPlayed: 6, winStreak: 2 });
+
+    const reset = resetScoreStats();
+    assert.deepEqual(reset, { catWins: 0, dogWins: 0, ties: 0, roundsPlayed: 0, winStreak: 0 });
+    assert.deepEqual(loadScoreStats(), { catWins: 0, dogWins: 0, ties: 0, roundsPlayed: 0, winStreak: 0 });
+  } finally {
+    globalThis.window = originalWindow;
+    globalThis.localStorage = originalLocalStorage;
   }
 });
 

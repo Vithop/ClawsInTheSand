@@ -426,24 +426,28 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
   };
 }
 
-function buildCrabMesh(): THREE.Group {
+export function buildCrabMesh(): THREE.Group {
   const crab = new THREE.Group();
+  crab.name = 'BeachCrab';
   const bodyMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.55 });
   const body = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), bodyMat);
+  body.name = 'ShellBody';
   body.scale.set(1.35, 0.55, 1.0);
   crab.add(body);
 
-  [-0.045, 0.045].forEach((ex) => {
+  [-0.045, 0.045].forEach((ex, idx) => {
     const eye = new THREE.Mesh(
       new THREE.SphereGeometry(0.018, 6, 6),
       new THREE.MeshBasicMaterial({ color: 0x111827 })
     );
+    eye.name = idx === 0 ? 'Eye_Left' : 'Eye_Right';
     eye.position.set(ex, 0.06, 0.06);
     crab.add(eye);
   });
 
-  [-0.12, 0.12].forEach((cx) => {
+  [-0.12, 0.12].forEach((cx, idx) => {
     const pincer = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), bodyMat);
+    pincer.name = idx === 0 ? 'Pincer_Left' : 'Pincer_Right';
     pincer.scale.set(0.8, 0.5, 1.3);
     pincer.position.set(cx, 0.02, 0.09);
     crab.add(pincer);
@@ -451,12 +455,14 @@ function buildCrabMesh(): THREE.Group {
   return crab;
 }
 
-function buildSeagullMesh(): THREE.Group {
+export function buildSeagullMesh(): THREE.Group {
   const gull = new THREE.Group();
+  gull.name = 'Seagull';
   const wingMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
   [-1, 1].forEach((side) => {
     const wingGeo = new THREE.PlaneGeometry(0.38, 0.12);
     const wing = new THREE.Mesh(wingGeo, wingMat);
+    wing.name = side < 0 ? 'Wing_Left' : 'Wing_Right';
     wing.position.set(side * 0.18, 0, 0);
     wing.rotation.x = Math.PI / 2;
     wing.rotation.y = side * 0.25;

@@ -55,7 +55,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
             <Trophy className="w-4 h-4 text-amber-600" />
             <span>1. Scratch 3 In A Row</span>
           </div>
-          <p className="text-xs text-amber-950 mb-3 leading-relaxed">
+          <p className="text-base text-amber-950 mb-3 leading-relaxed">
             You play as <b>Whiskers the Cat (🐾)</b> taking turns against <b>Buster the Dog (🐶)</b>.
             Carve 3 marks in a line — horizontal, vertical, or diagonal — to claim victory!
           </p>
@@ -83,7 +83,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
             <Sparkles className="w-4 h-4 text-cyan-600" />
             <span>2. Ocean Tide Wash-Away & Souvenirs</span>
           </div>
-          <p className="text-xs text-amber-950 mb-2 leading-relaxed">
+          <p className="text-base text-amber-950 mb-2 leading-relaxed">
             After every round, a wave sweeps up the shore to smooth the sand for the next game, leaving behind a beach treasure:
           </p>
           <div className="grid grid-cols-3 gap-2 text-center text-xs">
@@ -111,11 +111,11 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
             <Heart className="w-4 h-4 text-rose-500 fill-rose-500" />
             <span>3. Petting & Keyboard Shortcuts</span>
           </div>
-          <ul className="space-y-1 text-xs text-amber-950 font-medium">
+          <ul className="space-y-1 text-base text-amber-950 font-medium">
             <li>• Click Buster, Whiskers, crab, or beach ball anytime to pet and earn <b>Buddy Bond Hearts</b>.</li>
-            <li>• <b>[1-9]</b> Scratch cell directly · <b>[P]</b> Pet companion</li>
+            <li>• <b>[1-9]</b> or <b>[Arrow Keys + Enter]</b> Scratch cell · <b>[P]</b> Pet companion</li>
             <li>• <b>[H]</b> Toggle grid numbers · <b>[T]</b> Cycle sunny / sunset / starlight</li>
-            <li>• <b>[Space/Enter]</b> Collect souvenir · <b>[R]</b> Restart round</li>
+            <li>• <b>[Space/Enter]</b> Collect souvenir · <b>[R]</b> Restart round · <b>[Esc]</b> Close modals</li>
           </ul>
         </div>
 

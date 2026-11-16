@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { type Difficulty } from '../game/ticTacToe';
+import { type Difficulty, type Player } from '../game/ticTacToe';
 import { type TimeOfDay } from '../game/three/beachEnvironment';
 import { soundManager } from '../audio/soundEffects';
 
@@ -8,6 +8,10 @@ export interface BeachSettings {
   timeOfDay: TimeOfDay;
   isMuted: boolean;
   showKeyHints: boolean;
+  firstMover: Player;
+  reducedMotion: boolean;
+  turboMode: boolean;
+  twoPlayerMode: boolean;
 }
 
 export const SETTINGS_STORAGE_KEY = 'beach_tictactoe_settings_v1';
@@ -17,6 +21,10 @@ export const DEFAULT_BEACH_SETTINGS: BeachSettings = {
   timeOfDay: 'sunny',
   isMuted: false,
   showKeyHints: true,
+  firstMover: 'cat',
+  reducedMotion: false,
+  turboMode: false,
+  twoPlayerMode: false,
 };
 
 export function loadBeachSettings(): BeachSettings {
@@ -39,20 +47,50 @@ export function loadBeachSettings(): BeachSettings {
           typeof parsed.showKeyHints === 'boolean'
             ? parsed.showKeyHints
             : DEFAULT_BEACH_SETTINGS.showKeyHints;
+        const firstMover: Player =
+          parsed.firstMover === 'cat' || parsed.firstMover === 'dog'
+            ? parsed.firstMover
+            : DEFAULT_BEACH_SETTINGS.firstMover;
+        const reducedMotion =
+          typeof parsed.reducedMotion === 'boolean'
+            ? parsed.reducedMotion
+            : DEFAULT_BEACH_SETTINGS.reducedMotion;
+        const turboMode =
+          typeof parsed.turboMode === 'boolean'
+            ? parsed.turboMode
+            : DEFAULT_BEACH_SETTINGS.turboMode;
+        const twoPlayerMode =
+          typeof parsed.twoPlayerMode === 'boolean'
+            ? parsed.twoPlayerMode
+            : DEFAULT_BEACH_SETTINGS.twoPlayerMode;
 
-        return { difficulty, timeOfDay, isMuted, showKeyHints };
+        return {
+          difficulty,
+          timeOfDay,
+          isMuted,
+          showKeyHints,
+          firstMover,
+          reducedMotion,
+          turboMode,
+          twoPlayerMode,
+        };
       }
     }
   } catch {
     // Fallback on storage errors
   }
-  return { ...DEFAULT_BEACH_SETTINGS };
+  const prefersReduced =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return { ...DEFAULT_BEACH_SETTINGS, reducedMotion: prefersReduced };
 }
 
-export function saveBeachSettings(settings: BeachSettings): void {
+export function saveBeachSettings(settings: Partial<BeachSettings>): void {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
-      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+      const merged: BeachSettings = { ...DEFAULT_BEACH_SETTINGS, ...settings };
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(merged));
     }
   } catch {
     // Ignore storage quota errors
@@ -152,6 +190,39 @@ export function useBeachSettings() {
     }
   }, []);
 
+  const toggleFirstMover = useCallback(() => {
+    setSettings((prev) => {
+      const next: Player = prev.firstMover === 'cat' ? 'dog' : 'cat';
+      const updated: BeachSettings = { ...prev, firstMover: next };
+      saveBeachSettings(updated);
+      return updated;
+    });
+  }, []);
+
+  const toggleReducedMotion = useCallback(() => {
+    setSettings((prev) => {
+      const updated: BeachSettings = { ...prev, reducedMotion: !prev.reducedMotion };
+      saveBeachSettings(updated);
+      return updated;
+    });
+  }, []);
+
+  const toggleTurboMode = useCallback(() => {
+    setSettings((prev) => {
+      const updated: BeachSettings = { ...prev, turboMode: !prev.turboMode };
+      saveBeachSettings(updated);
+      return updated;
+    });
+  }, []);
+
+  const toggleTwoPlayerMode = useCallback(() => {
+    setSettings((prev) => {
+      const updated: BeachSettings = { ...prev, twoPlayerMode: !prev.twoPlayerMode };
+      saveBeachSettings(updated);
+      return updated;
+    });
+  }, []);
+
   return {
     difficulty: settings.difficulty,
     setDifficulty,
@@ -162,6 +233,14 @@ export function useBeachSettings() {
     showKeyHints: settings.showKeyHints,
     setShowKeyHints,
     toggleKeyHints,
+    firstMover: settings.firstMover,
+    toggleFirstMover,
+    reducedMotion: settings.reducedMotion,
+    toggleReducedMotion,
+    turboMode: settings.turboMode,
+    toggleTurboMode,
+    twoPlayerMode: settings.twoPlayerMode,
+    toggleTwoPlayerMode,
     isFullscreen,
     toggleFullscreen,
   };

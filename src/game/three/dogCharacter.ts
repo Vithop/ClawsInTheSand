@@ -454,8 +454,10 @@ export class DogCharacter {
     tongueGeo.scale(0.85, 1.35, 0.35);
     const tongueMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.4 });
     const tongue = new THREE.Mesh(tongueGeo, tongueMat);
-    tongue.position.set(0, -0.045, 0.15);
-    tongue.rotation.x = Math.PI / 5;
+    tongue.name = 'Tongue';
+    tongue.position.set(0.0, 0.005, 0.19);
+    tongue.rotation.set(2.618, 0.0, -3.142);
+    tongue.scale.set(1.75, 1.088, 1.0);
     jawGroup.add(tongue);
 
     // Mouth anchor for picking up 3D rewards
@@ -762,7 +764,7 @@ export class DogCharacter {
         this.headGroup.rotation.y = Math.sin(totalTime * 0.8) * 0.12;
       }
       this.headGroup.rotation.x = THREE.MathUtils.lerp(this.headGroup.rotation.x, 0, clampedDt * 8);
-      this.tongue.scale.y = 1 + Math.sin(totalTime * 4) * 0.15;
+      this.tongue.scale.y = 1.088 * (1 + Math.sin(totalTime * 4) * 0.15);
       this.updateLegs();
       this.applyJointOverrides();
       return;

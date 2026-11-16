@@ -12,6 +12,9 @@ interface TitleScreenProps {
   isMuted: boolean;
   onToggleMute: () => void;
   totalSouvenirs: number;
+  twoPlayerMode?: boolean;
+  onToggleTwoPlayerMode?: () => void;
+  onOpenAnimalEditor?: () => void;
 }
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({
@@ -21,6 +24,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   isMuted,
   onToggleMute,
   totalSouvenirs,
+  twoPlayerMode = false,
+  onToggleTwoPlayerMode,
+  onOpenAnimalEditor,
 }) => {
   const [isImprovementsOpen, setIsImprovementsOpen] = useState(false);
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false);
@@ -47,6 +53,18 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
+          {onOpenAnimalEditor && (
+            <button
+              type="button"
+              data-testid="open-animal-editor-btn"
+              onClick={onOpenAnimalEditor}
+              className="flex items-center gap-1 bg-slate-900 hover:bg-slate-800 text-amber-300 border border-amber-400/50 px-2.5 py-1 rounded-full text-xs font-bold shadow-xs cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
+            >
+              <span>🛠️</span>
+              <span>3D Asset Studio</span>
+            </button>
+          )}
+
           {/* How to Play Guide Button */}
           <button
             type="button"
@@ -119,36 +137,64 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </p>
         </div>
 
-        {/* Difficulty Selector */}
-        <div className="mb-2.5 sm:mb-4 flex flex-col items-center">
-          <span className="text-xs font-black uppercase tracking-wider text-amber-950 mb-1 sm:mb-1.5">
-            Buster&apos;s Playstyle
-          </span>
-          <div className="flex items-center gap-1 sm:gap-1.5 p-1 bg-amber-900/10 rounded-xl">
-            {(['easy', 'medium', 'hard'] as Difficulty[]).map((diff) => {
-              const labels = {
-                easy: 'Puppy (Easy)',
-                medium: 'Clever (Med)',
-                hard: 'Master (Hard)',
-              };
-              const active = difficulty === diff;
-              return (
-                <button
-                  key={diff}
-                  type="button"
-                  onClick={() => onSetDifficulty(diff)}
-                  className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none ${
-                    active
-                      ? 'bg-amber-500 text-stone-950 shadow-xs'
-                      : 'text-amber-950 hover:bg-white/50'
-                  }`}
-                >
-                  {labels[diff]}
-                </button>
-              );
-            })}
+        {/* Game Mode Toggle (1P vs AI / 2P Local) */}
+        {onToggleTwoPlayerMode && (
+          <div className="mb-2 sm:mb-3 flex items-center gap-1.5 p-1 bg-amber-900/10 rounded-xl">
+            <button
+              type="button"
+              data-testid="title-mode-1p"
+              onClick={() => twoPlayerMode && onToggleTwoPlayerMode()}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer touch-manipulation focus-visible:ring-4 focus-visible:ring-amber-500 focus-visible:outline-none ${
+                !twoPlayerMode ? 'bg-amber-500 text-stone-950 shadow-xs' : 'text-amber-950 hover:bg-white/50'
+              }`}
+            >
+              🐱 1P vs Buster AI
+            </button>
+            <button
+              type="button"
+              data-testid="title-mode-2p"
+              onClick={() => !twoPlayerMode && onToggleTwoPlayerMode()}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer touch-manipulation focus-visible:ring-4 focus-visible:ring-amber-500 focus-visible:outline-none ${
+                twoPlayerMode ? 'bg-amber-500 text-stone-950 shadow-xs' : 'text-amber-950 hover:bg-white/50'
+              }`}
+            >
+              🐾 2-Player Local
+            </button>
           </div>
-        </div>
+        )}
+
+        {/* Difficulty Selector */}
+        {!twoPlayerMode && (
+          <div className="mb-2.5 sm:mb-4 flex flex-col items-center">
+            <span className="text-xs font-black uppercase tracking-wider text-amber-950 mb-1 sm:mb-1.5">
+              Buster&apos;s Playstyle
+            </span>
+            <div className="flex items-center gap-1 sm:gap-1.5 p-1 bg-amber-900/10 rounded-xl">
+              {(['easy', 'medium', 'hard'] as Difficulty[]).map((diff) => {
+                const labels = {
+                  easy: 'Puppy (Easy)',
+                  medium: 'Clever (Med)',
+                  hard: 'Master (Hard)',
+                };
+                const active = difficulty === diff;
+                return (
+                  <button
+                    key={diff}
+                    type="button"
+                    onClick={() => onSetDifficulty(diff)}
+                    className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer touch-manipulation focus-visible:ring-4 focus-visible:ring-amber-500 focus-visible:outline-none ${
+                      active
+                        ? 'bg-amber-500 text-stone-950 shadow-xs'
+                        : 'text-amber-950 hover:bg-white/50'
+                    }`}
+                  >
+                    {labels[diff]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Start Game CTA */}
         <button

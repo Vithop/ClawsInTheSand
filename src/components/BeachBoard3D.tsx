@@ -17,6 +17,7 @@ interface BeachBoard3DProps {
   isMatchOver?: boolean;
   showKeyHints?: boolean;
   winningLine: WinningLine | null;
+  hintCell?: number | null;
   souvenir: SouvenirType | null;
   souvenirCollected: boolean;
   timeOfDay?: TimeOfDay;
@@ -34,7 +35,8 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
   isInteractive,
   isMatchOver = false,
   showKeyHints = false,
-  winningLine: _winningLine,
+  winningLine,
+  hintCell = null,
   souvenir,
   souvenirCollected: _souvenirCollected,
   timeOfDay = 'sunny',
@@ -49,6 +51,7 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
   const mountRef = useRef<HTMLDivElement | null>(null);
   const badgeRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [sceneReady, setSceneReady] = useState(false);
+  const [webglLost, setWebglLost] = useState(false);
   const [showAnimInspector, setShowAnimInspector] = useState(false);
   const onCellClickRef = useRef(onCellClick);
   onCellClickRef.current = onCellClick;
@@ -87,7 +90,20 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
     });
     ro.observe(container);
 
+    const canvas = container.querySelector('canvas');
+    const handleContextLost = (e: Event) => {
+      e.preventDefault();
+      setWebglLost(true);
+    };
+    const handleContextRestored = () => {
+      setWebglLost(false);
+    };
+    canvas?.addEventListener('webglcontextlost', handleContextLost);
+    canvas?.addEventListener('webglcontextrestored', handleContextRestored);
+
     return () => {
+      canvas?.removeEventListener('webglcontextlost', handleContextLost);
+      canvas?.removeEventListener('webglcontextrestored', handleContextRestored);
       ro.disconnect();
       setSceneReady(false);
       scene3D.destroy();
@@ -151,35 +167,85 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
           {board.map((cellValue, idx) => {
             const row = Math.floor(idx / 3) + 1;
             const col = (idx % 3) + 1;
-            const showBadge = showKeyHints && isInteractive && cellValue === null && !souvenir;
+            const isWinningCell = winningLine ? winningLine.includes(idx) : false;
+            const isHintCell = hintCell === idx && cellValue === null && isInteractive;
+            const showBadge =
+              (showKeyHints && isInteractive && cellValue === null && !souvenir) ||
+              isWinningCell ||
+              isHintCell;
             const label = cellValue
-              ? `Row ${row}, Column ${col} (Key ${idx + 1}): ${
-                  cellValue === 'cat' ? 'Cat scratch' : 'Dog paw'
-                }`
-              : `Row ${row}, Column ${col} (Key ${idx + 1}): Empty, scratch here`;
+              ? `Row ${row}, Column ${col}: ${cellValue === 'cat' ? 'Cat scratch' : 'Dog paw'}`
+              : `Row ${row}, Column ${col}: Empty`;
+
+            const handleCellKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+              let nextIdx: number | null = null;
+              if (e.key === 'ArrowRight') nextIdx = (idx + 1) % 9;
+              else if (e.key === 'ArrowLeft') nextIdx = (idx + 8) % 9;
+              else if (e.key === 'ArrowDown') nextIdx = (idx + 3) % 9;
+              else if (e.key === 'ArrowUp') nextIdx = (idx + 6) % 9;
+              if (nextIdx !== null) {
+                e.preventDefault();
+                badgeRefs.current[nextIdx]?.focus();
+              }
+            };
 
             return (
               <button
                 key={idx}
                 ref={(el) => { badgeRefs.current[idx] = el; }}
                 type="button"
+                data-testid={`cell-${idx}`}
                 tabIndex={isInteractive && cellValue === null ? 0 : -1}
                 aria-label={label}
                 disabled={!isInteractive || cellValue !== null}
                 onClick={() => isInteractive && cellValue === null && onCellClick(idx)}
+                onKeyDown={handleCellKeyDown}
                 style={{ position: 'absolute', left: 0, top: 0, willChange: 'transform' }}
-                className={`pointer-events-none focus:pointer-events-auto rounded-full transition-opacity cursor-pointer flex items-center justify-center font-black text-amber-950 ${
-                  showBadge
-                    ? 'opacity-100'
-                    : 'opacity-0 focus:opacity-100 focus:ring-2 focus:ring-amber-500'
+                className={`pointer-events-none focus:pointer-events-auto rounded-full transition-opacity cursor-pointer flex items-center justify-center font-black text-amber-950 touch-manipulation focus-visible:ring-4 focus-visible:ring-amber-400 focus-visible:outline-none ${
+                  isWinningCell
+                    ? 'opacity-100 ring-4 ring-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.95)] bg-amber-300/40'
+                    : isHintCell
+                      ? 'opacity-100 ring-4 ring-cyan-300 shadow-[0_0_20px_rgba(34,211,238,0.9)] animate-pulse'
+                      : showBadge
+                        ? 'opacity-100'
+                        : 'opacity-0 focus:opacity-100'
                 }`}
               >
-                <span className="text-sm sm:text-base font-black bg-white/95 text-amber-950 border border-amber-300 px-3 py-1 rounded-full shadow-md">
-                  {idx + 1}
+                <span
+                  className={`text-sm sm:text-base font-black border px-3 py-1 rounded-full shadow-md ${
+                    isWinningCell
+                      ? 'bg-amber-400 text-amber-950 border-amber-100'
+                      : isHintCell
+                        ? 'bg-cyan-400 text-slate-950 border-cyan-100'
+                        : 'bg-white/95 text-amber-950 border-amber-300'
+                  }`}
+                >
+                  {isWinningCell ? '★' : idx + 1}
                 </span>
               </button>
             );
           })}
+        </div>
+      )}
+
+      {webglLost && (
+        <div
+          role="alert"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-md p-6"
+        >
+          <div className="max-w-sm w-full bg-amber-50 border-2 border-amber-400 rounded-2xl p-6 text-center shadow-2xl">
+            <h2 className="text-lg font-extrabold text-amber-950 mb-2">3D Graphics Paused</h2>
+            <p className="text-sm text-amber-900 mb-4">
+              Your browser paused the 3D beach view (WebGL context lost). Reload to restore the beach!
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-5 py-2.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-md cursor-pointer touch-manipulation"
+            >
+              Reload Beach
+            </button>
+          </div>
         </div>
       )}
 

@@ -15,6 +15,7 @@ export interface GameScoreStats {
   dogWins: number;
   ties: number;
   roundsPlayed: number;
+  winStreak: number;
 }
 
 export function loadSouvenirs(): SouvenirStats {
@@ -45,20 +46,37 @@ export function saveSouvenirs(stats: SouvenirStats): void {
 
 export function loadScoreStats(): GameScoreStats {
   try {
-    const raw = localStorage.getItem(STATS_KEY);
-    if (raw) {
-      return JSON.parse(raw);
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const raw = localStorage.getItem(STATS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          catWins: Number(parsed.catWins) || 0,
+          dogWins: Number(parsed.dogWins) || 0,
+          ties: Number(parsed.ties) || 0,
+          roundsPlayed: Number(parsed.roundsPlayed) || 0,
+          winStreak: Number(parsed.winStreak) || 0,
+        };
+      }
     }
   } catch {
     // Ignore
   }
-  return { catWins: 0, dogWins: 0, ties: 0, roundsPlayed: 0 };
+  return { catWins: 0, dogWins: 0, ties: 0, roundsPlayed: 0, winStreak: 0 };
 }
 
 export function saveScoreStats(stats: GameScoreStats): void {
   try {
-    localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+    if (typeof window !== 'undefined' && window.localStorage) {
+      localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+    }
   } catch {
     // Ignore
   }
+}
+
+export function resetScoreStats(): GameScoreStats {
+  const fresh: GameScoreStats = { catWins: 0, dogWins: 0, ties: 0, roundsPlayed: 0, winStreak: 0 };
+  saveScoreStats(fresh);
+  return fresh;
 }

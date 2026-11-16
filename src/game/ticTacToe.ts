@@ -204,6 +204,19 @@ export function getDogMove(board: BoardState, difficulty: Difficulty = 'medium')
 }
 
 /**
+ * Computes the optimal move for the given player ('cat' or 'dog') using minimax.
+ * Used for the Hint feature and testing.
+ */
+export function getBestMoveForPlayer(board: BoardState, player: Player): number {
+  const workingBoard = [...board];
+  const available = getAvailableMoves(workingBoard);
+  if (available.length === 0) return -1;
+  const isMaximizing = player === 'dog';
+  const res = minimax(workingBoard, 0, isMaximizing);
+  return res.bestMove !== undefined ? res.bestMove : available[0];
+}
+
+/**
  * Resolves a buffered player move against the given board.
  * Returns the cell index if it remains empty and legal; otherwise null.
  */

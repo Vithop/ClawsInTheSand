@@ -1,5 +1,5 @@
 import React from 'react';
-import { type Difficulty } from '../game/ticTacToe';
+import { type Difficulty, type Player } from '../game/ticTacToe';
 import { type TimeOfDay } from '../game/three/beachEnvironment';
 import { LATEST_VERSION_LABEL } from '../game/versionHistory';
 import {
@@ -16,6 +16,8 @@ import {
   Moon,
   Sparkles,
   Hash,
+  Lightbulb,
+  Camera,
 } from 'lucide-react';
 
 interface TopHudBarProps {
@@ -38,6 +40,19 @@ interface TopHudBarProps {
   roundsPlayed: number;
   ties: number;
   onOpenBag: () => void;
+  firstMover?: Player;
+  onToggleFirstMover?: () => void;
+  reducedMotion?: boolean;
+  onToggleReducedMotion?: () => void;
+  turboMode?: boolean;
+  onToggleTurboMode?: () => void;
+  twoPlayerMode?: boolean;
+  onToggleTwoPlayerMode?: () => void;
+  onResetScore?: () => void;
+  onRequestHint?: () => void;
+  canRequestHint?: boolean;
+  onTogglePhotoMode?: () => void;
+  onOpenAnimalEditor?: () => void;
 }
 
 export const TopHudBar: React.FC<TopHudBarProps> = ({
@@ -60,6 +75,19 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
   roundsPlayed,
   ties,
   onOpenBag,
+  firstMover = 'cat',
+  onToggleFirstMover,
+  reducedMotion = false,
+  onToggleReducedMotion,
+  turboMode = false,
+  onToggleTurboMode,
+  twoPlayerMode = false,
+  onToggleTwoPlayerMode,
+  onResetScore,
+  onRequestHint,
+  canRequestHint = false,
+  onTogglePhotoMode,
+  onOpenAnimalEditor,
 }) => {
   const timeLabels: Record<TimeOfDay, string> = {
     sunny: 'Sunny',
@@ -162,16 +190,47 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
           <RotateCcw className="w-4 h-4" />
         </button>
 
-        {/* Mute Button */}
+        {/* Hint Button (Single-Player) */}
+        {onRequestHint && !twoPlayerMode && (
+          <button
+            type="button"
+            data-testid="hint-btn"
+            aria-label="Show move hint"
+            title="Show move hint"
+            disabled={!canRequestHint}
+            onClick={onRequestHint}
+            className="p-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 disabled:opacity-40 text-cyan-300 transition-colors cursor-pointer touch-manipulation focus-visible:ring-4 focus-visible:ring-amber-400 focus-visible:outline-none"
+          >
+            <Lightbulb className="w-4 h-4" />
+          </button>
+        )}
+
+        {/* Mute / Sound On-Off Button */}
         <button
           type="button"
-          aria-label={isMuted ? 'Unmute audio [M]' : 'Mute audio [M]'}
-          title={isMuted ? 'Unmute audio [M]' : 'Mute audio [M]'}
+          data-testid="sound-toggle-btn"
+          aria-label={isMuted ? 'Sound Off - Click to turn Sound On [M]' : 'Sound On - Click to turn Sound Off [M]'}
+          title={isMuted ? 'Sound Off [M]' : 'Sound On [M]'}
           onClick={onToggleMute}
-          className="p-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-white transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
+          className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-white text-xs font-bold transition-colors cursor-pointer touch-manipulation focus-visible:ring-4 focus-visible:ring-amber-400 focus-visible:outline-none"
         >
-          {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+          {isMuted ? <VolumeX className="w-4 h-4 text-rose-300" /> : <Volume2 className="w-4 h-4 text-emerald-300" />}
+          <span className="hidden xl:inline">{isMuted ? 'Sound Off' : 'Sound On'}</span>
         </button>
+
+        {/* Photo Mode Button */}
+        {onTogglePhotoMode && (
+          <button
+            type="button"
+            data-testid="photo-mode-btn"
+            aria-label="Toggle Photo Mode"
+            title="Photo Mode (hide HUD)"
+            onClick={onTogglePhotoMode}
+            className="hidden sm:inline-flex p-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-white transition-colors cursor-pointer touch-manipulation focus-visible:ring-4 focus-visible:ring-amber-400 focus-visible:outline-none"
+          >
+            <Camera className="w-4 h-4" />
+          </button>
+        )}
 
         {/* Fullscreen Toggle Button (Collapsed on mobile to keep HUD <= 42px) */}
         <button
@@ -229,6 +288,80 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
                   <b>[B]</b> Bag · <b>[M]</b> Mute · <b>[Esc]</b> Close
                 </li>
               </ul>
+              <div className="mt-3 pt-2.5 border-t border-amber-200 flex flex-wrap gap-1.5">
+                {onToggleTwoPlayerMode && (
+                  <button
+                    type="button"
+                    data-testid="two-player-toggle"
+                    onClick={onToggleTwoPlayerMode}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold border cursor-pointer touch-manipulation ${
+                      twoPlayerMode
+                        ? 'bg-amber-500 text-stone-950 border-amber-600'
+                        : 'bg-amber-50 text-amber-950 border-amber-300'
+                    }`}
+                  >
+                    {twoPlayerMode ? '2P Local: ON' : '2P Local: OFF'}
+                  </button>
+                )}
+                {onToggleFirstMover && (
+                  <button
+                    type="button"
+                    data-testid="first-mover-toggle"
+                    onClick={onToggleFirstMover}
+                    className="px-2.5 py-1 rounded-lg text-xs font-bold border bg-amber-50 text-amber-950 border-amber-300 cursor-pointer touch-manipulation"
+                  >
+                    First: {firstMover === 'cat' ? 'Cat 🐱' : 'Dog 🐶'}
+                  </button>
+                )}
+                {onToggleReducedMotion && (
+                  <button
+                    type="button"
+                    data-testid="reduced-motion-toggle"
+                    onClick={onToggleReducedMotion}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold border cursor-pointer touch-manipulation ${
+                      reducedMotion
+                        ? 'bg-amber-500 text-stone-950 border-amber-600'
+                        : 'bg-amber-50 text-amber-950 border-amber-300'
+                    }`}
+                  >
+                    Reduced Motion: {reducedMotion ? 'ON' : 'OFF'}
+                  </button>
+                )}
+                {onToggleTurboMode && (
+                  <button
+                    type="button"
+                    data-testid="turbo-mode-toggle"
+                    onClick={onToggleTurboMode}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold border cursor-pointer touch-manipulation ${
+                      turboMode
+                        ? 'bg-amber-500 text-stone-950 border-amber-600'
+                        : 'bg-amber-50 text-amber-950 border-amber-300'
+                    }`}
+                  >
+                    Turbo: {turboMode ? 'ON' : 'OFF'}
+                  </button>
+                )}
+                {onResetScore && (
+                  <button
+                    type="button"
+                    data-testid="reset-score-btn"
+                    onClick={onResetScore}
+                    className="px-2.5 py-1 rounded-lg text-xs font-bold border bg-rose-50 text-rose-800 border-rose-300 hover:bg-rose-100 cursor-pointer touch-manipulation"
+                  >
+                    Reset Score
+                  </button>
+                )}
+                {onOpenAnimalEditor && (
+                  <button
+                    type="button"
+                    data-testid="hud-animal-editor-btn"
+                    onClick={onOpenAnimalEditor}
+                    className="px-2.5 py-1 rounded-lg text-xs font-bold border bg-slate-900 text-amber-300 border-amber-400/50 hover:bg-slate-800 cursor-pointer touch-manipulation"
+                  >
+                    🛠️ 3D Asset Studio
+                  </button>
+                )}
+              </div>
             </div>
             <button
               type="button"
