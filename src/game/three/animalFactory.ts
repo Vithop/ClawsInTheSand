@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DogCharacter } from './dogCharacter';
 import { CatPaws } from './catPaws';
+import { TaboonCharacter } from './taboonCharacter';
 import { buildCrabMesh, buildSeagullMesh } from './beachEnvironment';
 import {
   buildBeachBallMesh,
@@ -21,6 +22,7 @@ export type AssetCategory = 'characters' | 'souvenirs' | 'props';
 export type AnimalId =
   | 'dog'
   | 'cat'
+  | 'taboon'
   | 'shark'
   | 'octopus'
   | 'crab'
@@ -79,6 +81,17 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     defaultCameraPos: [1.55, 1.05, 2.05],
     defaultTarget: [0, 0.38, 0.2],
     description: 'Player cat with articulated 2-bone paws, retractable claws, expressive ears, whiskers, and 3-segment tail.',
+    hasRigPresets: true,
+  },
+  {
+    id: 'taboon',
+    category: 'characters',
+    label: 'Taboon (Spotted Tabby)',
+    emoji: '🐆',
+    sourceFile: 'src/game/three/taboonCharacter.ts & taboonMeshBuilder.ts',
+    defaultCameraPos: [1.35, 0.78, 1.65],
+    defaultTarget: [0, 0.32, 0.02],
+    description: 'Full 4-legged spotted tabby cat with sculpted feline anatomy, articulated knees & hocks, green-gold eyes, and 4-segment ringed tail.',
     hasRigPresets: true,
   },
   {
@@ -289,6 +302,28 @@ export function createEditorAnimal(id: AnimalId): LoadedAnimalInstance {
         setAnimationSpeed: (speed) => cat.setAnimationSpeed(speed),
         getAnimationSpeed: () => cat.getAnimationSpeed(),
         triggerPet: () => cat.triggerHappyWave(),
+      },
+    };
+  }
+
+  if (id === 'taboon') {
+    const taboon = new TaboonCharacter();
+    assignFriendlyNames(taboon.group);
+    root.add(taboon.group);
+    return {
+      root,
+      update: (dt, totalTime) => {
+        taboon.update(dt, totalTime);
+      },
+      rig: {
+        getRigJoints: () => taboon.getRigJoints(),
+        setJointOverride: (name, euler) => taboon.setJointOverride(name, euler),
+        clearJointOverrides: () => taboon.clearJointOverrides(),
+        setScrubPhase: (phase) => taboon.setScrubPhase(phase),
+        triggerPreset: (preset) => taboon.triggerPreset(preset),
+        setAnimationSpeed: (speed) => taboon.setAnimationSpeed(speed),
+        getAnimationSpeed: () => taboon.getAnimationSpeed(),
+        triggerPet: () => taboon.triggerPetReaction(),
       },
     };
   }
