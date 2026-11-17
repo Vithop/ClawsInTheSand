@@ -18,7 +18,6 @@ export interface TaboonMaterials {
   spotMat: THREE.MeshStandardMaterial;
   pinkMat: THREE.MeshStandardMaterial;
   blushMat: THREE.MeshStandardMaterial;
-  irisMat: THREE.MeshStandardMaterial;
   darkMat: THREE.MeshStandardMaterial;
   whiteMat: THREE.MeshBasicMaterial;
   clawMat: THREE.MeshStandardMaterial;
@@ -125,18 +124,10 @@ export function createTaboonMaterials(): TaboonMaterials {
     metalness: 0.0,
   });
 
-  const irisMat = new THREE.MeshStandardMaterial({
-    color: 0x65d438,
-    emissive: 0x2f6b18,
-    emissiveIntensity: 0.28,
-    roughness: 0.16,
-    metalness: 0.04,
-  });
-
   const darkMat = new THREE.MeshStandardMaterial({
-    color: 0x111114,
-    roughness: 0.16,
-    metalness: 0.08,
+    color: 0x111827,
+    roughness: 0.12,
+    metalness: 0.14,
   });
 
   const whiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
@@ -161,7 +152,6 @@ export function createTaboonMaterials(): TaboonMaterials {
     spotMat,
     pinkMat,
     blushMat,
-    irisMat,
     darkMat,
     whiteMat,
     clawMat,
@@ -389,45 +379,30 @@ export function buildTaboonHeadMesh(mats: TaboonMaterials): BuiltTaboonHead {
   nose.position.set(0, -0.02, 0.154);
   headGroup.add(nose);
 
-  // Big sparkling eyes tucked flush into the skull with rounded pupils & dual catchlights
+  // Glossy dark button eyes with crisp specular catchlights (matching Buster, Whiskers & Kitten)
   const eyeGroups: THREE.Group[] = [];
   [-1, 1].forEach((side) => {
     const eyeGroup = new THREE.Group();
     eyeGroup.name = side < 0 ? 'LeftEyeGroup' : 'RightEyeGroup';
-    eyeGroup.position.set(side * 0.056, 0.012, 0.12);
-    eyeGroup.rotation.y = side * 0.28;
-    eyeGroup.rotation.z = side * 0.05;
+    eyeGroup.position.set(side * 0.056, 0.014, 0.12);
+    eyeGroup.rotation.y = side * 0.24;
     headGroup.add(eyeGroup);
     eyeGroups.push(eyeGroup);
 
-    const rimGeo = new THREE.SphereGeometry(0.04, 16, 14);
-    rimGeo.scale(1.04, 1.0, 0.44);
-    eyeGroup.add(Object.assign(new THREE.Mesh(rimGeo, mats.spotMat), { name: 'EyeLinerRim' }));
+    const eyeGeo = new THREE.SphereGeometry(0.032, 16, 14);
+    eyeGeo.scale(1.0, 1.0, 0.82);
+    const eyeOrb = new THREE.Mesh(eyeGeo, mats.darkMat);
+    eyeOrb.name = 'EyeOrb';
+    eyeGroup.add(eyeOrb);
 
-    const irisGeo = new THREE.SphereGeometry(0.036, 16, 14);
-    irisGeo.scale(1.02, 0.98, 0.44);
-    const iris = new THREE.Mesh(irisGeo, mats.irisMat);
-    iris.name = 'EyeIris';
-    iris.position.set(0, 0, 0.004);
-    eyeGroup.add(iris);
-
-    // Big sweet rounded-oval cat pupil (cute dilated look!)
-    const pupilGeo = new THREE.SphereGeometry(0.024, 14, 12);
-    pupilGeo.scale(0.76, 0.94, 0.44);
-    const pupil = new THREE.Mesh(pupilGeo, mats.darkMat);
-    pupil.name = 'EyeSlitPupil';
-    pupil.position.set(0, 0, 0.01);
-    eyeGroup.add(pupil);
-
-    // Dual anime catchlights for extra warmth and life
-    const glintMain = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 10), mats.whiteMat);
+    const glintMain = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 10), mats.whiteMat);
     glintMain.name = 'EyeCatchlight';
-    glintMain.position.set(-0.009, 0.012, 0.018);
+    glintMain.position.set(-0.008, 0.011, 0.023);
     eyeGroup.add(glintMain);
 
-    const glintSparkle = new THREE.Mesh(new THREE.SphereGeometry(0.0042, 8, 8), mats.whiteMat);
+    const glintSparkle = new THREE.Mesh(new THREE.SphereGeometry(0.005, 8, 8), mats.whiteMat);
     glintSparkle.name = 'EyeCatchlightSecondary';
-    glintSparkle.position.set(0.011, -0.01, 0.018);
+    glintSparkle.position.set(0.009, -0.009, 0.024);
     eyeGroup.add(glintSparkle);
 
     // Soft rounded tabby cheek accent markings
