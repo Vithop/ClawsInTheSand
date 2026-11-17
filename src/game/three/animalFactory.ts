@@ -15,6 +15,10 @@ import {
   buildVolleyballNetMesh,
 } from './beachProps';
 import { populateSouvenirGroup } from './souvenirMeshBuilder';
+import {
+  createKittenStudioAdapter,
+  type KittenRigController,
+} from './kittenSouvenirBuilder';
 import { type AnimationPreset, type RigJointInfo } from './rigTypes';
 
 export type AssetCategory = 'characters' | 'souvenirs' | 'props';
@@ -91,7 +95,7 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     sourceFile: 'src/game/three/taboonCharacter.ts & taboonMeshBuilder.ts',
     defaultCameraPos: [1.35, 0.78, 1.65],
     defaultTarget: [0, 0.32, 0.02],
-    description: 'Full 4-legged spotted tabby cat with sculpted feline anatomy, articulated knees & hocks, green-gold eyes, and 4-segment ringed tail.',
+    description: 'Full 4-legged spotted tabby cat with sculpted feline anatomy, articulated knees & hocks, glossy eyes, and 4-segment ringed tail.',
     hasRigPresets: true,
   },
   {
@@ -99,20 +103,20 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     category: 'characters',
     label: 'Shark',
     emoji: '🦈',
-    sourceFile: 'src/game/three/beachProps.ts',
+    sourceFile: 'src/game/three/beachSeaCreatures.ts',
     defaultCameraPos: [1.45, 0.85, 1.65],
     defaultTarget: [0, 0.28, 0],
-    description: 'Water volleyball player with countershaded white belly, dual dorsal fins, pectoral/pelvic/anal/forked caudal fins, and teeth.',
+    description: 'Water volleyball player with Wild West handlebar moustache, side & front teeth, 5 gills, and classic tapered dorsal fin.',
   },
   {
     id: 'octopus',
     category: 'characters',
     label: 'Octopus',
     emoji: '🐙',
-    sourceFile: 'src/game/three/beachProps.ts',
+    sourceFile: 'src/game/three/beachSeaCreatures.ts',
     defaultCameraPos: [1.25, 0.8, 1.45],
     defaultTarget: [0, 0.25, 0],
-    description: 'Purple water volleyball player with 8 independently wiggling tentacles.',
+    description: 'Purple water volleyball player with cartoony smile and 8 curved tentacle legs with suction cups.',
   },
   {
     id: 'crab',
@@ -139,10 +143,11 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     category: 'souvenirs',
     label: 'Kitten in Shell',
     emoji: '🐚',
-    sourceFile: 'src/game/three/souvenirMeshBuilder.ts',
-    defaultCameraPos: [0.55, 0.42, 0.65],
-    defaultTarget: [0, 0.12, 0],
-    description: 'Tie-round souvenir kitten tucked inside a scalloped seashell cushion.',
+    sourceFile: 'src/game/three/kittenSouvenirBuilder.ts',
+    defaultCameraPos: [0.65, 0.45, 0.78],
+    defaultTarget: [0, 0.14, 0.08],
+    description: 'Four-legged tie-round kitten separated from its shell cradle with stand-up and running animations.',
+    hasRigPresets: true,
   },
   {
     id: 'fish',
@@ -152,7 +157,7 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     sourceFile: 'src/game/three/souvenirMeshBuilder.ts',
     defaultCameraPos: [0.55, 0.4, 0.65],
     defaultTarget: [0, 0.1, 0],
-    description: 'Cat-win souvenir fish with sculpted fins and tail.',
+    description: 'Cat-win souvenir fish with dense metallic iridescent scales, sculpted fins, and tail.',
   },
   {
     id: 'bone',
@@ -162,24 +167,24 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     sourceFile: 'src/game/three/souvenirMeshBuilder.ts',
     defaultCameraPos: [0.55, 0.4, 0.65],
     defaultTarget: [0, 0.1, 0],
-    description: 'Dog-win souvenir biscuit bone wrapped with a ribbon.',
+    description: 'Clean sculpted dog-win biscuit bone souvenir.',
   },
   {
     id: 'volleyball',
     category: 'props',
     label: 'Volleyball Match',
     emoji: '🏐',
-    sourceFile: 'src/game/three/beachProps.ts',
+    sourceFile: 'src/game/three/beachSeaCreatures.ts',
     defaultCameraPos: [3.2, 2.1, 4.6],
     defaultTarget: [0, 0.75, 0],
-    description: 'Full water volleyball rally scene with Octopus, Shark, Net, and bouncing Volleyball.',
+    description: 'Water volleyball rally scene with Octopus, Shark, gridded Net, and bouncing Volleyball.',
   },
   {
     id: 'beachBall',
     category: 'props',
     label: 'Beach Ball',
     emoji: '🏖️',
-    sourceFile: 'src/game/three/beachProps.ts',
+    sourceFile: 'src/game/three/beachSceneryMeshes.ts',
     defaultCameraPos: [0.85, 0.55, 0.95],
     defaultTarget: [0, 0.22, 0],
     description: 'Striped playground beach ball with bounce and spin animation.',
@@ -189,40 +194,40 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     category: 'props',
     label: 'Sandcastle',
     emoji: '🏰',
-    sourceFile: 'src/game/three/beachProps.ts',
-    defaultCameraPos: [1.0, 0.7, 1.15],
-    defaultTarget: [0, 0.25, 0],
-    description: 'Turreted beach sandcastle with waving coral pennant flag.',
+    sourceFile: 'src/game/three/beachSceneryMeshes.ts',
+    defaultCameraPos: [1.15, 0.78, 1.35],
+    defaultTarget: [0, 0.2, 0],
+    description: 'Turreted sandcastle with arched gatehouse, drawbridge, tide-filled moat, and coral pennant.',
   },
   {
     id: 'palmTree',
     category: 'props',
     label: 'Palm Tree',
     emoji: '🌴',
-    sourceFile: 'src/game/three/beachProps.ts',
-    defaultCameraPos: [4.8, 3.8, 6.2],
-    defaultTarget: [0, 2.3, 0],
-    description: 'Tropical coconut palm tree with curved trunk and 7 radiating fronds.',
+    sourceFile: 'src/game/three/beachSceneryMeshes.ts',
+    defaultCameraPos: [5.8, 4.2, 7.2],
+    defaultTarget: [0.25, 2.35, 0],
+    description: 'Tropical palm tree with curved segmented trunk, coconuts, and 8 arching feathery fronds.',
   },
   {
     id: 'starfish',
     category: 'props',
     label: 'Starfish',
     emoji: '⭐',
-    sourceFile: 'src/game/three/beachProps.ts',
+    sourceFile: 'src/game/three/beachSceneryMeshes.ts',
     defaultCameraPos: [0.45, 0.45, 0.45],
     defaultTarget: [0, 0.02, 0],
-    description: 'Five-armed coastal starfish sand decoration.',
+    description: 'Pink five-armed coastal starfish sand decoration.',
   },
   {
     id: 'conch',
     category: 'props',
     label: 'Spiral Conch',
     emoji: '🐚',
-    sourceFile: 'src/game/three/beachProps.ts',
+    sourceFile: 'src/game/three/beachSceneryMeshes.ts',
     defaultCameraPos: [0.45, 0.35, 0.45],
-    defaultTarget: [0, 0.03, 0],
-    description: 'Sculpted multi-whorl spiral conch seashell.',
+    defaultTarget: [0, 0.05, 0],
+    description: 'Parametric logarithmic helico-spiral conch seashell with flared lip.',
   },
 ];
 
@@ -344,22 +349,13 @@ export function createEditorAnimal(id: AnimalId): LoadedAnimalInstance {
 
   if (id === 'octopus') {
     const octopus = buildOctopusMesh();
-    octopus.position.set(0, 0.12, 0);
+    octopus.position.set(0, 0.08, 0);
     root.add(octopus);
     return {
       root,
       update: (_dt, totalTime) => {
-        octopus.position.y = 0.12 + Math.sin(totalTime * 2.4) * 0.04;
-        octopus.rotation.z = Math.sin(totalTime * 2.0) * 0.06;
-        const tentacles = octopus.userData.tentacles as
-          | Array<{ mesh: THREE.Mesh; baseX: number; baseZ: number; phase: number }>
-          | undefined;
-        if (tentacles) {
-          for (const t of tentacles) {
-            t.mesh.rotation.x = t.baseX + Math.sin(totalTime * 5.2 + t.phase) * 0.28;
-            t.mesh.rotation.z = t.baseZ + Math.cos(totalTime * 4.6 + t.phase) * 0.28;
-          }
-        }
+        octopus.position.y = 0.08 + Math.sin(totalTime * 2.4) * 0.03;
+        octopus.rotation.z = Math.sin(totalTime * 2.0) * 0.05;
       },
     };
   }
@@ -421,15 +417,6 @@ export function createEditorAnimal(id: AnimalId): LoadedAnimalInstance {
 
         octopus.position.y = 0.05 + Math.max(0, -Math.sin(rallyT)) * 0.25;
         octopus.rotation.z = Math.sin(totalTime * 3.0) * 0.08;
-        const tentacles = octopus.userData.tentacles as
-          | Array<{ mesh: THREE.Mesh; baseX: number; baseZ: number; phase: number }>
-          | undefined;
-        if (tentacles) {
-          for (const t of tentacles) {
-            t.mesh.rotation.x = t.baseX + Math.sin(totalTime * 5.2 + t.phase) * 0.28;
-            t.mesh.rotation.z = t.baseZ + Math.cos(totalTime * 4.6 + t.phase) * 0.28;
-          }
-        }
 
         shark.position.y = 0.05 + Math.max(0, Math.sin(rallyT)) * 0.28;
         shark.rotation.z = Math.cos(totalTime * 2.6) * 0.07;
@@ -453,12 +440,13 @@ export function createEditorAnimal(id: AnimalId): LoadedAnimalInstance {
   }
 
   if (id === 'sandcastle') {
-    const { castle, flagMesh } = buildSandcastleMesh();
+    const { castle, flagMesh, updateMoatFill } = buildSandcastleMesh();
     root.add(castle);
     return {
       root,
       update: (_dt, totalTime) => {
         flagMesh.rotation.y = Math.sin(totalTime * 4.5) * 0.28;
+        updateMoatFill(0.55 + 0.45 * Math.sin(totalTime * 1.1), totalTime);
       },
     };
   }
@@ -506,6 +494,18 @@ export function createEditorAnimal(id: AnimalId): LoadedAnimalInstance {
   souvenirGroup.position.set(0, 0.05, 0);
   assignFriendlyNames(souvenirGroup);
   root.add(souvenirGroup);
+
+  if (id === 'kitten' && souvenirGroup.userData.kittenRig) {
+    const adapter = createKittenStudioAdapter(
+      souvenirGroup.userData.kittenRig as KittenRigController
+    );
+    return {
+      root,
+      update: adapter.update,
+      rig: adapter.rig,
+    };
+  }
+
   return {
     root,
     update: (_dt, totalTime) => {

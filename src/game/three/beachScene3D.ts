@@ -12,6 +12,7 @@ import {
   populateSouvenirGroup,
   updateParticlePool3D,
 } from './souvenirMeshBuilder';
+import { type KittenRigController } from './kittenSouvenirBuilder';
 import { createCellHoverIndicator, type CellHoverIndicator } from './hoverIndicator';
 import { disposeThreeScene } from './sceneResourceDisposer';
 import { bindBeachScenePointerEvents } from './scenePointerEvents';
@@ -638,11 +639,30 @@ export class BeachScene3D {
 
       if (this.isKittenEscaping) {
         this.kittenEscapeTimer += dt;
-        const hop = Math.abs(Math.sin(this.kittenEscapeTimer * 12)) * 0.45;
-        this.souvenirGroup.position.x += dt * 4.5;
-        this.souvenirGroup.position.z += dt * 1.2;
-        this.souvenirGroup.position.y = 0.14 + hop;
-        this.souvenirGroup.rotation.y = Math.PI * 0.4;
+        const rig = this.souvenirGroup.userData.kittenRig as KittenRigController | undefined;
+        if (rig) {
+          // Shell remains on the sand while the kitten stands up and gallops away independently
+          this.souvenirGroup.position.set(0, 0.08, -0.2);
+          this.souvenirGroup.rotation.set(0, 0, 0);
+          const standDuration = 0.28;
+          if (this.kittenEscapeTimer < standDuration) {
+            const p = this.kittenEscapeTimer / standDuration;
+            rig.setPose('stand', p);
+            rig.kittenGroup.rotation.y = THREE.MathUtils.lerp(0, Math.PI * 0.42, p);
+          } else {
+            const runT = this.kittenEscapeTimer - standDuration;
+            rig.setPose('run', runT);
+            rig.kittenGroup.rotation.y = Math.PI * 0.42;
+            rig.kittenGroup.position.x += dt * 4.4;
+            rig.kittenGroup.position.z += dt * 1.1;
+          }
+        } else {
+          const hop = Math.abs(Math.sin(this.kittenEscapeTimer * 12)) * 0.45;
+          this.souvenirGroup.position.x += dt * 4.5;
+          this.souvenirGroup.position.z += dt * 1.2;
+          this.souvenirGroup.position.y = 0.14 + hop;
+          this.souvenirGroup.rotation.y = Math.PI * 0.4;
+        }
       } else if (this.souvenirActive && !this.souvenirAttachedToMouth) {
         this.souvenirAppearTimer += dt;
         const bounce = computeSouvenirSpawnBounce(this.souvenirAppearTimer);
