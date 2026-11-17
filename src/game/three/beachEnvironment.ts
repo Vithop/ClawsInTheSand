@@ -266,6 +266,7 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
   let currentStarlightFactor = 0;
   let currentEmissiveBase = 0.04;
   let currentTideSurge = 0;
+  let moatFillLevel = 0.08;
   let crabHopTimer = 0;
   let ballBounceTimer = 0;
 
@@ -355,12 +356,22 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
     if (ballBounceTimer > 0) {
       ballBounceTimer = Math.max(0, ballBounceTimer - clampedDt);
     }
+    if (currentTideSurge > 0.05) {
+      moatFillLevel = THREE.MathUtils.lerp(
+        moatFillLevel,
+        Math.max(moatFillLevel, THREE.MathUtils.clamp(currentTideSurge * 1.25, 0, 1)),
+        1 - Math.exp(-6.0 * clampedDt)
+      );
+    } else {
+      moatFillLevel = Math.max(0.08, moatFillLevel - clampedDt * 0.07);
+    }
     updateBeachProps(
       props,
       totalTime,
       currentSunsetFactor,
       currentStarlightFactor,
-      ballBounceTimer / 0.75
+      ballBounceTimer / 0.75,
+      moatFillLevel
     );
 
     // Enforce celestial mutual exclusivity: sun disc and moon are never visible simultaneously (MED-9)
