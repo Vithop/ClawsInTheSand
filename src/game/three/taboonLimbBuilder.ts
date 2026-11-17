@@ -34,8 +34,8 @@ export function buildTaboonPawMesh(
   cuff.position.set(0, 0.038, -0.004);
   paw.add(cuff);
 
-  const bridgeGeo = new THREE.SphereGeometry(0.041, 14, 12);
-  bridgeGeo.scale(1.02, 0.65, 1.24);
+  const bridgeGeo = new THREE.SphereGeometry(0.044, 14, 12);
+  bridgeGeo.scale(1.06, 0.7, 1.24);
   const bridge = new THREE.Mesh(bridgeGeo, mats.creamMat);
   bridge.name = `${namePrefix}PawDome`;
   bridge.position.set(0, 0.024, 0.012);

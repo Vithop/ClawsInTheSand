@@ -52,6 +52,8 @@ export class TaboonCharacter {
   public mouthAnchor: THREE.Object3D;
   public leftEar: THREE.Group;
   public rightEar: THREE.Group;
+  public leftEye: THREE.Group;
+  public rightEye: THREE.Group;
 
   public tailBase: THREE.Group;
   public tailMid1: THREE.Group;
@@ -134,6 +136,8 @@ export class TaboonCharacter {
     this.headGroup = builtHead.headGroup;
     this.leftEar = builtHead.leftEar;
     this.rightEar = builtHead.rightEar;
+    this.leftEye = builtHead.leftEye;
+    this.rightEye = builtHead.rightEye;
     this.jawGroup = builtHead.jawGroup;
     this.mouthAnchor = builtHead.mouthAnchor;
     this.torsoGroup.add(this.neckGroup);
@@ -211,6 +215,8 @@ export class TaboonCharacter {
       jawGroup: this.jawGroup,
       leftEar: this.leftEar,
       rightEar: this.rightEar,
+      leftEye: this.leftEye,
+      rightEye: this.rightEye,
       tailBase: this.tailBase,
       tailMid1: this.tailMid1,
       tailMid2: this.tailMid2,
@@ -245,10 +251,10 @@ export class TaboonCharacter {
     this.rigJoints = [
       { name: 'torso', label: 'Torso', group: this.torsoGroup, defaultRotation: [0, 0, 0], min: [-0.7, -0.7, -0.5], max: [0.7, 0.7, 0.5] },
       { name: 'neck', label: 'Neck', group: this.neckGroup, defaultRotation: [0.1, 0, 0], min: [-0.6, -0.7, -0.4], max: [0.7, 0.7, 0.4] },
-      { name: 'head', label: 'Head', group: this.headGroup, defaultRotation: [-0.08, 0, 0], min: [-0.7, -0.9, -0.5], max: [0.7, 0.9, 0.5] },
+      { name: 'head', label: 'Head', group: this.headGroup, defaultRotation: [-0.05, 0, 0], min: [-0.7, -0.9, -0.5], max: [0.7, 0.9, 0.5] },
       { name: 'jaw', label: 'Jaw', group: this.jawGroup, defaultRotation: [0, 0, 0], min: [-0.1, -0.1, -0.1], max: [0.6, 0.1, 0.1] },
-      { name: 'leftEar', label: 'Left Ear', group: this.leftEar, defaultRotation: [0.14, -0.14, 0.28], min: [-0.5, -0.5, -0.2], max: [0.6, 0.5, 0.9] },
-      { name: 'rightEar', label: 'Right Ear', group: this.rightEar, defaultRotation: [0.14, 0.14, -0.28], min: [-0.5, -0.5, -0.9], max: [0.6, 0.5, 0.2] },
+      { name: 'leftEar', label: 'Left Ear', group: this.leftEar, defaultRotation: [0.12, -0.16, 0.35], min: [-0.5, -0.5, -0.2], max: [0.6, 0.5, 0.9] },
+      { name: 'rightEar', label: 'Right Ear', group: this.rightEar, defaultRotation: [0.12, 0.16, -0.35], min: [-0.5, -0.5, -0.9], max: [0.6, 0.5, 0.2] },
       { name: 'tailBase', label: 'Tail Base', group: this.tailBase, defaultRotation: [-0.85, 0, 0], min: [-1.4, -0.9, -0.9], max: [0.6, 0.9, 0.9] },
       { name: 'tailMid1', label: 'Tail Mid 1', group: this.tailMid1, defaultRotation: [0.42, 0, 0], min: [-1.0, -0.9, -0.9], max: [1.0, 0.9, 0.9] },
       { name: 'tailMid2', label: 'Tail Mid 2', group: this.tailMid2, defaultRotation: [0.35, 0, 0], min: [-1.0, -0.9, -0.9], max: [1.0, 0.9, 0.9] },
@@ -334,10 +340,12 @@ export class TaboonCharacter {
     this.torsoGroup.rotation.set(0, 0, 0);
     this.neckGroup.position.copy(NECK_REST_POS);
     this.neckGroup.rotation.set(0.1, 0, 0);
-    this.headGroup.rotation.set(-0.08, 0, 0);
+    this.headGroup.rotation.set(-0.05, 0, 0);
     this.jawGroup.rotation.set(0, 0, 0);
-    this.leftEar.rotation.set(0.14, -0.14, 0.28);
-    this.rightEar.rotation.set(0.14, 0.14, -0.28);
+    this.leftEar.rotation.set(0.12, -0.16, 0.35);
+    this.rightEar.rotation.set(0.12, 0.16, -0.35);
+    this.leftEye.scale.set(1, 1, 1);
+    this.rightEye.scale.set(1, 1, 1);
     this.tailBase.rotation.set(-0.85, 0, 0);
     this.tailMid1.rotation.set(0.42, 0, 0);
     this.tailMid2.rotation.set(0.35, 0, 0);

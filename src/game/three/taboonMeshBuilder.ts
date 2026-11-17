@@ -17,6 +17,7 @@ export interface TaboonMaterials {
   creamMat: THREE.MeshStandardMaterial;
   spotMat: THREE.MeshStandardMaterial;
   pinkMat: THREE.MeshStandardMaterial;
+  blushMat: THREE.MeshStandardMaterial;
   irisMat: THREE.MeshStandardMaterial;
   darkMat: THREE.MeshStandardMaterial;
   whiteMat: THREE.MeshBasicMaterial;
@@ -37,6 +38,8 @@ export interface BuiltTaboonHead {
   headGroup: THREE.Group;
   leftEar: THREE.Group;
   rightEar: THREE.Group;
+  leftEye: THREE.Group;
+  rightEye: THREE.Group;
   jawGroup: THREE.Group;
   mouthAnchor: THREE.Object3D;
 }
@@ -85,7 +88,7 @@ export function createTaboonMaterials(): TaboonMaterials {
   });
 
   const solidFurMat = new THREE.MeshStandardMaterial({
-    color: 0xd89b56,
+    color: 0xe2a866,
     bumpMap,
     bumpScale: 0.006,
     roughness: 0.85,
@@ -93,35 +96,41 @@ export function createTaboonMaterials(): TaboonMaterials {
   });
 
   const buffMat = new THREE.MeshStandardMaterial({
-    color: 0xe6b980,
+    color: 0xecc48f,
     roughness: 0.84,
     metalness: 0.02,
   });
 
   const creamMat = new THREE.MeshStandardMaterial({
-    color: 0xf6e6ce,
+    color: 0xfaf0df,
     roughness: 0.82,
     metalness: 0.02,
   });
 
   const spotMat = new THREE.MeshStandardMaterial({
-    color: 0x3e200d,
+    color: 0x522a11,
     roughness: 0.88,
     metalness: 0.02,
   });
 
   const pinkMat = new THREE.MeshStandardMaterial({
-    color: 0xf4728c,
-    roughness: 0.45,
+    color: 0xf48fb1,
+    roughness: 0.42,
     metalness: 0.03,
   });
 
+  const blushMat = new THREE.MeshStandardMaterial({
+    color: 0xf8a5b5,
+    roughness: 0.85,
+    metalness: 0.0,
+  });
+
   const irisMat = new THREE.MeshStandardMaterial({
-    color: 0x84cc16,
-    emissive: 0x365314,
-    emissiveIntensity: 0.25,
-    roughness: 0.18,
-    metalness: 0.05,
+    color: 0x65d438,
+    emissive: 0x2f6b18,
+    emissiveIntensity: 0.28,
+    roughness: 0.16,
+    metalness: 0.04,
   });
 
   const darkMat = new THREE.MeshStandardMaterial({
@@ -151,6 +160,7 @@ export function createTaboonMaterials(): TaboonMaterials {
     creamMat,
     spotMat,
     pinkMat,
+    blushMat,
     irisMat,
     darkMat,
     whiteMat,
@@ -257,12 +267,12 @@ export function buildTaboonTorsoMesh(mats: TaboonMaterials): BuiltTaboonTorso {
   tailMid2.add(tailTip);
 
   const seg4Len = 0.095;
-  const seg4Geo = new THREE.CylinderGeometry(0.015, 0.022, seg4Len, 14);
+  const seg4Geo = new THREE.CylinderGeometry(0.02, 0.023, seg4Len, 14);
   seg4Geo.translate(0, seg4Len * 0.5, 0);
   const seg4 = new THREE.Mesh(seg4Geo, mats.spotMat);
   seg4.name = 'TailTipFur';
   tailTip.add(seg4);
-  const tipCap = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 10), mats.spotMat);
+  const tipCap = new THREE.Mesh(new THREE.SphereGeometry(0.021, 12, 10), mats.spotMat);
   tipCap.name = 'TailTipCap';
   tipCap.position.set(0, seg4Len, 0);
   tailTip.add(tipCap);
@@ -273,52 +283,52 @@ export function buildTaboonTorsoMesh(mats: TaboonMaterials): BuiltTaboonTorso {
 function buildSculptedEar(side: number, mats: TaboonMaterials): THREE.Group {
   const ear = new THREE.Group();
   ear.name = side < 0 ? 'LeftEar' : 'RightEar';
-  ear.position.set(side * 0.088, 0.096, -0.01);
-  ear.rotation.set(0.14, side * 0.14, -side * 0.28);
+  ear.position.set(side * 0.102, 0.102, -0.008);
+  ear.rotation.set(0.12, side * 0.16, -side * 0.35);
 
-  const outerGeo = new THREE.ConeGeometry(0.054, 0.115, 10);
-  outerGeo.scale(0.95, 1.0, 0.52);
-  outerGeo.translate(0, 0.052, 0);
+  const outerGeo = new THREE.ConeGeometry(0.058, 0.105, 12);
+  outerGeo.scale(1.0, 1.0, 0.52);
+  outerGeo.translate(0, 0.048, 0);
   const outerMesh = new THREE.Mesh(outerGeo, mats.solidFurMat);
   outerMesh.name = side < 0 ? 'LeftEarOuter' : 'RightEarOuter';
   ear.add(outerMesh);
 
-  const tipGeo = new THREE.ConeGeometry(0.023, 0.044, 10);
-  tipGeo.scale(0.95, 1.0, 0.52);
+  // Tapered soft-edged dark tabby ear tip flush with the cone silhouette
+  const tipGeo = new THREE.ConeGeometry(0.023, 0.042, 12);
+  tipGeo.scale(1.0, 1.0, 0.52);
   const tipMesh = new THREE.Mesh(tipGeo, mats.spotMat);
   tipMesh.name = side < 0 ? 'LeftEarTip' : 'RightEarTip';
-  tipMesh.position.set(0, 0.092, 0);
+  tipMesh.position.set(0, 0.081, 0);
   ear.add(tipMesh);
 
-  const innerGeo = new THREE.ConeGeometry(0.036, 0.084, 10);
-  innerGeo.scale(0.9, 1.0, 0.42);
-  innerGeo.translate(0, 0.046, 0.011);
+  const innerGeo = new THREE.ConeGeometry(0.042, 0.08, 12);
+  innerGeo.scale(0.92, 1.0, 0.42);
+  innerGeo.translate(0, 0.044, 0.012);
   const innerMesh = new THREE.Mesh(innerGeo, mats.pinkMat);
   innerMesh.name = side < 0 ? 'LeftEarInner' : 'RightEarInner';
   ear.add(innerMesh);
 
-  // Tucked flat ear-furnishing tuft inside lower pinna
-  const tuftGeo = new THREE.ConeGeometry(0.016, 0.034, 8);
-  tuftGeo.scale(0.85, 1.0, 0.32);
-  tuftGeo.rotateZ(-side * 0.35);
+  const tuftGeo = new THREE.ConeGeometry(0.018, 0.036, 8);
+  tuftGeo.scale(0.9, 1.0, 0.32);
+  tuftGeo.rotateZ(-side * 0.38);
   const tuft = new THREE.Mesh(tuftGeo, mats.creamMat);
   tuft.name = side < 0 ? 'LeftEarTuft' : 'RightEarTuft';
-  tuft.position.set(-side * 0.008, 0.022, 0.016);
+  tuft.position.set(-side * 0.01, 0.022, 0.017);
   ear.add(tuft);
 
   return ear;
 }
 
 /**
- * Builds Taboon's sculpted tabby head (+Z facing) with peanut whisker pads,
- * almond green-gold eyes with vertical slit pupils, painted forehead tabby "M",
- * cheek mascara stripes, cheek ruffs, articulated jaw, and curved whiskers.
+ * Builds Taboon's cute, expressive tabby head (+Z facing) with larger kitten proportions,
+ * big sparkling green eyes with soft round pupils, rosy cheek blush, petite button nose,
+ * snug :3 whisker pads, and plush wide ears.
  */
 export function buildTaboonHeadMesh(mats: TaboonMaterials): BuiltTaboonHead {
   const neckGroup = new THREE.Group();
   neckGroup.name = 'TaboonNeckGroup';
 
-  const neckGeo = new THREE.SphereGeometry(0.102, 20, 16);
+  const neckGeo = new THREE.SphereGeometry(0.104, 20, 16);
   neckGeo.scale(0.86, 1.12, 0.92);
   const neckMesh = new THREE.Mesh(neckGeo, mats.solidFurMat);
   neckMesh.name = 'NeckColumn';
@@ -327,136 +337,162 @@ export function buildTaboonHeadMesh(mats: TaboonMaterials): BuiltTaboonHead {
 
   const headGroup = new THREE.Group();
   headGroup.name = 'TaboonHeadGroup';
-  headGroup.position.set(0, 0.125, 0.045);
+  headGroup.position.set(0, 0.132, 0.046);
   neckGroup.add(headGroup);
 
-  const skullGeo = new THREE.SphereGeometry(0.138, 26, 22);
-  skullGeo.scale(1.05, 0.94, 0.98);
+  const skullGeo = new THREE.SphereGeometry(0.152, 28, 24);
+  skullGeo.scale(1.08, 0.94, 0.96);
   const skull = new THREE.Mesh(skullGeo, mats.headMat);
   skull.name = 'HeadSkull';
   headGroup.add(skull);
 
-  // Tapered golden-buff cheek ruffs blending into skull
+  // Soft golden-buff plush cheek tufts + rosy cheek blush
   [-1, 1].forEach((side) => {
-    const ruffGeo = new THREE.SphereGeometry(0.052, 12, 10);
-    ruffGeo.scale(1.05, 0.65, 0.85);
+    const ruffGeo = new THREE.SphereGeometry(0.056, 12, 10);
+    ruffGeo.scale(1.05, 0.68, 0.86);
     const ruff = new THREE.Mesh(ruffGeo, mats.buffMat);
     ruff.name = side < 0 ? 'LeftCheekRuff' : 'RightCheekRuff';
-    ruff.position.set(side * 0.098, -0.028, 0.015);
-    ruff.rotation.y = side * 0.35;
+    ruff.position.set(side * 0.108, -0.028, 0.018);
+    ruff.rotation.y = side * 0.34;
     headGroup.add(ruff);
+
+    const blushGeo = new THREE.SphereGeometry(0.02, 10, 8);
+    blushGeo.scale(1.15, 0.58, 0.35);
+    const blush = new THREE.Mesh(blushGeo, mats.blushMat);
+    blush.name = side < 0 ? 'LeftCheekBlush' : 'RightCheekBlush';
+    blush.position.set(side * 0.082, -0.024, 0.115);
+    blush.rotation.y = side * 0.48;
+    headGroup.add(blush);
   });
 
-  // Sleek nose bridge + tucked twin whisker pads + pink triangular nose
-  const bridgeGeo = new THREE.SphereGeometry(0.038, 12, 10);
-  bridgeGeo.scale(0.62, 0.56, 1.15);
+  // Subtle nose bridge + petite snug :3 whisker pads + cute button pink nose
+  const bridgeGeo = new THREE.SphereGeometry(0.032, 12, 10);
+  bridgeGeo.scale(0.65, 0.55, 1.05);
   const bridge = new THREE.Mesh(bridgeGeo, mats.buffMat);
   bridge.name = 'NoseBridge';
-  bridge.position.set(0, -0.002, 0.106);
+  bridge.position.set(0, -0.008, 0.118);
   headGroup.add(bridge);
 
   [-1, 1].forEach((side) => {
-    const padGeo = new THREE.SphereGeometry(0.036, 12, 10);
-    padGeo.scale(0.98, 0.76, 0.88);
+    const padGeo = new THREE.SphereGeometry(0.03, 12, 10);
+    padGeo.scale(0.98, 0.78, 0.82);
     const pad = new THREE.Mesh(padGeo, mats.creamMat);
     pad.name = side < 0 ? 'LeftWhiskerPad' : 'RightWhiskerPad';
-    pad.position.set(side * 0.026, -0.032, 0.116);
+    pad.position.set(side * 0.022, -0.034, 0.128);
     headGroup.add(pad);
   });
 
-  const noseGeo = new THREE.ConeGeometry(0.018, 0.016, 3);
-  noseGeo.rotateX(Math.PI / 2);
-  noseGeo.rotateZ(Math.PI);
+  const noseGeo = new THREE.SphereGeometry(0.016, 12, 10);
+  noseGeo.scale(1.18, 0.82, 0.72);
   const nose = new THREE.Mesh(noseGeo, mats.pinkMat);
   nose.name = 'PinkNose';
-  nose.position.set(0, -0.014, 0.15);
+  nose.position.set(0, -0.02, 0.154);
   headGroup.add(nose);
 
-  // Almond green-gold cat eyes + vertical slit pupils + cheek mascara stripes
+  // Big sparkling eyes tucked flush into the skull with rounded pupils & dual catchlights
+  const eyeGroups: THREE.Group[] = [];
   [-1, 1].forEach((side) => {
     const eyeGroup = new THREE.Group();
     eyeGroup.name = side < 0 ? 'LeftEyeGroup' : 'RightEyeGroup';
-    eyeGroup.position.set(side * 0.056, 0.022, 0.116);
-    eyeGroup.rotation.y = side * 0.24;
-    eyeGroup.rotation.z = side * 0.14;
+    eyeGroup.position.set(side * 0.056, 0.012, 0.12);
+    eyeGroup.rotation.y = side * 0.28;
+    eyeGroup.rotation.z = side * 0.05;
     headGroup.add(eyeGroup);
+    eyeGroups.push(eyeGroup);
 
-    const rimGeo = new THREE.SphereGeometry(0.028, 12, 12);
-    rimGeo.scale(1.18, 0.92, 0.55);
+    const rimGeo = new THREE.SphereGeometry(0.04, 16, 14);
+    rimGeo.scale(1.04, 1.0, 0.44);
     eyeGroup.add(Object.assign(new THREE.Mesh(rimGeo, mats.spotMat), { name: 'EyeLinerRim' }));
 
-    const irisGeo = new THREE.SphereGeometry(0.024, 12, 12);
-    irisGeo.scale(1.1, 0.88, 0.52);
+    const irisGeo = new THREE.SphereGeometry(0.036, 16, 14);
+    irisGeo.scale(1.02, 0.98, 0.44);
     const iris = new THREE.Mesh(irisGeo, mats.irisMat);
     iris.name = 'EyeIris';
-    iris.position.set(0, 0, 0.005);
+    iris.position.set(0, 0, 0.004);
     eyeGroup.add(iris);
 
-    const pupilGeo = new THREE.SphereGeometry(0.014, 10, 10);
-    pupilGeo.scale(0.38, 1.18, 0.48);
+    // Big sweet rounded-oval cat pupil (cute dilated look!)
+    const pupilGeo = new THREE.SphereGeometry(0.024, 14, 12);
+    pupilGeo.scale(0.76, 0.94, 0.44);
     const pupil = new THREE.Mesh(pupilGeo, mats.darkMat);
     pupil.name = 'EyeSlitPupil';
-    pupil.position.set(0, 0, 0.011);
+    pupil.position.set(0, 0, 0.01);
     eyeGroup.add(pupil);
 
-    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 8), mats.whiteMat);
-    glint.name = 'EyeCatchlight';
-    glint.position.set(0.007, 0.008, 0.017);
-    eyeGroup.add(glint);
+    // Dual anime catchlights for extra warmth and life
+    const glintMain = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 10), mats.whiteMat);
+    glintMain.name = 'EyeCatchlight';
+    glintMain.position.set(-0.009, 0.012, 0.018);
+    eyeGroup.add(glintMain);
 
-    // Sweeping tabby cheek mascara lines
+    const glintSparkle = new THREE.Mesh(new THREE.SphereGeometry(0.0042, 8, 8), mats.whiteMat);
+    glintSparkle.name = 'EyeCatchlightSecondary';
+    glintSparkle.position.set(0.011, -0.01, 0.018);
+    eyeGroup.add(glintSparkle);
+
+    // Soft rounded tabby cheek accent markings
     for (let row = 0; row < 2; row++) {
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.009, 0.008), mats.spotMat);
+      const stripeGeo = new THREE.SphereGeometry(0.019, 8, 6);
+      stripeGeo.scale(1.4, 0.24, 0.25);
+      const stripe = new THREE.Mesh(stripeGeo, mats.spotMat);
       stripe.name = `${side < 0 ? 'Left' : 'Right'}CheekStripe_${row + 1}`;
-      stripe.position.set(side * 0.098, 0.006 - row * 0.024, 0.088 - row * 0.01);
-      stripe.rotation.set(0, side * 0.72, -side * (0.14 + row * 0.1));
+      stripe.position.set(side * 0.114, -0.004 - row * 0.022, 0.092 - row * 0.012);
+      stripe.rotation.set(0, side * 0.78, -side * (0.14 + row * 0.1));
       headGroup.add(stripe);
     }
   });
 
   // Whiskers
-  const whiskerGeo = new THREE.CylinderGeometry(0.0018, 0.001, 0.125, 6);
+  const whiskerGeo = new THREE.CylinderGeometry(0.0017, 0.0009, 0.125, 6);
   whiskerGeo.rotateZ(Math.PI / 2);
   [-1, 1].forEach((side) => {
-    [-0.014, 0, 0.014].forEach((wy, idx) => {
+    [-0.012, 0, 0.012].forEach((wy, idx) => {
       const whisker = new THREE.Mesh(whiskerGeo, mats.whiskerMat);
       whisker.name = `${side < 0 ? 'Left' : 'Right'}Whisker_${idx + 1}`;
-      whisker.position.set(side * 0.095, -0.032 + wy * 0.7, 0.118);
+      whisker.position.set(side * 0.095, -0.035 + wy * 0.75, 0.124);
       whisker.rotation.y = side * (-0.28 + idx * 0.08);
-      whisker.rotation.z = side * (0.1 - idx * 0.12);
+      whisker.rotation.z = side * (0.08 - idx * 0.1);
       headGroup.add(whisker);
     });
   });
 
-  // Sculpted ears
   const leftEar = buildSculptedEar(-1, mats);
   const rightEar = buildSculptedEar(1, mats);
   headGroup.add(leftEar, rightEar);
 
-  // Articulated lower jaw + tiny pink tongue
+  // Tucked gentle lower chin + tiny tongue
   const jawGroup = new THREE.Group();
   jawGroup.name = 'LowerJawGroup';
-  jawGroup.position.set(0, -0.056, 0.072);
+  jawGroup.position.set(0, -0.056, 0.082);
   headGroup.add(jawGroup);
 
-  const chinGeo = new THREE.SphereGeometry(0.044, 12, 10);
-  chinGeo.scale(1.15, 0.5, 1.15);
+  const chinGeo = new THREE.SphereGeometry(0.032, 12, 10);
+  chinGeo.scale(1.1, 0.45, 0.95);
   const chin = new THREE.Mesh(chinGeo, mats.creamMat);
   chin.name = 'Chin';
-  chin.position.set(0, -0.008, 0.042);
+  chin.position.set(0, -0.004, 0.038);
   jawGroup.add(chin);
 
-  const tongueGeo = new THREE.SphereGeometry(0.022, 10, 8);
-  tongueGeo.scale(0.85, 0.35, 1.35);
+  const tongueGeo = new THREE.SphereGeometry(0.018, 10, 8);
+  tongueGeo.scale(0.85, 0.35, 1.25);
   const tongue = new THREE.Mesh(tongueGeo, mats.pinkMat);
   tongue.name = 'Tongue';
-  tongue.position.set(0, 0.004, 0.044);
+  tongue.position.set(0, 0.004, 0.036);
   jawGroup.add(tongue);
 
   const mouthAnchor = new THREE.Object3D();
   mouthAnchor.name = 'taboonMouthAnchor';
-  mouthAnchor.position.set(0, -0.042, 0.155);
+  mouthAnchor.position.set(0, -0.045, 0.16);
   headGroup.add(mouthAnchor);
 
-  return { neckGroup, headGroup, leftEar, rightEar, jawGroup, mouthAnchor };
+  return {
+    neckGroup,
+    headGroup,
+    leftEar,
+    rightEar,
+    leftEye: eyeGroups[0],
+    rightEye: eyeGroups[1],
+    jawGroup,
+    mouthAnchor,
+  };
 }

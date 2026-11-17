@@ -19,6 +19,8 @@ export interface TaboonAnimRig {
   jawGroup: THREE.Group;
   leftEar: THREE.Group;
   rightEar: THREE.Group;
+  leftEye: THREE.Group;
+  rightEye: THREE.Group;
   tailBase: THREE.Group;
   tailMid1: THREE.Group;
   tailMid2: THREE.Group;
@@ -94,22 +96,31 @@ export function updateTaboonIdleMotion(
   }
   if (!jointOverrides.has('head')) {
     rig.headGroup.rotation.set(
-      -0.08 + Math.sin(totalTime * 1.5) * 0.03 - petEnv * 0.1,
-      Math.sin(totalTime * 0.95) * 0.12,
-      petEnv * 0.18 + Math.sin(totalTime * 0.7) * 0.04
+      -0.05 + Math.sin(totalTime * 1.4) * 0.03 - petEnv * 0.1,
+      Math.sin(totalTime * 0.85) * 0.1,
+      0.06 * Math.sin(totalTime * 0.65) + petEnv * 0.2
     );
   }
   if (!jointOverrides.has('leftEar')) {
     const earTwitch = Math.pow(Math.max(0, Math.sin(totalTime * 2.9)), 14) * 0.18;
-    rig.leftEar.rotation.set(0.14 + earTwitch, -0.14, 0.28 + Math.sin(totalTime * 2.4) * 0.03);
+    rig.leftEar.rotation.set(0.12 + earTwitch, -0.16, 0.35 + Math.sin(totalTime * 2.4) * 0.035);
   }
   if (!jointOverrides.has('rightEar')) {
     const earTwitch = Math.pow(Math.max(0, Math.sin(totalTime * 2.3 + 1.5)), 14) * 0.18;
-    rig.rightEar.rotation.set(0.14 + earTwitch, 0.14, -0.28 - Math.sin(totalTime * 2.4 + 0.8) * 0.03);
+    rig.rightEar.rotation.set(0.12 + earTwitch, 0.16, -0.35 - Math.sin(totalTime * 2.4 + 0.8) * 0.035);
   }
   if (!jointOverrides.has('jaw')) {
-    rig.jawGroup.rotation.x = isPet ? petEnv * 0.14 : 0;
+    rig.jawGroup.rotation.x = isPet ? petEnv * 0.12 : 0;
   }
+
+  // Adorable periodic blink (happy squint when petted, brief blink every ~3.4s)
+  const blinkCycle = totalTime % 3.4;
+  const blinkAmount =
+    blinkCycle < 0.14 ? Math.sin((blinkCycle / 0.14) * Math.PI) : 0;
+  const eyeSquint = isPet ? Math.max(blinkAmount, petEnv * 0.72) : blinkAmount;
+  const eyeScaleY = 1 - eyeSquint * 0.86;
+  rig.leftEye.scale.y = eyeScaleY;
+  rig.rightEye.scale.y = eyeScaleY;
 }
 
 /**
