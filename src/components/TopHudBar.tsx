@@ -18,6 +18,7 @@ import {
   Hash,
   Lightbulb,
   Camera,
+  Home,
 } from 'lucide-react';
 
 interface TopHudBarProps {
@@ -53,6 +54,7 @@ interface TopHudBarProps {
   canRequestHint?: boolean;
   onTogglePhotoMode?: () => void;
   onOpenAnimalEditor?: () => void;
+  onReturnHome?: () => void;
 }
 
 export const TopHudBar: React.FC<TopHudBarProps> = ({
@@ -88,6 +90,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
   canRequestHint = false,
   onTogglePhotoMode,
   onOpenAnimalEditor,
+  onReturnHome,
 }) => {
   const timeLabels: Record<TimeOfDay, string> = {
     sunny: 'Sunny',
@@ -98,18 +101,28 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
   return (
     <>
       <header className="fixed top-3 inset-x-3 sm:inset-x-6 z-30 pointer-events-none flex items-center justify-between gap-2">
-      {/* Logo / Beach Title */}
-      <div className="pointer-events-auto flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-stone-900/75 border border-white/20 text-white shadow-xl">
+      {/* Logo / Return to Home Screen */}
+      <button
+        type="button"
+        data-testid="home-btn"
+        aria-label="Return to Home Screen"
+        title="Return to Home Screen"
+        onClick={onReturnHome}
+        className="pointer-events-auto group flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-stone-900/75 hover:bg-stone-800/90 border border-white/20 text-white shadow-xl transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
+      >
         <span className="text-xl">🏖️</span>
-        <div>
-          <h1 className="text-xs sm:text-sm font-black tracking-wide leading-tight">
-            Claws in the Sand
+        <div className="text-left">
+          <h1 className="text-xs sm:text-sm font-black tracking-wide leading-tight flex items-center gap-1.5">
+            <span>Claws in the Sand</span>
+            {onReturnHome && (
+              <Home className="w-3.5 h-3.5 text-amber-300/80 group-hover:text-amber-300 transition-colors" />
+            )}
           </h1>
           <p className="text-xs text-amber-300 font-semibold leading-none">
             3D Beach Tic-Tac-Toe
           </p>
         </div>
-      </div>
+      </button>
 
       {/* Dynamic Status Banner Notice (Centered in sky on md+ screens; ARIA live for screen readers) */}
       <div

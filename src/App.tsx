@@ -190,6 +190,30 @@ export default function App() {
     startNewRound();
   }, [startNewRound]);
 
+  const handleReturnHome = useCallback(() => {
+    roundIdRef.current += 1;
+    if (tideTimeoutRef.current) {
+      clearTimeout(tideTimeoutRef.current);
+      tideTimeoutRef.current = null;
+    }
+    if (eatTimeoutRef.current) {
+      clearTimeout(eatTimeoutRef.current);
+      eatTimeoutRef.current = null;
+    }
+    setIsDogThinking(false);
+    setIsAnimatingMove(false);
+    setInTitleScreen(true);
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('autostart')) {
+        url.searchParams.delete('autostart');
+        window.history.replaceState({}, '', url.toString());
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
   const handleCollectSouvenir = useCallback(
     (type: SouvenirType) => {
       if (!souvenirRef.current || souvenirCollectedRef.current) return;
@@ -546,6 +570,7 @@ export default function App() {
             onResetScore={handleResetScore} onRequestHint={handleRequestHint}
             canRequestHint={isInteractive && !twoPlayerMode} onTogglePhotoMode={() => setPhotoMode(true)}
             onOpenAnimalEditor={() => setIsAnimalEditorOpen(true)}
+            onReturnHome={handleReturnHome}
           />
 
           <MoodEmoteOverlay emotes={emotes} />
