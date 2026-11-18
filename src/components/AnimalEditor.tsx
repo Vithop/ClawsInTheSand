@@ -931,11 +931,12 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
                 <div className="text-[10px] font-semibold uppercase text-slate-400">
                   Character Presets
                 </div>
-                <div className="grid grid-cols-5 gap-1">
-                  {RIG_PRESETS.map((preset) => (
+                <div className="grid grid-cols-4 gap-1">
+                  {(activeMeta.rigPresets ?? RIG_PRESETS).map((preset) => (
                     <button
                       key={preset}
                       type="button"
+                      data-testid={`editor-preset-${preset}`}
                       onClick={() => handleTriggerPreset(preset)}
                       className={`py-1 rounded text-[11px] font-bold capitalize cursor-pointer ${
                         activePreset === preset && scrubPhase === null
@@ -948,6 +949,7 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
                   ))}
                   <button
                     type="button"
+                    data-testid="editor-preset-pet"
                     onClick={handleTriggerPet}
                     className="py-1 rounded text-[11px] font-bold bg-pink-500/20 text-pink-300 hover:bg-pink-500/35 cursor-pointer"
                   >

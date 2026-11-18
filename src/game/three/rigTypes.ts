@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export type AnimationPreset = 'idle' | 'scratch' | 'wave' | 'eat';
+export type AnimationPreset = 'idle' | 'walk' | 'run' | 'scratch' | 'wave' | 'eat';
 export type RigPreset = AnimationPreset;
 
 export interface EatAnimCallback {

@@ -62,6 +62,7 @@ export interface AnimalMetadata {
   defaultTarget: [number, number, number];
   description: string;
   hasRigPresets?: boolean;
+  rigPresets?: AnimationPreset[];
 }
 
 export const ANIMAL_CATALOG: AnimalMetadata[] = [
@@ -97,6 +98,7 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     defaultTarget: [0, 0.32, 0.02],
     description: 'Full 4-legged spotted tabby cat with sculpted feline anatomy, articulated knees & hocks, glossy eyes, and 4-segment ringed tail.',
     hasRigPresets: true,
+    rigPresets: ['idle', 'walk', 'run', 'scratch', 'wave', 'eat'],
   },
   {
     id: 'shark',
@@ -148,6 +150,7 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     defaultTarget: [0, 0.14, 0.08],
     description: 'Four-legged tie-round kitten separated from its shell cradle with stand-up and running animations.',
     hasRigPresets: true,
+    rigPresets: ['idle', 'wave', 'run'],
   },
   {
     id: 'fish',

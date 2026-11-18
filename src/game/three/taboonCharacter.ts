@@ -6,7 +6,9 @@ import {
   solveTwoBoneIK,
 } from './rigTypes';
 import {
+  applyTaboonRunGait,
   applyTaboonScrubPose,
+  applyTaboonWalkGait,
   stepTaboonActionPhase,
   type TaboonAnimRig,
   type TaboonPhaseState,
@@ -100,6 +102,8 @@ export class TaboonCharacter {
 
   private jointOverrides = new Map<string, THREE.Euler>();
   private scrubPhase: number | null = null;
+  private gaitTime = 0;
+  private lastGaitMode: 'walk' | 'run' = 'walk';
   private rigJoints: RigJointInfo[] = [];
   private animRig: TaboonAnimRig;
 
@@ -301,6 +305,16 @@ export class TaboonCharacter {
     switch (preset) {
       case 'idle':
         break;
+      case 'walk':
+        this.animState.phase = 'walk';
+        this.lastGaitMode = 'walk';
+        this.gaitTime = 0;
+        break;
+      case 'run':
+        this.animState.phase = 'run';
+        this.lastGaitMode = 'run';
+        this.gaitTime = 0;
+        break;
       case 'scratch':
         this.animState.phase = 'scratch_lift';
         this.animState.phaseTimer = 0;
@@ -327,7 +341,8 @@ export class TaboonCharacter {
       return;
     }
     this.scrubPhase = THREE.MathUtils.clamp(phase, 0, 1);
-    applyTaboonScrubPose(this.animRig, this.scrubPhase);
+    const gaitMode = this.animState.phase === 'run' ? 'run' : this.lastGaitMode;
+    applyTaboonScrubPose(this.animRig, this.scrubPhase, gaitMode);
     this.updateLegs();
     this.applyJointOverrides();
   }
@@ -374,6 +389,22 @@ export class TaboonCharacter {
     const clampedDt = clampDeltaTime(dt, 0.05);
     if (this.petTimer > 0) {
       this.petTimer = Math.max(0, this.petTimer - clampedDt);
+    }
+
+    if (this.animState.phase === 'walk') {
+      this.gaitTime += clampedDt * this.animationSpeed * 1.35;
+      applyTaboonWalkGait(this.animRig, this.gaitTime, this.jointOverrides);
+      this.updateLegs();
+      this.applyJointOverrides();
+      return;
+    }
+
+    if (this.animState.phase === 'run') {
+      this.gaitTime += clampedDt * this.animationSpeed * 2.4;
+      applyTaboonRunGait(this.animRig, this.gaitTime, this.jointOverrides);
+      this.updateLegs();
+      this.applyJointOverrides();
+      return;
     }
 
     const petBoost = this.petTimer > 0 ? 1.5 : 1.0;
