@@ -216,7 +216,7 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     sourceFile: 'src/game/three/beachSceneryMeshes.ts',
     defaultCameraPos: [0.45, 0.35, 0.45],
     defaultTarget: [0, 0.05, 0],
-    description: 'Parametric logarithmic helico-spiral conch seashell with flared lip.',
+    description: 'Pastel spiral conch seashell sand decoration.',
   },
 ];
 

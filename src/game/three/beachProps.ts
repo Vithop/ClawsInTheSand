@@ -10,7 +10,6 @@ import {
   buildSandcastleMesh,
   buildSpiralConchMesh,
   buildStarfishMesh,
-  type ConchVariantOptions,
 } from './beachSceneryMeshes';
 
 export {
@@ -22,7 +21,6 @@ export {
   buildSandcastleMesh,
   buildSpiralConchMesh,
   buildStarfishMesh,
-  type ConchVariantOptions,
 };
 
 export interface BeachPropsHandle {
@@ -39,28 +37,9 @@ export interface BeachPropsHandle {
   volleyball: THREE.Group;
 }
 
-const CONCH_SCATTER_PRESETS: Array<{
-  x: number;
-  z: number;
-  rotY: number;
-  variant: ConchVariantOptions;
-}> = [
-  { x: -1.12, z: 0.38, rotY: 0.4, variant: { color: 0xfde68a, lipColor: 0xfecdd3, turns: 3.8, growthRate: 0.21, spireHeight: 0.145, scale: 1.05 } },
-  { x: 1.14, z: -0.8, rotY: -0.8, variant: { color: 0xfecdd3, lipColor: 0xfda4af, turns: 4.3, growthRate: 0.19, spireHeight: 0.17, apertureRadius: 0.036, scale: 0.95 } },
-  { x: -1.32, z: -0.95, rotY: 1.1, variant: { color: 0xfdba74, lipColor: 0xffedd5, turns: 3.4, growthRate: 0.24, spireHeight: 0.115, apertureRadius: 0.046, scale: 1.0 } },
-  { x: -2.05, z: -0.42, rotY: -1.6, variant: { color: 0xfef3c7, lipColor: 0xf9a8d4, turns: 4.8, growthRate: 0.17, spireHeight: 0.19, apertureRadius: 0.032, ribAmp: 0.14, scale: 0.92 } },
-  { x: 1.88, z: 0.55, rotY: 2.2, variant: { color: 0xfed7aa, lipColor: 0xfecdd3, turns: 3.6, growthRate: 0.22, spireHeight: 0.13, scale: 0.88 } },
-  { x: -2.45, z: 1.35, rotY: 0.7, variant: { color: 0xfbcfe8, lipColor: 0xf472b6, turns: 4.1, growthRate: 0.2, spireHeight: 0.15, scale: 1.1 } },
-  { x: 2.42, z: -1.78, rotY: -2.5, variant: { color: 0xfde68a, lipColor: 0xfdba74, turns: 3.5, growthRate: 0.23, spireHeight: 0.12, ribAmp: 0.15, scale: 0.85 } },
-  { x: -1.68, z: -1.92, rotY: 1.85, variant: { color: 0xffe4e6, lipColor: 0xfb7185, turns: 4.6, growthRate: 0.18, spireHeight: 0.165, apertureRadius: 0.034, scale: 0.9 } },
-  { x: 0.96, z: 0.94, rotY: -0.35, variant: { color: 0xfef08a, lipColor: 0xffedd5, turns: 3.9, growthRate: 0.21, spireHeight: 0.135, scale: 0.78 } },
-  { x: 2.85, z: 1.45, rotY: 2.9, variant: { color: 0xfdba74, lipColor: 0xfecdd3, turns: 4.4, growthRate: 0.19, spireHeight: 0.16, scale: 1.05 } },
-];
-
 /**
  * Populates the coastal cove with palm trees, a playful beach ball, turreted sandcastle
- * with gate & moat, pink starfish, scattered logarithmic helico-spiral conches,
- * water volleyball (octopus vs shark), and sky celestials.
+ * with gate & moat, pink starfish, spiral conches, water volleyball (octopus vs shark), and sky celestials.
  */
 export function populateBeachProps(scene: THREE.Scene): BeachPropsHandle {
   // Palm Trees on the sandy beach behind the cat
@@ -69,13 +48,13 @@ export function populateBeachProps(scene: THREE.Scene): BeachPropsHandle {
   addPalmTree(scene, 3.4, 2.8);
   addPalmTree(scene, 5.6, 3.6);
 
-  // Decorative Pink Starfish & Varied Logarithmic Helico-Spiral Conches scattered across the beach
+  // Decorative Pink Starfish & Sculpted Spiral Conches around the sand board perimeter
   addStarfish(scene, -1.16, -0.35, 0xf472b6, 0.2);
   addStarfish(scene, 1.18, 0.22, 0xf9a8d4, -0.5);
   addStarfish(scene, -1.95, -1.75, 0xec4899, 0.9);
-  for (const item of CONCH_SCATTER_PRESETS) {
-    addSpiralConch(scene, item.x, item.z, item.variant, item.rotY);
-  }
+  addSpiralConch(scene, -1.12, 0.38, 0xfde68a, 0.4);
+  addSpiralConch(scene, 1.14, -0.8, 0xfecdd3, -0.8);
+  addSpiralConch(scene, -1.32, -0.95, 0xfdba74, 1.1);
 
   // Playground Beach Ball & Turreted Sandcastle with Gate & Tide-Filled Moat
   const beachBall = buildBeachBallMesh();
@@ -220,11 +199,11 @@ function addSpiralConch(
   scene: THREE.Scene,
   x: number,
   z: number,
-  variant: ConchVariantOptions,
+  color: number,
   rotY: number
 ) {
-  const conch = buildSpiralConchMesh(variant);
-  conch.position.set(x, 0.005, z);
+  const conch = buildSpiralConchMesh(color);
+  conch.position.set(x, 0.032, z);
   conch.rotation.y = rotY;
   scene.add(conch);
 }

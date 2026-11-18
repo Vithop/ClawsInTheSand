@@ -1,18 +1,6 @@
 import * as THREE from 'three';
 export { buildPalmTreeMesh } from './palmTreeMeshBuilder';
 
-export interface ConchVariantOptions {
-  color?: number;
-  lipColor?: number;
-  turns?: number;
-  growthRate?: number;
-  spireHeight?: number;
-  radialScale?: number;
-  apertureRadius?: number;
-  ribAmp?: number;
-  scale?: number;
-}
-
 export interface BuiltSandcastle {
   castle: THREE.Group;
   flagMesh: THREE.Mesh;
@@ -53,138 +41,30 @@ export function buildStarfishMesh(color = 0xf472b6): THREE.Group {
   return star;
 }
 
-/**
- * Generates a parametric 3D logarithmic helico-spiral seashell geometry.
- */
-function buildLogarithmicHelicoSpiralGeometry(opts: Required<ConchVariantOptions>): THREE.BufferGeometry {
-  const thetaSteps = 120;
-  const phiSteps = 22;
-  const maxTheta = opts.turns * Math.PI * 2;
-
-  const positions: number[] = [];
-  const uvs: number[] = [];
-  const indices: number[] = [];
-
-  for (let i = 0; i <= thetaSteps; i++) {
-    const u = i / thetaSteps;
-    const theta = u * maxTheta;
-    const scale = Math.exp(opts.growthRate * (theta - maxTheta));
-
-    const cx = opts.radialScale * scale * Math.cos(theta);
-    const cz = opts.radialScale * scale * Math.sin(theta);
-    const cy = opts.spireHeight * (1 - scale);
-
-    // Subtle aperture lip flare near mouth (u > 0.9) + crisp helical shell ridges
-    const flare = u > 0.9 ? 1 + Math.pow((u - 0.9) / 0.1, 1.5) * 0.16 : 1;
-    const rib = 1 + opts.ribAmp * Math.sin(theta * 5.0) * Math.min(1, u * 2.5);
-    const tubeR = opts.apertureRadius * scale * flare * rib;
-
-    const cosT = Math.cos(theta);
-    const sinT = Math.sin(theta);
-
-    for (let j = 0; j <= phiSteps; j++) {
-      const v = j / phiSteps;
-      const phi = v * Math.PI * 2;
-      const cosP = Math.cos(phi);
-      const sinP = Math.sin(phi);
-
-      const rU = tubeR * cosP * 0.95;
-      const rV = tubeR * sinP * 1.08;
-
-      positions.push(cx + rU * cosT, cy + rV, cz + rU * sinT);
-      uvs.push(u, v);
-    }
-  }
-
-  for (let i = 0; i < thetaSteps; i++) {
-    for (let j = 0; j < phiSteps; j++) {
-      const p00 = i * (phiSteps + 1) + j;
-      const p10 = (i + 1) * (phiSteps + 1) + j;
-      const p01 = i * (phiSteps + 1) + (j + 1);
-      const p11 = (i + 1) * (phiSteps + 1) + (j + 1);
-
-      indices.push(p00, p01, p10);
-      indices.push(p01, p11, p10);
-    }
-  }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setIndex(indices);
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geo.computeVertexNormals();
-  return geo;
-}
-
-export function buildSpiralConchMesh(
-  colorOrOpts: number | ConchVariantOptions = 0xfde68a
-): THREE.Group {
-  const raw = typeof colorOrOpts === 'number' ? { color: colorOrOpts } : colorOrOpts;
-  const opts: Required<ConchVariantOptions> = {
-    color: raw.color ?? 0xfde68a,
-    lipColor: raw.lipColor ?? 0xfda4af,
-    turns: raw.turns ?? 4.4,
-    growthRate: raw.growthRate ?? 0.145,
-    spireHeight: raw.spireHeight ?? 0.175,
-    radialScale: raw.radialScale ?? 0.026,
-    apertureRadius: raw.apertureRadius ?? 0.046,
-    ribAmp: raw.ribAmp ?? 0.055,
-    scale: raw.scale ?? 1.0,
-  };
-
+export function buildSpiralConchMesh(color = 0xfde68a): THREE.Group {
   const conch = new THREE.Group();
   conch.name = 'SpiralConch';
 
-  const shellMat = new THREE.MeshStandardMaterial({
-    color: opts.color,
-    roughness: 0.38,
-    metalness: 0.08,
-    side: THREE.DoubleSide,
+  const shellMat = new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.08 });
+  const bodyGeo = new THREE.SphereGeometry(0.068, 12, 10);
+  bodyGeo.scale(1.2, 0.72, 0.85);
+  const mainBody = new THREE.Mesh(bodyGeo, shellMat);
+  mainBody.name = 'ShellBody';
+  conch.add(mainBody);
+
+  const spireMat = new THREE.MeshStandardMaterial({
+    color: 0xfef3c7,
+    roughness: 0.5,
   });
-  const lipMat = new THREE.MeshStandardMaterial({
-    color: opts.lipColor,
-    roughness: 0.3,
-    metalness: 0.06,
-  });
-  const throatMat = new THREE.MeshStandardMaterial({
-    color: 0x7c2d12,
-    roughness: 0.75,
-  });
+  for (let i = 1; i <= 3; i++) {
+    const r = 0.052 - i * 0.012;
+    const whorl = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), i % 2 === 0 ? spireMat : shellMat);
+    whorl.name = `Whorl_${i}`;
+    whorl.position.set(0.04 + i * 0.028, 0.005 * i, 0);
+    whorl.scale.set(1.1, 0.8, 0.8);
+    conch.add(whorl);
+  }
 
-  const spiralGeo = buildLogarithmicHelicoSpiralGeometry(opts);
-  const spiralMesh = new THREE.Mesh(spiralGeo, shellMat);
-  spiralMesh.name = 'HelicoSpiralShell';
-  // Lay the shell naturally on its side on the sand
-  spiralMesh.rotation.z = Math.PI / 2 - 0.15;
-  spiralMesh.position.set(opts.spireHeight * 0.38, opts.apertureRadius * 0.92, 0);
-  conch.add(spiralMesh);
-
-  // Rolled flared aperture rim + shadowed inner shell throat (no protruding egg)
-  const maxTheta = opts.turns * Math.PI * 2;
-  const mouthX = opts.radialScale * Math.cos(maxTheta);
-  const mouthZ = opts.radialScale * Math.sin(maxTheta);
-
-  const lipRing = new THREE.Mesh(
-    new THREE.TorusGeometry(opts.apertureRadius * 0.96, opts.apertureRadius * 0.16, 10, 22),
-    lipMat
-  );
-  lipRing.name = 'ApertureLip';
-  lipRing.scale.set(0.95, 1.08, 0.85);
-  lipRing.position.set(mouthX, 0, mouthZ);
-  lipRing.rotation.y = -maxTheta;
-  spiralMesh.add(lipRing);
-
-  const throat = new THREE.Mesh(
-    new THREE.CircleGeometry(opts.apertureRadius * 0.88, 16),
-    throatMat
-  );
-  throat.name = 'ApertureThroat';
-  throat.scale.set(0.92, 1.05, 1);
-  throat.position.set(mouthX, 0, mouthZ);
-  throat.rotation.y = -maxTheta;
-  spiralMesh.add(throat);
-
-  conch.scale.setScalar(opts.scale);
   return conch;
 }
 
