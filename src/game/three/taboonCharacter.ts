@@ -3,7 +3,6 @@ import { clampDeltaTime } from '../interactionGuards';
 import {
   type AnimationPreset,
   type RigJointInfo,
-  solveTwoBoneIK,
 } from './rigTypes';
 import {
   applyTaboonRunGait,
@@ -24,21 +23,21 @@ import {
   buildTaboonTorsoMesh,
   createTaboonMaterials,
 } from './taboonMeshBuilder';
-
-const FRONT_UPPER_LEN = 0.145;
-const FRONT_LOWER_LEN = 0.15;
-const BACK_UPPER_LEN = 0.148;
-const BACK_LOWER_LEN = 0.148;
-
-const TORSO_REST_POS = new THREE.Vector3(0, 0.34, 0);
-const NECK_REST_POS = new THREE.Vector3(0, 0.075, 0.19);
-
-const LOCAL_LEFT_SHOULDER = new THREE.Vector3(-0.095, -0.02, 0.155);
-const LOCAL_RIGHT_SHOULDER = new THREE.Vector3(0.095, -0.02, 0.155);
-const LOCAL_LEFT_HIP = new THREE.Vector3(-0.105, -0.01, -0.175);
-const LOCAL_RIGHT_HIP = new THREE.Vector3(0.105, -0.01, -0.175);
-
-const UP_AXIS = new THREE.Vector3(0, 1, 0);
+import {
+  BACK_LOWER_LEN,
+  BACK_UPPER_LEN,
+  FRONT_LOWER_LEN,
+  FRONT_UPPER_LEN,
+  LOCAL_LEFT_HIP,
+  LOCAL_LEFT_SHOULDER,
+  LOCAL_RIGHT_HIP,
+  LOCAL_RIGHT_SHOULDER,
+  NECK_REST_POS,
+  TORSO_REST_POS,
+  buildTaboonRigJoints,
+  solveTaboonBackLeg,
+  solveTaboonFrontLeg,
+} from './taboonRigHelper';
 
 /**
  * Taboon: Full 4-legged spotted tabby cat character with sculpted feline proportions,
@@ -105,14 +104,7 @@ export class TaboonCharacter {
   private gaitTime = 0;
   private lastGaitMode: 'walk' | 'run' = 'walk';
   private rigJoints: RigJointInfo[] = [];
-  private animRig: TaboonAnimRig;
-
-  private readonly _shoulderPos = new THREE.Vector3();
-  private readonly _hipPos = new THREE.Vector3();
-  private readonly _wristTarget = new THREE.Vector3();
-  private readonly _hockTarget = new THREE.Vector3();
-  private readonly _ankleTarget = new THREE.Vector3();
-  private readonly _metaDir = new THREE.Vector3();
+  public readonly animRig: TaboonAnimRig;
 
   private readonly _poleFrontLeft = new THREE.Vector3(-0.04, 0.0, -1.0);
   private readonly _poleFrontRight = new THREE.Vector3(0.04, 0.0, -1.0);
@@ -252,22 +244,31 @@ export class TaboonCharacter {
   }
 
   private registerRigJoints() {
-    this.rigJoints = [
-      { name: 'torso', label: 'Torso', group: this.torsoGroup, defaultRotation: [0, 0, 0], min: [-0.7, -0.7, -0.5], max: [0.7, 0.7, 0.5] },
-      { name: 'neck', label: 'Neck', group: this.neckGroup, defaultRotation: [0.1, 0, 0], min: [-0.6, -0.7, -0.4], max: [0.7, 0.7, 0.4] },
-      { name: 'head', label: 'Head', group: this.headGroup, defaultRotation: [-0.05, 0, 0], min: [-0.7, -0.9, -0.5], max: [0.7, 0.9, 0.5] },
-      { name: 'jaw', label: 'Jaw', group: this.jawGroup, defaultRotation: [0, 0, 0], min: [-0.1, -0.1, -0.1], max: [0.6, 0.1, 0.1] },
-      { name: 'leftEar', label: 'Left Ear', group: this.leftEar, defaultRotation: [0.12, -0.16, 0.35], min: [-0.5, -0.5, -0.2], max: [0.6, 0.5, 0.9] },
-      { name: 'rightEar', label: 'Right Ear', group: this.rightEar, defaultRotation: [0.12, 0.16, -0.35], min: [-0.5, -0.5, -0.9], max: [0.6, 0.5, 0.2] },
-      { name: 'tailBase', label: 'Tail Base', group: this.tailBase, defaultRotation: [-0.85, 0, 0], min: [-1.4, -0.9, -0.9], max: [0.6, 0.9, 0.9] },
-      { name: 'tailMid1', label: 'Tail Mid 1', group: this.tailMid1, defaultRotation: [0.42, 0, 0], min: [-1.0, -0.9, -0.9], max: [1.0, 0.9, 0.9] },
-      { name: 'tailMid2', label: 'Tail Mid 2', group: this.tailMid2, defaultRotation: [0.35, 0, 0], min: [-1.0, -0.9, -0.9], max: [1.0, 0.9, 0.9] },
-      { name: 'tailTip', label: 'Tail Tip', group: this.tailTip, defaultRotation: [0.22, 0, 0], min: [-1.0, -0.9, -0.9], max: [1.0, 0.9, 0.9] },
-      { name: 'frontLeftPaw', label: 'Front L Paw', group: this.frontLeftPaw, defaultRotation: [0, 0, 0], min: [-1, -1, -1], max: [1, 1, 1] },
-      { name: 'frontRightPaw', label: 'Front R Paw', group: this.frontRightPaw, defaultRotation: [0, 0, 0], min: [-1, -1, -1], max: [1, 1, 1] },
-      { name: 'backLeftPaw', label: 'Back L Paw', group: this.backLeftPaw, defaultRotation: [0, 0, 0], min: [-1, -1, -1], max: [1, 1, 1] },
-      { name: 'backRightPaw', label: 'Back R Paw', group: this.backRightPaw, defaultRotation: [0, 0, 0], min: [-1, -1, -1], max: [1, 1, 1] },
-    ];
+    this.rigJoints = buildTaboonRigJoints({
+      torsoGroup: this.torsoGroup,
+      neckGroup: this.neckGroup,
+      headGroup: this.headGroup,
+      jawGroup: this.jawGroup,
+      leftEar: this.leftEar,
+      rightEar: this.rightEar,
+      tailBase: this.tailBase,
+      tailMid1: this.tailMid1,
+      tailMid2: this.tailMid2,
+      tailTip: this.tailTip,
+      frontLeftPaw: this.frontLeftPaw,
+      frontRightPaw: this.frontRightPaw,
+      backLeftPaw: this.backLeftPaw,
+      backRightPaw: this.backRightPaw,
+    });
+  }
+
+  public getJointOverrides(): Map<string, THREE.Euler> {
+    return this.jointOverrides;
+  }
+
+  public syncRig(): void {
+    this.updateLegs();
+    this.applyJointOverrides();
   }
 
   public getRigJoints(): RigJointInfo[] {
@@ -432,7 +433,7 @@ export class TaboonCharacter {
     this.applyJointOverrides();
   }
 
-  private setClawExtension(t: number) {
+  public setClawExtension(t: number): void {
     const scale = 0.15 + THREE.MathUtils.clamp(t, 0, 1) * 0.85;
     for (const c of this.frontRightClaws) c.scale.setScalar(scale);
     for (const c of this.frontLeftClaws) c.scale.setScalar(scale * 0.65);
@@ -450,23 +451,24 @@ export class TaboonCharacter {
 
   private updateLegs() {
     this.torsoGroup.updateMatrix();
-
-    this.solveFrontLeg(
+    solveTaboonFrontLeg(
+      this.torsoGroup.matrix,
       LOCAL_LEFT_SHOULDER,
       this.frontLeftPaw,
       this._poleFrontLeft,
       this.frontLeftUpper,
       this.frontLeftElbow
     );
-    this.solveFrontLeg(
+    solveTaboonFrontLeg(
+      this.torsoGroup.matrix,
       LOCAL_RIGHT_SHOULDER,
       this.frontRightPaw,
       this._poleFrontRight,
       this.frontRightUpper,
       this.frontRightElbow
     );
-
-    this.solveBackLeg(
+    solveTaboonBackLeg(
+      this.torsoGroup.matrix,
       LOCAL_LEFT_HIP,
       this.backLeftPaw,
       this._poleBackLeft,
@@ -475,7 +477,8 @@ export class TaboonCharacter {
       this.backLeftHock,
       this.backLeftMetatarsus
     );
-    this.solveBackLeg(
+    solveTaboonBackLeg(
+      this.torsoGroup.matrix,
       LOCAL_RIGHT_HIP,
       this.backRightPaw,
       this._poleBackRight,
@@ -484,56 +487,5 @@ export class TaboonCharacter {
       this.backRightHock,
       this.backRightMetatarsus
     );
-  }
-
-  private solveFrontLeg(
-    localShoulder: THREE.Vector3,
-    paw: THREE.Group,
-    pole: THREE.Vector3,
-    upper: THREE.Group,
-    elbow: THREE.Group
-  ) {
-    this._shoulderPos.copy(localShoulder).applyMatrix4(this.torsoGroup.matrix);
-    this._wristTarget.copy(paw.position).add(new THREE.Vector3(0, 0.045, -0.004));
-    solveTwoBoneIK(
-      this._shoulderPos,
-      this._wristTarget,
-      FRONT_UPPER_LEN,
-      FRONT_LOWER_LEN,
-      pole,
-      upper,
-      elbow
-    );
-  }
-
-  private solveBackLeg(
-    localHip: THREE.Vector3,
-    paw: THREE.Group,
-    pole: THREE.Vector3,
-    upper: THREE.Group,
-    knee: THREE.Group,
-    hock: THREE.Group,
-    metatarsus: THREE.Group
-  ) {
-    this._hipPos.copy(localHip).applyMatrix4(this.torsoGroup.matrix);
-    this._ankleTarget.copy(paw.position).add(new THREE.Vector3(0, 0.038, -0.005));
-    this._hockTarget.copy(paw.position).add(new THREE.Vector3(0, 0.095, -0.048));
-
-    solveTwoBoneIK(
-      this._hipPos,
-      this._hockTarget,
-      BACK_UPPER_LEN,
-      BACK_LOWER_LEN,
-      pole,
-      upper,
-      knee
-    );
-
-    hock.position.copy(this._hockTarget);
-    this._metaDir.subVectors(this._ankleTarget, this._hockTarget);
-    const metaLen = Math.max(0.01, this._metaDir.length());
-    this._metaDir.normalize();
-    metatarsus.quaternion.setFromUnitVectors(UP_AXIS, this._metaDir);
-    metatarsus.scale.set(1, metaLen, 1);
   }
 }
