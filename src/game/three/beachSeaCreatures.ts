@@ -125,11 +125,14 @@ export function buildOctopusMesh(): THREE.Group {
   smileMesh.name = 'CartoonySmile';
   group.add(smileMesh);
 
-  // 8 static curved, tapered tentacles with visible two-tone suction cups
+  // 8 static curved, tapered tentacles with rounded-edge two-tone suction cups
   const suckerRimMat = new THREE.MeshStandardMaterial({ color: 0xfbcfe8, roughness: 0.35 });
   const suckerCupMat = new THREE.MeshStandardMaterial({ color: 0xd946ef, roughness: 0.45 });
-  const rimGeo = new THREE.CylinderGeometry(1, 0.88, 1, 10);
-  const cupDimpleGeo = new THREE.CylinderGeometry(0.58, 0.58, 1.15, 8);
+  const rimGeo = new THREE.TorusGeometry(0.76, 0.25, 10, 18);
+  rimGeo.rotateX(Math.PI / 2);
+  const cupDimpleGeo = new THREE.SphereGeometry(0.66, 10, 8);
+  cupDimpleGeo.scale(1, 0.38, 1);
+  cupDimpleGeo.translate(0, -0.04, 0);
   const upVec = new THREE.Vector3(0, 1, 0);
 
   for (let i = 0; i < 8; i++) {
@@ -180,11 +183,11 @@ export function buildOctopusMesh(): THREE.Group {
         sucker.quaternion.setFromUnitVectors(upVec, normalDir);
 
         const rim = new THREE.Mesh(rimGeo, suckerRimMat);
-        rim.scale.set(cupR, 0.014, cupR);
+        rim.scale.set(cupR, cupR * 0.85, cupR);
         sucker.add(rim);
 
         const dimple = new THREE.Mesh(cupDimpleGeo, suckerCupMat);
-        dimple.scale.set(cupR, 0.014, cupR);
+        dimple.scale.set(cupR, cupR * 0.85, cupR);
         sucker.add(dimple);
 
         group.add(sucker);
