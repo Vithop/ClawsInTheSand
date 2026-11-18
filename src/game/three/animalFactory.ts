@@ -106,7 +106,7 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     sourceFile: 'src/game/three/beachSeaCreatures.ts',
     defaultCameraPos: [1.45, 0.85, 1.65],
     defaultTarget: [0, 0.28, 0],
-    description: 'Water volleyball player with Wild West handlebar moustache, side & front teeth, 5 gills, and classic tapered dorsal fin.',
+    description: 'Water volleyball player with Wild West handlebar moustache, cartoony smile with two cute fangs, 5 gills, and classic tapered dorsal fin.',
   },
   {
     id: 'octopus',

@@ -71,7 +71,6 @@ export function buildOctopusMesh(): THREE.Group {
   const group = new THREE.Group();
   group.name = 'Octopus';
   const bodyMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, roughness: 0.45 });
-  const suckerMat = new THREE.MeshStandardMaterial({ color: 0xf5d0fe, roughness: 0.4 });
   const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
   const pupilMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15 });
   const smileMat = new THREE.MeshStandardMaterial({ color: 0x3b0764, roughness: 0.45 });
@@ -126,8 +125,13 @@ export function buildOctopusMesh(): THREE.Group {
   smileMesh.name = 'CartoonySmile';
   group.add(smileMesh);
 
-  // 8 static curved, tapered tentacles with underside suction cups
-  const suckerGeo = new THREE.CylinderGeometry(1, 0.85, 1, 8);
+  // 8 static curved, tapered tentacles with visible two-tone suction cups
+  const suckerRimMat = new THREE.MeshStandardMaterial({ color: 0xfbcfe8, roughness: 0.35 });
+  const suckerCupMat = new THREE.MeshStandardMaterial({ color: 0xd946ef, roughness: 0.45 });
+  const rimGeo = new THREE.CylinderGeometry(1, 0.88, 1, 10);
+  const cupDimpleGeo = new THREE.CylinderGeometry(0.58, 0.58, 1.15, 8);
+  const upVec = new THREE.Vector3(0, 1, 0);
+
   for (let i = 0; i < 8; i++) {
     const angle = (i / 8) * Math.PI * 2 + Math.PI / 8;
     const cos = Math.cos(angle);
@@ -136,13 +140,13 @@ export function buildOctopusMesh(): THREE.Group {
 
     const curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(cos * 0.18, 0.16, sin * 0.18),
-      new THREE.Vector3(cos * 0.3, 0.06, sin * 0.3),
-      new THREE.Vector3(cos * 0.43 - sin * swirl, 0.035, sin * 0.43 + cos * swirl),
-      new THREE.Vector3(cos * 0.52 - sin * swirl * 1.4, 0.105, sin * 0.52 + cos * swirl * 1.4),
-      new THREE.Vector3(cos * 0.49 - sin * swirl * 1.5, 0.185, sin * 0.49 + cos * swirl * 1.5),
+      new THREE.Vector3(cos * 0.31, 0.065, sin * 0.31),
+      new THREE.Vector3(cos * 0.45 - sin * swirl, 0.055, sin * 0.45 + cos * swirl),
+      new THREE.Vector3(cos * 0.54 - sin * swirl * 1.3, 0.145, sin * 0.54 + cos * swirl * 1.3),
+      new THREE.Vector3(cos * 0.48 - sin * swirl * 1.4, 0.255, sin * 0.48 + cos * swirl * 1.4),
     ]);
 
-    const tentacleGeo = createTaperedTubeGeometry(curve, 18, 10, 0.058, 0.013);
+    const tentacleGeo = createTaperedTubeGeometry(curve, 20, 12, 0.058, 0.013);
     const tentacle = new THREE.Mesh(tentacleGeo, bodyMat);
     tentacle.name = `Tentacle_${i + 1}`;
     group.add(tentacle);
@@ -152,22 +156,39 @@ export function buildOctopusMesh(): THREE.Group {
     tipCap.position.copy(curve.getPoint(1));
     group.add(tipCap);
 
-    // Suction cups along the underside & curled tip
-    for (let s = 0; s < 6; s++) {
-      const t = 0.22 + s * 0.13;
+    // Paired visible suction cups along the flanks and curled upper tips
+    for (let s = 0; s < 5; s++) {
+      const t = 0.24 + s * 0.16;
       const pt = curve.getPointAt(t);
-      const tangent = curve.getTangentAt(t);
+      const tangent = curve.getTangentAt(t).normalize();
+      const sideDir = new THREE.Vector3().crossVectors(tangent, upVec).normalize();
       const rTube = THREE.MathUtils.lerp(0.058, 0.013, Math.pow(t, 0.85));
-      const cupR = Math.max(0.008, rTube * 0.46);
-      const cup = new THREE.Mesh(suckerGeo, suckerMat);
-      cup.name = `Sucker_${i + 1}_${s + 1}`;
-      cup.scale.set(cupR, 0.012, cupR);
+      const cupR = Math.max(0.011, rTube * 0.52);
 
-      // Offset slightly downward/inward toward the curled underside
-      const inward = new THREE.Vector3(-cos, -0.7, -sin).normalize();
-      cup.position.copy(pt).addScaledVector(inward, rTube * 0.82);
-      cup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), inward.cross(tangent).cross(tangent).negate().normalize());
-      group.add(cup);
+      // On lower segment sit along visible lower-side flanks; on curled tip face outward/sideways
+      const flankPairs = s >= 3 ? [-0.75, 0.75] : [-1, 1];
+      flankPairs.forEach((flankSign, pairIdx) => {
+        const normalDir = new THREE.Vector3()
+          .addScaledVector(sideDir, flankSign * 0.85)
+          .addScaledVector(upVec, s >= 3 ? 0.35 : -0.35)
+          .normalize();
+        const pos = pt.clone().addScaledVector(normalDir, rTube * 0.92);
+
+        const sucker = new THREE.Group();
+        sucker.name = `Sucker_${i + 1}_${s + 1}_${pairIdx + 1}`;
+        sucker.position.copy(pos);
+        sucker.quaternion.setFromUnitVectors(upVec, normalDir);
+
+        const rim = new THREE.Mesh(rimGeo, suckerRimMat);
+        rim.scale.set(cupR, 0.014, cupR);
+        sucker.add(rim);
+
+        const dimple = new THREE.Mesh(cupDimpleGeo, suckerCupMat);
+        dimple.scale.set(cupR, 0.014, cupR);
+        sucker.add(dimple);
+
+        group.add(sucker);
+      });
     }
   }
 
@@ -188,7 +209,7 @@ export function buildSharkMesh(): THREE.Group {
   group.name = 'Shark';
   const skinMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.36 });
   const bellyMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
-  const mouthMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.6 });
+  const mouthMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 });
   const toothMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.18 });
   const pupilMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15 });
   const whiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
@@ -280,32 +301,28 @@ export function buildSharkMesh(): THREE.Group {
   tailLower.rotation.z = Math.PI + 0.55;
   group.add(tailLower);
 
-  // Wide curved shark mouth visible along the sides + full U-shaped tooth row
-  const mouth = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.185, 0.078, 18, 1, false, Math.PI * 0.52, Math.PI * 0.96), mouthMat);
-  mouth.name = 'Mouth';
-  mouth.scale.set(1.52, 1.0, 1.06);
-  mouth.position.set(-0.33, 0.165, 0);
+  // Friendly cartoony smile + two cute little fangs hugging the snout surface
+  const smileCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.365, 0.184, -0.205),
+    new THREE.Vector3(-0.492, 0.15, -0.138),
+    new THREE.Vector3(-0.548, 0.14, 0),
+    new THREE.Vector3(-0.492, 0.15, 0.138),
+    new THREE.Vector3(-0.365, 0.184, 0.205),
+  ]);
+  const mouth = new THREE.Mesh(
+    new THREE.TubeGeometry(smileCurve, 22, 0.011, 8, false),
+    mouthMat
+  );
+  mouth.name = 'CartoonySmile';
   group.add(mouth);
 
-  const toothCount = 13;
-  for (let i = 0; i < toothCount; i++) {
-    const t = i / (toothCount - 1) - 0.5;
-    const angle = t * Math.PI * 0.96;
-    const tx = -0.33 - Math.cos(angle) * 0.245;
-    const tz = Math.sin(angle) * 0.205;
-    const outRotY = -angle;
-
-    const upperTooth = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.044, 4), toothMat);
-    upperTooth.name = `UpperTooth_${i + 1}`;
-    upperTooth.position.set(tx, 0.192, tz);
-    upperTooth.rotation.set(0, outRotY, Math.PI - 0.18);
-    group.add(upperTooth);
-
-    const lowerTooth = new THREE.Mesh(new THREE.ConeGeometry(0.013, 0.038, 4), toothMat);
-    lowerTooth.name = `LowerTooth_${i + 1}`;
-    lowerTooth.position.set(tx + 0.005, 0.138, tz * 0.98);
-    lowerTooth.rotation.set(0, outRotY, 0.18);
-    group.add(lowerTooth);
+  for (const side of [-1, 1]) {
+    const label = side < 0 ? 'Left' : 'Right';
+    const fang = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.036, 10), toothMat);
+    fang.name = `CuteFang_${label}`;
+    fang.position.set(-0.502, 0.132, side * 0.118);
+    fang.rotation.set(side * -0.18, 0, Math.PI - 0.14);
+    group.add(fang);
   }
 
   // Wild West style handlebar moustache
