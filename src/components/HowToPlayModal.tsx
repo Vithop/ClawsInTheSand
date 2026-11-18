@@ -56,7 +56,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
             <span>1. Scratch 3 In A Row</span>
           </div>
           <p className="text-base text-amber-950 mb-3 leading-relaxed">
-            You play as <b>Whiskers the Cat (🐾)</b> taking turns against <b>Buster the Dog (🐶)</b>.
+            You play as <b>Taboon the Cat (🐾)</b> taking turns against <b>Buster the Dog (🐶)</b>.
             Carve 3 marks in a line — horizontal, vertical, or diagonal — to claim victory!
           </p>
 
@@ -112,7 +112,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
             <span>3. Petting & Keyboard Shortcuts</span>
           </div>
           <ul className="space-y-1 text-base text-amber-950 font-medium">
-            <li>• Click Buster, Whiskers, crab, or beach ball anytime to pet and earn <b>Buddy Bond Hearts</b>.</li>
+            <li>• Click Buster, Taboon, crab, or beach ball anytime to pet and earn <b>Buddy Bond Hearts</b>.</li>
             <li>• <b>[1-9]</b> or <b>[Arrow Keys + Enter]</b> Scratch cell · <b>[P]</b> Pet companion</li>
             <li>• <b>[H]</b> Toggle grid numbers · <b>[T]</b> Cycle sunny / sunset / starlight</li>
             <li>• <b>[Space/Enter]</b> Collect souvenir · <b>[R]</b> Restart round · <b>[Esc]</b> Close modals</li>

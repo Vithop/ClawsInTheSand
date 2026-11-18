@@ -14,18 +14,18 @@ export const SOUVENIR_DROP_NOTICES: Record<SouvenirType, string> = {
 };
 
 export const SOUVENIR_COLLECT_NOTICES: Record<SouvenirType, string> = {
-  fish: '🐟 Yummy! Whiskers enjoyed the fresh snack. Ready for next match!',
+  fish: '🐟 Yummy! Taboon enjoyed the fresh snack. Ready for next match!',
   kitten: '🐱 Rescued! An adorable kitten souvenir added to your beach bag!',
   bone: '🦴 Buster wagged his tail and happily snatched the bone!',
 };
 
 export const PET_NOTICES: Record<'cat' | 'dog', string> = {
-  cat: '😻 Purrrr! Whiskers wiggled pink toe beans happily!',
+  cat: '😻 Purrrr! Taboon wiggled pink toe beans happily!',
   dog: '🐶 Woof! Buster did a happy hop and wagged his tail!',
 };
 
 export const BUDDY_COMBO_NOTICE =
-  '💖 Best Beach Buddies! Whiskers & Buster cheered together!';
+  '💖 Best Beach Buddies! Taboon & Buster cheered together!';
 
 export const KEY_HINTS_NOTICES = {
   shown: '🔢 Grid number hints [1-9] shown! Press [H] anytime to hide.',

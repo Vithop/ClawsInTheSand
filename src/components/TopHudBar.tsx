@@ -279,8 +279,8 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
                   <b>Bone 🦴</b>! Click cards in your Bag for Field Guide lore.
                 </li>
                 <li>
-                  • <b>Pet Companions & Props</b>: Click Buster, Whiskers&apos; 3D paws, the beach
-                  crab, the beach ball, or avatar cards (press <b>[P]</b> to team-cheer!).
+                  • <b>Pet Companions & Props</b>: Click Buster, Taboon the spotted tabby, the
+                  beach crab, the beach ball, or avatar cards (press <b>[P]</b> to team-cheer!).
                 </li>
                 <li>
                   • <b>Shortcuts</b>: <b>[1-9]</b> Scratch · <b>[H]</b> Grid Keys ·{' '}

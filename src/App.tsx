@@ -38,7 +38,8 @@ const TIME_MODES: TimeOfDay[] = ['sunny', 'sunset', 'starlight'];
 
 function getInitialEditorAnimal(): AnimalId {
   if (typeof window === 'undefined') return 'dog';
-  const param = new URLSearchParams(window.location.search).get('animal');
+  const raw = new URLSearchParams(window.location.search).get('animal');
+  const param = raw === 'cat' ? 'taboon' : raw;
   return ANIMAL_CATALOG.some((a) => a.id === param) ? (param as AnimalId) : 'dog';
 }
 
@@ -327,7 +328,7 @@ export default function App() {
       setIsAnimatingMove(true);
       setBannerNotice(
         mover === 'cat'
-          ? 'Whiskers is lifting paw to scratch...'
+          ? 'Taboon is bounding over to scratch...'
           : 'Buster is placing a paw print...'
       );
 

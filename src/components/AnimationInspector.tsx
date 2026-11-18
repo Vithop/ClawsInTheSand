@@ -23,7 +23,7 @@ export interface AnimationInspectorProps {
   defaultOpen?: boolean;
 }
 
-const PRESETS: AnimationPreset[] = ['idle', 'scratch', 'wave', 'eat'];
+const PRESETS: AnimationPreset[] = ['idle', 'walk', 'run', 'scratch', 'wave', 'eat'];
 
 export const AnimationInspector: React.FC<AnimationInspectorProps> = ({
   catPaws,

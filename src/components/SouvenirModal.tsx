@@ -11,14 +11,14 @@ const SOUVENIR_LORE: Record<
     title: 'Silver Shore Anchovy',
     badge: 'Victory Catch',
     story:
-      'Swept in by the warm afternoon tide whenever Whiskers outsmarts Buster with three crisp scratches in the sand.',
-    tip: 'Whiskers bats each fish playfully twice before nibbling.',
+      'Swept in by the warm afternoon tide whenever Taboon outsmarts Buster with three crisp scratches in the sand.',
+    tip: 'Taboon bats each fish playfully twice before nibbling.',
   },
   kitten: {
     title: 'Seashell Tide Kitten',
     badge: 'Tie Keepsake',
     story:
-      'Found napping inside a pearlescent cove shell whenever Whiskers and Buster play to a polite stalemate.',
+      'Found napping inside a pearlescent cove shell whenever Taboon and Buster play to a polite stalemate.',
     tip: 'Even Master Dog Buster pauses his digging to admire a nap.',
   },
   bone: {

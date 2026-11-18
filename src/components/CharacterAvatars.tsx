@@ -70,12 +70,12 @@ export const CharacterAvatars: React.FC<CharacterAvatarsProps> = ({
 
   return (
     <div className="w-full max-w-2xl mx-auto flex items-center justify-between px-3 py-2 z-10 pointer-events-auto">
-      {/* Player: Cat (Whiskers) */}
+      {/* Player: Cat (Taboon) */}
       <button
         type="button"
         onClick={() => handlePetClick('cat')}
-        title="Click to pet Whiskers! [P]"
-        aria-label={`Whiskers (You), Score ${catScore}. Click to pet Whiskers`}
+        title="Click to pet Taboon! [P]"
+        aria-label={`Taboon (You), Score ${catScore}. Click to pet Taboon`}
         className={`group flex items-center gap-3 p-2.5 rounded-2xl text-left transition-all duration-300 cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none ${
           jiggleWho === 'cat' ? 'animate-pet-jiggle' : ''
         } ${
@@ -93,6 +93,10 @@ export const CharacterAvatars: React.FC<CharacterAvatarsProps> = ({
             <div className="absolute top-0.5 right-2.5 w-2 h-2 bg-pink-300 -rotate-45" />
 
             <svg viewBox="0 0 40 40" className="w-10 h-10 drop-shadow-sm">
+              {/* Tabby forehead M & cheek spots */}
+              <path d="M 14 11 L 17 8 L 20 11 L 23 8 L 26 11" stroke="#9a3412" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="9" cy="14" r="1.4" fill="#9a3412" opacity="0.7" />
+              <circle cx="31" cy="14" r="1.4" fill="#9a3412" opacity="0.7" />
               <ellipse cx="14" cy="18" rx="2.5" ry="3.5" fill="#1e293b" />
               <ellipse cx="26" cy="18" rx="2.5" ry="3.5" fill="#1e293b" />
               <circle cx="15" cy="17" r="1" fill="#ffffff" />
@@ -151,7 +155,7 @@ export const CharacterAvatars: React.FC<CharacterAvatarsProps> = ({
         {bondCount > 0 && (
           <span
             className="inline-flex items-center gap-1 text-xs font-bold text-rose-950 bg-rose-100 px-2 py-0.5 rounded-full border border-rose-300 shadow-xs"
-            title="Beach Buddy Bond Hearts earned from petting Whiskers & Buster"
+            title="Beach Buddy Bond Hearts earned from petting Taboon & Buster"
           >
             <Heart className="w-3 h-3 text-rose-600 fill-rose-600" />
             <span>{bondCount}</span>
