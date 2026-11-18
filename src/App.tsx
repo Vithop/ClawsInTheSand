@@ -284,7 +284,7 @@ export default function App() {
       }
 
       const tideDelay = turboMode ? 150 : 900;
-      const eatDelay = turboMode ? 150 : 650;
+      const eatDelay = turboMode ? 150 : 1050;
 
       if (tideTimeoutRef.current) clearTimeout(tideTimeoutRef.current);
       tideTimeoutRef.current = setTimeout(() => {

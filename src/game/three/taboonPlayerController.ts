@@ -121,8 +121,8 @@ export class TaboonPlayerController {
 
     this.holdAnchor = new THREE.Object3D();
     this.holdAnchor.name = 'taboonHoldAnchor';
-    this.holdAnchor.position.set(-0.12, 0.07, -0.02);
-    this.holdAnchor.rotation.set(0.25, 0, 0);
+    this.holdAnchor.position.set(-0.21, 0.11, -0.14);
+    this.holdAnchor.rotation.set(0.18, 0.35, 0);
     this.rightPaw.add(this.holdAnchor);
 
     this.rig = {
@@ -196,7 +196,7 @@ export class TaboonPlayerController {
   }
 
   public isEating(): boolean {
-    return this.state.phase.startsWith('eating_');
+    return this.state.phase.startsWith('eating_') || this.state.phase.startsWith('kitten_');
   }
 
   public setAnimationSpeed(speed: number): void {
@@ -340,7 +340,11 @@ export class TaboonPlayerController {
     soundManager.playPawScrape(true);
   }
 
-  public startEatAnimation(callbacks?: EatAnimCallback, targetWorldPos?: THREE.Vector3): void {
+  public startEatAnimation(
+    callbacks?: EatAnimCallback,
+    targetWorldPos?: THREE.Vector3,
+    mode: 'eat' | 'kitten' = 'eat'
+  ): void {
     if (this.state.phase !== 'idle') {
       this.completeCurrentAnimation();
     }
@@ -351,9 +355,9 @@ export class TaboonPlayerController {
     s.eatBiteIndex = 0;
     s.happyWaveTimer = 0;
 
-    s.phase = 'eating_reach';
+    s.phase = mode === 'kitten' ? 'kitten_reach' : 'eating_reach';
     s.phaseTimer = 0;
-    s.phaseDuration = 0.35;
+    s.phaseDuration = mode === 'kitten' ? 0.36 : 0.35;
   }
 
   public update(dt: number, totalTime: number): void {

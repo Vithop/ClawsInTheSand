@@ -251,6 +251,8 @@ export class BeachScene3D {
     this.onTideDone = undefined;
     this.env.setTideSurge?.(0);
     this.isEatingSouvenir = false;
+    this.isKittenEscaping = false;
+    this.kittenEscapeTimer = 0;
     this.souvenirEatCompleteCallback = undefined;
     this.detachSouvenirFromMouth();
     this.catPaws.resetToIdle();
@@ -378,9 +380,12 @@ export class BeachScene3D {
   public hideSouvenir() {
     this.detachSouvenirFromMouth();
     this.isEatingSouvenir = false;
+    this.isKittenEscaping = false;
+    this.kittenEscapeTimer = 0;
     this.souvenirEatCompleteCallback = undefined;
     this.souvenirActive = false;
     this.currentSouvenirType = null;
+    delete this.souvenirGroup.userData.kittenRig;
     disposeObject3DResources(this.souvenirGroup);
     this.souvenirGroup.clear();
     this.souvenirGroup.scale.setScalar(1);
@@ -399,50 +404,52 @@ export class BeachScene3D {
     const targetPos = new THREE.Vector3(0, 0.15, -0.2);
 
     const isKitten = type === 'kitten';
-
-    actor.startEatAnimation(
-      {
-        onPickup: () => {
-          if (this.isDestroyed || !this.isEatingSouvenir) return;
-          if (isKitten) {
-            this.isKittenEscaping = true;
-            this.kittenEscapeTimer = 0;
-            this.souvenirAttachedToMouth = true;
-            return;
-          }
-          const anchor = actor.getMouthAnchor();
-          anchor.add(this.souvenirGroup);
-          this.souvenirGroup.position.set(0, 0, 0);
-          this.souvenirGroup.rotation.set(0, 0, 0);
-          this.souvenirGroup.scale.setScalar(species === 'cat' ? 0.65 : 0.75);
+    const eatCallbacks = {
+      onPickup: () => {
+        if (this.isDestroyed || !this.isEatingSouvenir) return;
+        if (isKitten) {
+          this.isKittenEscaping = true;
+          this.kittenEscapeTimer = 0;
           this.souvenirAttachedToMouth = true;
-        },
-        onBite: (biteIndex) => {
-          if (this.isDestroyed || !this.isEatingSouvenir || isKitten) return;
-          soundManager.playEatBite(species, biteIndex);
-          const mouthPos = new THREE.Vector3();
-          actor.getMouthAnchor().getWorldPosition(mouthPos);
-          this.emitSandParticles(mouthPos, new THREE.Vector3(0, 1, 0), 8);
-        },
-        onParticleEmit: (pos) => {
-          if (this.isDestroyed || isKitten) return;
-          this.emitSandParticles(pos, new THREE.Vector3(0, 1, 0), 6);
-        },
-        onComplete: () => {
-          if (this.isDestroyed) return;
-          const cb = this.souvenirEatCompleteCallback;
-          this.souvenirEatCompleteCallback = undefined;
-          this.isEatingSouvenir = false;
-          this.isKittenEscaping = false;
-          this.hideSouvenir();
-          if (!isKitten) {
-            soundManager.playEatFinish(species);
-          }
-          cb?.();
-        },
+          return;
+        }
+        const anchor = actor.getMouthAnchor();
+        anchor.add(this.souvenirGroup);
+        this.souvenirGroup.position.set(0, 0, 0);
+        this.souvenirGroup.rotation.set(0, 0, 0);
+        this.souvenirGroup.scale.setScalar(species === 'cat' ? 0.95 : 0.75);
+        this.souvenirAttachedToMouth = true;
       },
-      targetPos
-    );
+      onBite: (biteIndex: number) => {
+        if (this.isDestroyed || !this.isEatingSouvenir || isKitten) return;
+        soundManager.playEatBite(species, biteIndex);
+        const mouthPos = new THREE.Vector3();
+        actor.getMouthAnchor().getWorldPosition(mouthPos);
+        this.emitSandParticles(mouthPos, new THREE.Vector3(0, 1, 0), 8);
+      },
+      onParticleEmit: (pos: THREE.Vector3) => {
+        if (this.isDestroyed || isKitten) return;
+        this.emitSandParticles(pos, new THREE.Vector3(0, 1, 0), 6);
+      },
+      onComplete: () => {
+        if (this.isDestroyed) return;
+        const cb = this.souvenirEatCompleteCallback;
+        this.souvenirEatCompleteCallback = undefined;
+        this.isEatingSouvenir = false;
+        this.isKittenEscaping = false;
+        this.hideSouvenir();
+        if (!isKitten) {
+          soundManager.playEatFinish(species);
+        }
+        cb?.();
+      },
+    };
+
+    if (species === 'cat') {
+      this.catPaws.startEatAnimation(eatCallbacks, targetPos, isKitten ? 'kitten' : 'eat');
+    } else {
+      this.dog.startEatAnimation(eatCallbacks, targetPos);
+    }
   }
 
   /** Projects each board cell center to container-relative pixel coordinates (for aligned DOM badges). */
@@ -633,7 +640,7 @@ export class BeachScene3D {
           // Shell remains on the sand while the kitten stands up and gallops away independently
           this.souvenirGroup.position.set(0, 0.08, -0.2);
           this.souvenirGroup.rotation.set(0, 0, 0);
-          const standDuration = 0.28;
+          const standDuration = 0.36;
           if (this.kittenEscapeTimer < standDuration) {
             const p = this.kittenEscapeTimer / standDuration;
             rig.setPose('stand', p);
@@ -642,8 +649,9 @@ export class BeachScene3D {
             const runT = this.kittenEscapeTimer - standDuration;
             rig.setPose('run', runT);
             rig.kittenGroup.rotation.y = Math.PI * 0.42;
-            rig.kittenGroup.position.x += dt * 4.4;
-            rig.kittenGroup.position.z += dt * 1.1;
+            rig.kittenGroup.position.x += dt * 2.5;
+            rig.kittenGroup.position.z += dt * 0.65;
+            rig.kittenGroup.position.y = Math.abs(Math.sin(runT * 11)) * 0.08;
           }
         } else {
           const hop = Math.abs(Math.sin(this.kittenEscapeTimer * 12)) * 0.45;
