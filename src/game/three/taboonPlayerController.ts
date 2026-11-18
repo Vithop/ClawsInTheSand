@@ -2,103 +2,197 @@ import * as THREE from 'three';
 import { soundManager } from '../../audio/soundEffects';
 import { clampDeltaTime } from '../interactionGuards';
 import { type AnimationPreset, type EatAnimCallback, type RigJointInfo } from './rigTypes';
-import { TaboonCharacter } from './taboonCharacter';
+import { buildTaboonFrontLimbSegment, buildTaboonPawMesh } from './taboonLimbBuilder';
+import { buildTaboonTorsoMesh, createTaboonMaterials } from './taboonMeshBuilder';
 import {
   type DrawAnimCallback,
-  TABOON_REST_POS,
-  TABOON_REST_YAW,
-  TABOON_SCALE,
-  type TaboonPlayerMotionState,
-  stepTaboonPlayerAction,
-  updateTaboonPlayerIdle,
+  FOREARM_LEN,
+  REST_PAW_LEFT,
+  REST_PAW_RIGHT,
+  type TaboonFpRig,
+  type TaboonFpState,
+  UPPER_ARM_LEN,
+  stepTaboonFpAction,
+  updateTaboonFpArms,
+  updateTaboonFpIdle,
 } from './taboonPlayerActions';
 
 export type { DrawAnimCallback } from './taboonPlayerActions';
 
-const APPROACH_DIST = 0.36;
+const TORSO_REST_POS = new THREE.Vector3(0, 0.14, 1.54);
+const PAW_VISUAL_SCALE = 2.65;
 
 /**
- * Composes TaboonCharacter for in-game Sunny Beach Cove play:
- * handles sideline placement, cursor eye/head tracking, pet waves,
- * 4-legged locomotion to scratch X marks, and souvenir eating.
+ * First-person POV player controller for Taboon the spotted tabby cat:
+ * frames Taboon's spotted forearms & cream-socked clawed paws in the lower foreground,
+ * tracks cursor hovering across the sand board, scratches X marks, and lifts souvenirs to eat.
  */
 export class TaboonPlayerController {
   public readonly group: THREE.Group;
-  public readonly taboon: TaboonCharacter;
+  public readonly torsoGroup: THREE.Group;
   public readonly leftPaw: THREE.Group;
   public readonly rightPaw: THREE.Group;
+  public readonly holdAnchor: THREE.Object3D;
   public animationSpeed = 1.0;
 
+  private readonly rig: TaboonFpRig;
+  private readonly rightClaws: THREE.Group[];
+  private readonly leftClaws: THREE.Group[];
+  private readonly jointOverrides = new Map<string, THREE.Euler>();
+  private readonly rigJoints: RigJointInfo[];
   private scrubPhase: number | null = null;
-  private readonly _tmpDir = new THREE.Vector3();
 
-  private readonly state: TaboonPlayerMotionState = {
+  private readonly state: TaboonFpState = {
     phase: 'idle',
     phaseTimer: 0,
     phaseDuration: 0,
-    gaitCycle: 0,
+    startPos: new THREE.Vector3(),
+    targetPos: new THREE.Vector3(),
+    cellWorldPos: new THREE.Vector3(),
+    targetTrackPos: new THREE.Vector3(),
+    lastHoverPoint: new THREE.Vector3(),
+    prevTrackPos: REST_PAW_RIGHT.clone(),
     isTracking: false,
     isHoveringCell: false,
-    hoverWorldPoint: new THREE.Vector3(0, 0.02, -0.2),
-    lookYaw: 0,
-    lookPitch: 0,
-    readyLift: 0,
-    petTimer: 0,
+    currentClawExt: 0,
     happyWaveTimer: 0,
-    startGroupPos: new THREE.Vector3(),
-    targetGroupPos: new THREE.Vector3(),
-    startYaw: TABOON_REST_YAW,
-    targetYaw: TABOON_REST_YAW,
-    startPawLocal: new THREE.Vector3(),
-    targetPawLocal: new THREE.Vector3(),
-    targetCellPos: new THREE.Vector3(),
+    trackVelX: 0,
+    trackVelZ: 0,
     drawCallbacks: null,
     eatCallbacks: null,
+    eatTargetPos: new THREE.Vector3(0, 0.15, -0.2),
     eatPickupFired: false,
     eatBiteIndex: 0,
   };
 
   constructor() {
     this.group = new THREE.Group();
-    this.group.name = 'TaboonPlayer';
+    this.group.name = 'TaboonFirstPerson';
 
-    this.taboon = new TaboonCharacter();
-    this.taboon.group.scale.setScalar(TABOON_SCALE);
-    this.taboon.group.position.copy(TABOON_REST_POS);
-    this.taboon.group.rotation.y = TABOON_REST_YAW;
+    const mats = createTaboonMaterials();
 
-    this.leftPaw = this.taboon.frontLeftPaw;
-    this.rightPaw = this.taboon.frontRightPaw;
+    // Tucked spotted torso & 4-segment ringed tail behind/below camera sightline
+    const builtTorso = buildTaboonTorsoMesh(mats);
+    this.torsoGroup = builtTorso.torsoGroup;
+    this.torsoGroup.position.copy(TORSO_REST_POS);
+    this.torsoGroup.rotation.y = Math.PI;
+    this.torsoGroup.scale.setScalar(2.05);
+    this.group.add(this.torsoGroup);
 
-    this.attachBodyHitProxy();
-    this.group.add(this.taboon.group);
+    // Stretchy 2-bone spotted tabby forearms in first-person foreground
+    const leftUpperArm = buildTaboonFrontLimbSegment('FpLeftUpper', UPPER_ARM_LEN, 0.11, 0.135, mats);
+    const leftElbow = new THREE.Group();
+    leftElbow.position.set(0, UPPER_ARM_LEN, 0);
+    const leftForearm = buildTaboonFrontLimbSegment('FpLeftForearm', FOREARM_LEN, 0.095, 0.11, mats);
+    leftElbow.add(leftForearm);
+    leftUpperArm.add(leftElbow);
+    this.group.add(leftUpperArm);
+
+    const rightUpperArm = buildTaboonFrontLimbSegment('FpRightUpper', UPPER_ARM_LEN, 0.11, 0.135, mats);
+    const rightElbow = new THREE.Group();
+    rightElbow.position.set(0, UPPER_ARM_LEN, 0);
+    const rightForearm = buildTaboonFrontLimbSegment('FpRightForearm', FOREARM_LEN, 0.095, 0.11, mats);
+    rightElbow.add(rightForearm);
+    rightUpperArm.add(rightElbow);
+    this.group.add(rightUpperArm);
+
+    // Cream-socked paws rotated PI around Y inside wrapper pivots so world pitch/yaw stay unflipped
+    const leftBuilt = buildTaboonPawMesh('FpLeft', mats, true);
+    leftBuilt.paw.rotation.y = Math.PI;
+    leftBuilt.paw.scale.setScalar(PAW_VISUAL_SCALE);
+    this.leftClaws = leftBuilt.claws;
+    this.leftPaw = new THREE.Group();
+    this.leftPaw.name = 'TaboonFpLeftPaw';
+    this.leftPaw.position.copy(REST_PAW_LEFT);
+    this.leftPaw.add(leftBuilt.paw);
+    this.createPawHitProxy(this.leftPaw);
+    this.group.add(this.leftPaw);
+
+    const rightBuilt = buildTaboonPawMesh('FpRight', mats, true);
+    rightBuilt.paw.rotation.y = Math.PI;
+    rightBuilt.paw.scale.setScalar(PAW_VISUAL_SCALE);
+    this.rightClaws = rightBuilt.claws;
+    this.rightPaw = new THREE.Group();
+    this.rightPaw.name = 'TaboonFpRightPaw';
+    this.rightPaw.position.copy(REST_PAW_RIGHT);
+    this.rightPaw.add(rightBuilt.paw);
+    this.createPawHitProxy(this.rightPaw);
+    this.group.add(this.rightPaw);
+
+    this.holdAnchor = new THREE.Object3D();
+    this.holdAnchor.name = 'taboonHoldAnchor';
+    this.holdAnchor.position.set(-0.12, 0.07, -0.02);
+    this.holdAnchor.rotation.set(0.25, 0, 0);
+    this.rightPaw.add(this.holdAnchor);
+
+    this.rig = {
+      leftPaw: this.leftPaw,
+      rightPaw: this.rightPaw,
+      leftUpperArm,
+      leftElbow,
+      leftForearm,
+      rightUpperArm,
+      rightElbow,
+      rightForearm,
+      leftToes: leftBuilt.toes,
+      rightToes: rightBuilt.toes,
+      torsoGroup: this.torsoGroup,
+      tailBase: builtTorso.tailBase,
+      tailMid1: builtTorso.tailMid1,
+      tailMid2: builtTorso.tailMid2,
+      tailTip: builtTorso.tailTip,
+      setClawExtension: (t) => this.setClawExtension(t),
+    };
+
+    this.rigJoints = [
+      { name: 'torso', label: 'Torso', group: this.torsoGroup, defaultRotation: [0, Math.PI, 0], min: [-0.6, 2.4, -0.4], max: [0.6, 3.8, 0.4] },
+      { name: 'tailBase', label: 'Tail Base', group: builtTorso.tailBase, defaultRotation: [-0.85, 0, 0], min: [-1.4, -0.9, -0.9], max: [0.6, 0.9, 0.9] },
+      { name: 'rightPaw', label: 'Right Paw', group: this.rightPaw, defaultRotation: [-0.05, 0, 0], min: [-1, -1, -1], max: [1, 1, 1] },
+      { name: 'leftPaw', label: 'Left Paw', group: this.leftPaw, defaultRotation: [-0.05, 0, 0], min: [-1, -1, -1], max: [1, 1, 1] },
+    ];
+
+    this.enableShadows();
+    this.setClawExtension(0);
+    updateTaboonFpArms(this.rig);
   }
 
-  private attachBodyHitProxy(): void {
-    const hitGeo = new THREE.SphereGeometry(0.36, 12, 10);
-    hitGeo.scale(1.05, 1.15, 1.45);
+  private createPawHitProxy(paw: THREE.Group): void {
+    const hitGeo = new THREE.SphereGeometry(0.32, 12, 10);
+    hitGeo.scale(1.25, 0.85, 1.4);
     const hitMat = new THREE.MeshBasicMaterial({
       transparent: true,
       opacity: 0,
       depthWrite: false,
     });
-    const proxy = new THREE.Mesh(hitGeo, hitMat);
-    proxy.name = 'taboonHitProxy';
-    proxy.userData.isHitProxy = true;
-    proxy.position.set(0, 0.06, 0.04);
-    proxy.castShadow = false;
-    proxy.receiveShadow = false;
-    this.taboon.torsoGroup.add(proxy);
+    const hitProxy = new THREE.Mesh(hitGeo, hitMat);
+    hitProxy.name = 'taboonPawHitProxy';
+    hitProxy.userData.isHitProxy = true;
+    hitProxy.position.set(0, 0.07, -0.04);
+    hitProxy.castShadow = false;
+    hitProxy.receiveShadow = false;
+    paw.add(hitProxy);
+  }
+
+  private enableShadows(): void {
+    this.group.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh && !child.userData.isHitProxy) {
+        child.castShadow = true;
+      }
+    });
+  }
+
+  private setClawExtension(t: number): void {
+    const scale = 0.2 + THREE.MathUtils.clamp(t, 0, 1) * 0.8;
+    for (const c of this.rightClaws) c.scale.setScalar(scale);
+    for (const c of this.leftClaws) c.scale.setScalar(scale * 0.45);
   }
 
   public getMouthAnchor(): THREE.Object3D {
-    return this.taboon.mouthAnchor;
+    return this.holdAnchor;
   }
 
   public getPetParticlePos(): THREE.Vector3 {
-    const pos = new THREE.Vector3(0, 0.56, 0.12);
-    this.taboon.group.updateMatrixWorld(true);
-    return this.taboon.group.localToWorld(pos);
+    return new THREE.Vector3(0.36, 0.24, 0.48);
   }
 
   public isEating(): boolean {
@@ -107,7 +201,6 @@ export class TaboonPlayerController {
 
   public setAnimationSpeed(speed: number): void {
     this.animationSpeed = THREE.MathUtils.clamp(speed, 0.1, 4.0);
-    this.taboon.setAnimationSpeed(this.animationSpeed);
   }
 
   public getAnimationSpeed(): number {
@@ -119,33 +212,39 @@ export class TaboonPlayerController {
   }
 
   public getRigJoints(): RigJointInfo[] {
-    return this.taboon.getRigJoints();
+    return this.rigJoints;
   }
 
   public setJointOverride(name: string, euler: THREE.Euler): void {
-    this.taboon.setJointOverride(name, euler);
+    this.jointOverrides.set(name, euler.clone());
+    const joint = this.rigJoints.find((j) => j.name === name);
+    if (joint) joint.group.rotation.copy(euler);
   }
 
   public clearJointOverrides(): void {
-    this.taboon.clearJointOverrides();
+    this.jointOverrides.clear();
+    this.resetToIdle();
   }
 
   public setScrubPhase(phase: number | null): void {
-    this.scrubPhase = phase;
-    this.taboon.setScrubPhase(phase);
+    if (phase === null) {
+      this.scrubPhase = null;
+      return;
+    }
+    this.scrubPhase = THREE.MathUtils.clamp(phase, 0, 1);
+    const p = this.scrubPhase;
+    const wave = Math.sin(p * Math.PI);
+    this.rightPaw.position.lerpVectors(REST_PAW_RIGHT, new THREE.Vector3(0.15, 0.25, -0.15), wave);
+    this.rightPaw.rotation.set(-wave * 0.3, 0, Math.sin(p * Math.PI * 2) * 0.15);
+    this.setClawExtension(wave);
+    updateTaboonFpArms(this.rig);
   }
 
   public triggerPreset(preset: AnimationPreset): void {
     this.resetToIdle();
-    if (preset === 'wave') {
-      this.triggerHappyWave();
-    } else if (preset === 'scratch') {
-      this.startDrawAnimation(4, new THREE.Vector3(0, 0.02, -0.2), {});
-    } else if (preset === 'eat') {
-      this.startEatAnimation();
-    } else {
-      this.taboon.triggerPreset(preset);
-    }
+    if (preset === 'wave') this.triggerHappyWave();
+    else if (preset === 'scratch') this.startDrawAnimation(4, new THREE.Vector3(0, 0.02, -0.2), {});
+    else if (preset === 'eat') this.startEatAnimation();
   }
 
   public setMouseTrackPoint(pointOnSand: THREE.Vector3 | null, isHoveringCell = false): void {
@@ -156,39 +255,46 @@ export class TaboonPlayerController {
     }
     this.state.isTracking = true;
     this.state.isHoveringCell = isHoveringCell;
-    this.state.hoverWorldPoint.copy(pointOnSand);
+    this.state.lastHoverPoint.copy(pointOnSand);
+
+    const clampedX = Math.max(-0.92, Math.min(0.92, pointOnSand.x));
+    const clampedZ = Math.max(-1.05, Math.min(0.75, pointOnSand.z));
+    this.state.targetTrackPos.set(
+      THREE.MathUtils.lerp(REST_PAW_RIGHT.x, clampedX + 0.1, 0.65),
+      isHoveringCell ? 0.22 : 0.15,
+      THREE.MathUtils.lerp(REST_PAW_RIGHT.z, clampedZ + 0.16, 0.58)
+    );
   }
 
   public triggerHappyWave(): void {
-    this.state.petTimer = 1.65;
-    this.state.happyWaveTimer = 1.05;
-    this.taboon.triggerPetReaction();
+    this.state.happyWaveTimer = 0.85;
   }
 
   public resetToIdle(): void {
-    this.state.phase = 'idle';
-    this.state.phaseTimer = 0;
-    this.state.phaseDuration = 0;
-    this.state.drawCallbacks = null;
-    this.state.eatCallbacks = null;
-    this.state.petTimer = 0;
-    this.state.happyWaveTimer = 0;
-    this.state.lookYaw = 0;
-    this.state.lookPitch = 0;
-    this.state.readyLift = 0;
-    this.taboon.group.position.copy(TABOON_REST_POS);
-    this.taboon.group.rotation.set(0, TABOON_REST_YAW, 0);
-    this.taboon.resetToIdle();
+    const s = this.state;
+    s.phase = 'idle';
+    s.phaseTimer = 0;
+    s.happyWaveTimer = 0;
+    s.drawCallbacks = null;
+    s.eatCallbacks = null;
+    this.torsoGroup.position.copy(TORSO_REST_POS);
+    this.rightPaw.position.copy(REST_PAW_RIGHT);
+    this.leftPaw.position.copy(REST_PAW_LEFT);
+    this.rightPaw.rotation.set(-0.05, 0, 0);
+    this.leftPaw.rotation.set(-0.05, 0, 0);
+    s.prevTrackPos.copy(REST_PAW_RIGHT);
+    this.setClawExtension(0);
+    updateTaboonFpArms(this.rig);
   }
 
   public completeCurrentAnimation(): void {
     const s = this.state;
     if (s.phase === 'idle') return;
     if (s.drawCallbacks) {
-      if (s.phase === 'walk_to_cell' || s.phase === 'scratch_lift' || s.phase === 'scratch_stroke1') {
+      if (s.phase === 'lifting' || s.phase === 'reaching' || s.phase === 'stroke1') {
         s.drawCallbacks.onStroke1Progress?.(1);
         s.drawCallbacks.onStroke2Progress?.(1);
-      } else if (s.phase === 'scratch_reposition' || s.phase === 'scratch_stroke2') {
+      } else if (s.phase === 'reposition' || s.phase === 'stroke2') {
         s.drawCallbacks.onStroke2Progress?.(1);
       }
       const cb = s.drawCallbacks.onComplete;
@@ -221,11 +327,16 @@ export class TaboonPlayerController {
     if (this.state.phase !== 'idle') {
       this.completeCurrentAnimation();
     }
-    this.state.drawCallbacks = callbacks;
-    this.state.targetCellPos.copy(cellWorldPos);
-    this.state.happyWaveTimer = 0;
+    const s = this.state;
+    s.cellWorldPos.copy(cellWorldPos);
+    s.drawCallbacks = callbacks;
+    s.happyWaveTimer = 0;
 
-    this.setupApproach(cellWorldPos, 0.34, 'walk_to_cell');
+    s.phase = 'lifting';
+    s.phaseTimer = 0;
+    s.phaseDuration = 0.22;
+    s.startPos.copy(this.rightPaw.position);
+    s.targetPos.set(s.startPos.x, s.startPos.y + 0.35, s.startPos.z - 0.15);
     soundManager.playPawScrape(true);
   }
 
@@ -233,77 +344,62 @@ export class TaboonPlayerController {
     if (this.state.phase !== 'idle') {
       this.completeCurrentAnimation();
     }
-    const target = targetWorldPos ?? new THREE.Vector3(0, 0.15, -0.2);
-    this.state.eatCallbacks = callbacks ?? null;
-    this.state.eatPickupFired = false;
-    this.state.eatBiteIndex = 0;
-    this.state.happyWaveTimer = 0;
-
-    this.setupApproach(target, 0.34, 'eating_walk_to');
-  }
-
-  private setupApproach(
-    targetWorld: THREE.Vector3,
-    duration: number,
-    nextPhase: 'walk_to_cell' | 'eating_walk_to'
-  ): void {
     const s = this.state;
-    s.startGroupPos.copy(this.taboon.group.position);
-    s.startYaw = this.taboon.group.rotation.y;
+    s.eatCallbacks = callbacks ?? null;
+    s.eatTargetPos.copy(targetWorldPos ?? new THREE.Vector3(0, 0.15, -0.2));
+    s.eatPickupFired = false;
+    s.eatBiteIndex = 0;
+    s.happyWaveTimer = 0;
 
-    this._tmpDir.set(s.startGroupPos.x - targetWorld.x, 0, s.startGroupPos.z - targetWorld.z);
-    if (this._tmpDir.lengthSq() < 0.001) {
-      this._tmpDir.set(-1, 0, 0);
-    }
-    this._tmpDir.normalize();
-
-    s.targetGroupPos.set(
-      targetWorld.x + this._tmpDir.x * APPROACH_DIST,
-      0,
-      targetWorld.z + this._tmpDir.z * APPROACH_DIST
-    );
-    s.targetYaw = Math.atan2(
-      targetWorld.x - s.targetGroupPos.x,
-      targetWorld.z - s.targetGroupPos.z
-    );
-
-    s.phase = nextPhase;
+    s.phase = 'eating_reach';
     s.phaseTimer = 0;
-    s.phaseDuration = duration;
-    s.gaitCycle = 0;
+    s.phaseDuration = 0.35;
   }
 
   public update(dt: number, totalTime: number): void {
     if (this.scrubPhase !== null) {
-      this.taboon.update(dt, totalTime);
+      this.applyJointOverrides();
       return;
     }
 
     const clampedDt = clampDeltaTime(dt, 0.05);
-    const s = this.state;
 
-    if (s.petTimer > 0) s.petTimer = Math.max(0, s.petTimer - clampedDt);
-    if (s.happyWaveTimer > 0) s.happyWaveTimer = Math.max(0, s.happyWaveTimer - clampedDt);
+    this.rig.tailBase.rotation.set(-0.85, Math.sin(totalTime * 2.2) * 0.24, 0);
+    this.rig.tailMid1.rotation.set(0.42, Math.sin(totalTime * 2.2 - 0.6) * 0.28, 0);
+    this.rig.tailMid2.rotation.set(0.35, Math.sin(totalTime * 2.2 - 1.2) * 0.3, 0);
+    this.rig.tailTip.rotation.set(0.22, Math.sin(totalTime * 2.2 - 1.8) * 0.32, 0);
 
-    if (s.phase === 'idle') {
-      updateTaboonPlayerIdle(this.taboon, s, clampedDt, totalTime);
-      this.taboon.syncRig();
+    if (this.state.phase === 'idle') {
+      updateTaboonFpIdle(this.rig, this.state, clampedDt, totalTime);
+      updateTaboonFpArms(this.rig);
+      this.applyJointOverrides();
       return;
     }
 
-    const animDt = clampedDt * this.animationSpeed;
-    s.phaseTimer += animDt;
-
-    const done = stepTaboonPlayerAction(this.taboon, s, animDt, totalTime);
+    this.state.phaseTimer += clampedDt * this.animationSpeed;
+    const { done, resetAfterEat } = stepTaboonFpAction(this.rig, this.state);
     if (done) {
-      const drawCb = s.drawCallbacks?.onComplete;
-      const eatCb = s.eatCallbacks?.onComplete;
-      this.resetToIdle();
-      drawCb?.();
-      eatCb?.();
+      if (resetAfterEat) {
+        const cb = this.state.eatCallbacks?.onComplete;
+        this.resetToIdle();
+        cb?.();
+      } else {
+        const cb = this.state.drawCallbacks?.onComplete;
+        this.state.drawCallbacks = null;
+        cb?.();
+      }
       return;
     }
 
-    this.taboon.syncRig();
+    updateTaboonFpArms(this.rig);
+    this.applyJointOverrides();
+  }
+
+  private applyJointOverrides(): void {
+    if (this.jointOverrides.size === 0) return;
+    for (const joint of this.rigJoints) {
+      const ov = this.jointOverrides.get(joint.name);
+      if (ov) joint.group.rotation.copy(ov);
+    }
   }
 }

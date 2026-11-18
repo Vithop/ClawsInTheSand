@@ -328,7 +328,7 @@ export default function App() {
       setIsAnimatingMove(true);
       setBannerNotice(
         mover === 'cat'
-          ? 'Taboon is bounding over to scratch...'
+          ? 'Taboon is lifting paw to scratch...'
           : 'Buster is placing a paw print...'
       );
 

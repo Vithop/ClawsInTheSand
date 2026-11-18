@@ -1,8 +1,6 @@
 import * as THREE from 'three';
 import { soundManager } from '../../audio/soundEffects';
-import { type EatAnimCallback } from './rigTypes';
-import { applyTaboonRunGait, type TaboonAnimRig, updateTaboonIdleMotion } from './taboonAnimations';
-import { type TaboonCharacter } from './taboonCharacter';
+import { type EatAnimCallback, solveTwoBoneIK } from './rigTypes';
 
 export interface DrawAnimCallback {
   onStroke1Progress?: (progress: number) => void;
@@ -11,394 +9,415 @@ export interface DrawAnimCallback {
   onParticleEmit?: (pos: THREE.Vector3, dir: THREE.Vector3) => void;
 }
 
-export type TaboonPlayerPhase =
+export type TaboonFpPhase =
   | 'idle'
-  | 'walk_to_cell'
-  | 'scratch_lift'
-  | 'scratch_stroke1'
-  | 'scratch_reposition'
-  | 'scratch_stroke2'
-  | 'walk_back'
-  | 'eating_walk_to'
+  | 'lifting'
+  | 'reaching'
+  | 'stroke1'
+  | 'reposition'
+  | 'stroke2'
+  | 'returning'
   | 'eating_reach'
+  | 'eating_pickup'
   | 'eating_chew'
-  | 'eating_walk_back';
+  | 'eating_return';
 
-export const TABOON_REST_POS = new THREE.Vector3(-1.12, 0, -0.26);
-export const TABOON_REST_YAW = 1.25;
-export const TABOON_SCALE = 1.05;
-const CROUCH_SHOULDER_LOCAL = new THREE.Vector3(0.095, 0.23, 0.19);
-const MAX_LOCAL_REACH = 0.285;
+export const UPPER_ARM_LEN = 0.36;
+export const FOREARM_LEN = 0.38;
+export const REST_PAW_LEFT = new THREE.Vector3(-0.68, 0.08, 0.48);
+export const REST_PAW_RIGHT = new THREE.Vector3(0.68, 0.08, 0.48);
+export const SHOULDER_LEFT = new THREE.Vector3(-0.56, 0.38, 1.08);
+export const SHOULDER_RIGHT = new THREE.Vector3(0.56, 0.38, 1.08);
 
-const _tmpWorld = new THREE.Vector3();
-const _tmpLocal = new THREE.Vector3();
+const _wristTarget = new THREE.Vector3();
+const _wristOffset = new THREE.Vector3(0, 0.06, 0.07);
+const _poleRight = new THREE.Vector3(-0.18, -0.55, 0.65);
+const _poleLeft = new THREE.Vector3(0.18, -0.55, 0.65);
+const _worldTmp = new THREE.Vector3();
 
-export interface TaboonPlayerMotionState {
-  phase: TaboonPlayerPhase;
+export interface TaboonFpRig {
+  leftPaw: THREE.Group;
+  rightPaw: THREE.Group;
+  leftUpperArm: THREE.Group;
+  leftElbow: THREE.Group;
+  leftForearm: THREE.Group;
+  rightUpperArm: THREE.Group;
+  rightElbow: THREE.Group;
+  rightForearm: THREE.Group;
+  leftToes: THREE.Group[];
+  rightToes: THREE.Group[];
+  torsoGroup: THREE.Group;
+  tailBase: THREE.Group;
+  tailMid1: THREE.Group;
+  tailMid2: THREE.Group;
+  tailTip: THREE.Group;
+  setClawExtension: (t: number) => void;
+}
+
+export interface TaboonFpState {
+  phase: TaboonFpPhase;
   phaseTimer: number;
   phaseDuration: number;
-  gaitCycle: number;
+  startPos: THREE.Vector3;
+  targetPos: THREE.Vector3;
+  cellWorldPos: THREE.Vector3;
+  targetTrackPos: THREE.Vector3;
+  lastHoverPoint: THREE.Vector3;
+  prevTrackPos: THREE.Vector3;
   isTracking: boolean;
   isHoveringCell: boolean;
-  hoverWorldPoint: THREE.Vector3;
-  lookYaw: number;
-  lookPitch: number;
-  readyLift: number;
-  petTimer: number;
+  currentClawExt: number;
   happyWaveTimer: number;
-  startGroupPos: THREE.Vector3;
-  targetGroupPos: THREE.Vector3;
-  startYaw: number;
-  targetYaw: number;
-  startPawLocal: THREE.Vector3;
-  targetPawLocal: THREE.Vector3;
-  targetCellPos: THREE.Vector3;
+  trackVelX: number;
+  trackVelZ: number;
   drawCallbacks: DrawAnimCallback | null;
   eatCallbacks: EatAnimCallback | null;
+  eatTargetPos: THREE.Vector3;
   eatPickupFired: boolean;
   eatBiteIndex: number;
 }
 
-export function lerpTaboonAngle(a: number, b: number, t: number): number {
-  const diff = Math.atan2(Math.sin(b - a), Math.cos(b - a));
-  return a + diff * t;
+function applyLimbStretch(limb: THREE.Group, stretch: number): void {
+  const thin = 1 / Math.pow(stretch, 0.35);
+  limb.children.forEach((child, i) => {
+    if (i === 0) {
+      child.scale.set(thin, stretch, thin);
+    } else if (i >= 1 && child instanceof THREE.Mesh) {
+      if (child.userData.baseY === undefined) child.userData.baseY = child.position.y;
+      child.position.y = (child.userData.baseY as number) * stretch;
+      child.scale.set(thin, thin, thin);
+    }
+  });
 }
 
-function worldToClampedLocalPaw(
-  taboon: TaboonCharacter,
-  wx: number,
-  wy: number,
-  wz: number,
-  out: THREE.Vector3
-): THREE.Vector3 {
-  taboon.group.updateMatrixWorld(true);
-  _tmpWorld.set(wx, wy, wz);
-  taboon.group.worldToLocal(out.copy(_tmpWorld));
-
-  _tmpLocal.subVectors(out, CROUCH_SHOULDER_LOCAL);
-  const len = _tmpLocal.length();
-  if (len > MAX_LOCAL_REACH) {
-    _tmpLocal.multiplyScalar(MAX_LOCAL_REACH / len);
-    out.copy(CROUCH_SHOULDER_LOCAL).add(_tmpLocal);
-  }
-  out.y = Math.max(0.01, out.y);
-  return out;
+function solveStretchyArm(
+  shoulder: THREE.Vector3,
+  paw: THREE.Group,
+  pole: THREE.Vector3,
+  upper: THREE.Group,
+  elbow: THREE.Group,
+  forearm: THREE.Group
+): void {
+  _wristTarget.copy(paw.position).add(_wristOffset);
+  const dist = _wristTarget.distanceTo(shoulder);
+  const stretch = Math.max(1, dist / ((UPPER_ARM_LEN + FOREARM_LEN) * 0.97));
+  solveTwoBoneIK(
+    shoulder,
+    _wristTarget,
+    UPPER_ARM_LEN * stretch,
+    FOREARM_LEN * stretch,
+    pole,
+    upper,
+    elbow
+  );
+  applyLimbStretch(upper, stretch);
+  applyLimbStretch(forearm, stretch);
 }
 
-function plantSupportPaws(rig: TaboonAnimRig, includeFrontRight = false): void {
-  rig.frontLeftPaw.position.copy(rig.restFrontLeft);
-  rig.backLeftPaw.position.copy(rig.restBackLeft);
-  rig.backRightPaw.position.copy(rig.restBackRight);
-  rig.frontLeftPaw.rotation.set(0, 0, 0);
-  rig.backLeftPaw.rotation.set(0, 0, 0);
-  rig.backRightPaw.rotation.set(0, 0, 0);
-  if (includeFrontRight) {
-    rig.frontRightPaw.position.copy(rig.restFrontRight);
-    rig.frontRightPaw.rotation.set(0, 0, 0);
-  }
+export function updateTaboonFpArms(rig: TaboonFpRig): void {
+  solveStretchyArm(
+    SHOULDER_RIGHT,
+    rig.rightPaw,
+    _poleRight,
+    rig.rightUpperArm,
+    rig.rightElbow,
+    rig.rightForearm
+  );
+  solveStretchyArm(
+    SHOULDER_LEFT,
+    rig.leftPaw,
+    _poleLeft,
+    rig.leftUpperArm,
+    rig.leftElbow,
+    rig.leftForearm
+  );
 }
 
-function applyScratchCrouch(rig: TaboonAnimRig, amount: number): void {
-  rig.torsoGroup.position.set(0, rig.torsoRestPos.y - amount * 0.065, amount * 0.025);
-  rig.torsoGroup.rotation.set(amount * 0.2, 0, 0);
-  rig.neckGroup.rotation.set(THREE.MathUtils.lerp(0.1, 0.44, amount), 0, 0);
-  rig.headGroup.rotation.set(THREE.MathUtils.lerp(-0.05, 0.28, amount), 0, 0);
-  plantSupportPaws(rig, false);
+function animateToeBeans(toes: THREE.Group[], totalTime: number, isWaving: boolean): void {
+  toes.forEach((toe, idx) => {
+    const baseY = (toe.userData.baseY as number) ?? toe.position.y;
+    if (toe.userData.baseY === undefined) toe.userData.baseY = baseY;
+    if (isWaving) {
+      const wiggle = Math.sin(totalTime * 22 + idx * 1.1);
+      toe.position.y = baseY + Math.max(0, wiggle) * 0.008;
+      toe.rotation.x = wiggle * 0.25;
+    } else {
+      toe.position.y = baseY;
+      toe.rotation.x = 0;
+    }
+  });
 }
 
 /**
- * Updates Taboon's sideline idle motion, cursor look tracking, and pet happy paw wave.
+ * Updates first-person Taboon foreground paws during idle hovering and happy pet waves.
  */
-export function updateTaboonPlayerIdle(
-  taboon: TaboonCharacter,
-  s: TaboonPlayerMotionState,
+export function updateTaboonFpIdle(
+  rig: TaboonFpRig,
+  s: TaboonFpState,
   clampedDt: number,
   totalTime: number
 ): void {
-  const rig = taboon.animRig;
-  const overrides = taboon.getJointOverrides();
-
-  const petBoost = s.petTimer > 0 ? 1.65 : 1.0;
-  const tTail = totalTime * 2.1 * petBoost;
-  rig.tailBase.rotation.set(-0.85 + (s.petTimer > 0 ? -0.25 : 0), Math.sin(tTail) * 0.24, 0);
-  rig.tailMid1.rotation.set(0.42, Math.sin(tTail - 0.6) * 0.28, 0);
-  rig.tailMid2.rotation.set(0.35, Math.sin(tTail - 1.2) * 0.3, 0);
-  rig.tailTip.rotation.set(0.22, Math.sin(tTail - 1.8) * 0.32, 0);
-
-  updateTaboonIdleMotion(rig, totalTime, s.petTimer, overrides);
-
-  const smooth = 1 - Math.exp(-10 * clampedDt);
-  let desiredYaw = 0;
-  let desiredPitch = 0;
-  if (s.isTracking && s.happyWaveTimer <= 0) {
-    taboon.group.updateMatrixWorld(true);
-    taboon.group.worldToLocal(_tmpLocal.copy(s.hoverWorldPoint));
-    desiredYaw = THREE.MathUtils.clamp(
-      Math.atan2(_tmpLocal.x, Math.max(0.15, _tmpLocal.z)) * 0.55,
-      -0.75,
-      0.75
-    );
-    desiredPitch = THREE.MathUtils.clamp(0.18 - _tmpLocal.y * 0.15, -0.1, 0.32);
-  }
-  s.lookYaw = THREE.MathUtils.lerp(s.lookYaw, desiredYaw, smooth);
-  s.lookPitch = THREE.MathUtils.lerp(s.lookPitch, desiredPitch, smooth);
-
-  if (!overrides.has('neck')) {
-    rig.neckGroup.rotation.y += s.lookYaw * 0.45;
-    rig.neckGroup.rotation.x += s.lookPitch * 0.5;
-  }
-  if (!overrides.has('head')) {
-    rig.headGroup.rotation.y += s.lookYaw * 0.55;
-    rig.headGroup.rotation.x += s.lookPitch * 0.5;
-  }
-
+  const breath = Math.sin(totalTime * 2.5) * 0.01;
   if (s.happyWaveTimer > 0) {
-    const env = Math.sin((s.happyWaveTimer / 1.05) * Math.PI);
-    const wave = Math.sin(totalTime * 20) * 0.045;
-    rig.torsoGroup.rotation.x -= env * 0.14;
-    rig.frontRightPaw.position.set(
-      rig.restFrontRight.x + 0.035 + wave,
-      env * 0.27,
-      rig.restFrontRight.z + env * 0.12
-    );
-    rig.frontRightPaw.rotation.set(-env * 0.95, 0, wave * 4.0);
-    taboon.setClawExtension(env * 0.45);
-    return;
+    s.happyWaveTimer = Math.max(0, s.happyWaveTimer - clampedDt);
   }
 
-  const targetReady = s.isTracking && s.isHoveringCell ? 1 : 0;
-  s.readyLift = THREE.MathUtils.lerp(s.readyLift, targetReady, smooth);
-  rig.frontRightPaw.position.set(
-    rig.restFrontRight.x,
-    s.readyLift * 0.055,
-    rig.restFrontRight.z + s.readyLift * 0.045
-  );
-  rig.frontRightPaw.rotation.set(-s.readyLift * 0.32, 0, 0);
-  plantSupportPaws(rig, false);
-  taboon.setClawExtension(s.readyLift * 0.55);
+  const isWaving = s.happyWaveTimer > 0;
+  const waveEnv = isWaving ? Math.sin((s.happyWaveTimer / 0.85) * Math.PI) : 0;
+  const waveOffset = isWaving ? Math.sin(s.happyWaveTimer * 22) * 0.08 : 0;
+  const waveLift = waveEnv * 0.16;
+  const beanPeekPitch = waveEnv * 0.42;
+
+  if (s.isTracking) {
+    const t = 1 - Math.exp(-15 * clampedDt);
+    rig.rightPaw.position.lerp(s.targetTrackPos, t);
+    rig.rightPaw.position.y += breath * 0.3 + waveLift * 0.45;
+
+    if (clampedDt > 0.0001) {
+      const instVelX = (rig.rightPaw.position.x - s.prevTrackPos.x) / clampedDt;
+      const instVelZ = (rig.rightPaw.position.z - s.prevTrackPos.z) / clampedDt;
+      s.trackVelX = THREE.MathUtils.lerp(s.trackVelX, instVelX, t);
+      s.trackVelZ = THREE.MathUtils.lerp(s.trackVelZ, instVelZ, t);
+    }
+    s.prevTrackPos.copy(rig.rightPaw.position);
+
+    const dx = s.lastHoverPoint.x - rig.rightPaw.position.x;
+    const dz = s.lastHoverPoint.z - rig.rightPaw.position.z;
+    const targetAngleY = Math.atan2(dx, -dz) * 0.65;
+    const reachDepth = Math.min(1, Math.abs(rig.rightPaw.position.z - REST_PAW_RIGHT.z) / 0.8);
+    const velocityPitch = THREE.MathUtils.clamp(-s.trackVelZ * 0.04, -0.14, 0.14);
+    const velocityRoll = THREE.MathUtils.clamp(-s.trackVelX * 0.08, -0.22, 0.22);
+    const targetAngleX =
+      THREE.MathUtils.lerp(-0.08, -0.25, reachDepth) + velocityPitch + beanPeekPitch;
+    const targetAngleZ = (rig.rightPaw.position.x - REST_PAW_RIGHT.x) * 0.22 + velocityRoll;
+
+    rig.rightPaw.rotation.y = THREE.MathUtils.lerp(rig.rightPaw.rotation.y, targetAngleY, t);
+    rig.rightPaw.rotation.x = THREE.MathUtils.lerp(rig.rightPaw.rotation.x, targetAngleX, t);
+    rig.rightPaw.rotation.z = THREE.MathUtils.lerp(rig.rightPaw.rotation.z, targetAngleZ, t);
+
+    const targetClawExt = s.isHoveringCell
+      ? 0.85
+      : Math.min(0.45, Math.abs(rig.rightPaw.position.z - REST_PAW_RIGHT.z) * 0.5);
+    s.currentClawExt = THREE.MathUtils.lerp(s.currentClawExt, targetClawExt, t);
+    rig.setClawExtension(s.currentClawExt);
+
+    const shiftX = (rig.rightPaw.position.x - REST_PAW_RIGHT.x) * 0.05;
+    const shiftZ = (rig.rightPaw.position.z - REST_PAW_RIGHT.z) * 0.04;
+    rig.leftPaw.position.set(
+      REST_PAW_LEFT.x - shiftX + waveOffset,
+      REST_PAW_LEFT.y + breath + waveLift,
+      REST_PAW_LEFT.z - shiftZ
+    );
+    rig.leftPaw.rotation.x = -0.05 + beanPeekPitch;
+    rig.leftPaw.rotation.z = waveOffset * 2.2;
+  } else {
+    const t = 1 - Math.exp(-9 * clampedDt);
+    s.trackVelX = THREE.MathUtils.lerp(s.trackVelX, 0, t);
+    s.trackVelZ = THREE.MathUtils.lerp(s.trackVelZ, 0, t);
+    rig.rightPaw.position.lerp(REST_PAW_RIGHT, t);
+    s.prevTrackPos.copy(rig.rightPaw.position);
+    rig.rightPaw.position.y = REST_PAW_RIGHT.y + breath + waveLift * 0.6;
+    rig.rightPaw.rotation.x = THREE.MathUtils.lerp(rig.rightPaw.rotation.x, -0.05 + beanPeekPitch, t);
+    rig.rightPaw.rotation.y = THREE.MathUtils.lerp(rig.rightPaw.rotation.y, 0, t);
+    rig.rightPaw.rotation.z = THREE.MathUtils.lerp(rig.rightPaw.rotation.z, waveOffset * 1.8, t);
+
+    s.currentClawExt = THREE.MathUtils.lerp(s.currentClawExt, isWaving ? 0.45 : 0, t);
+    rig.setClawExtension(s.currentClawExt);
+
+    rig.leftPaw.position.lerp(REST_PAW_LEFT, t);
+    rig.leftPaw.position.x += waveOffset;
+    rig.leftPaw.position.y = REST_PAW_LEFT.y + breath + waveLift;
+    rig.leftPaw.rotation.x = -0.05 + beanPeekPitch;
+    rig.leftPaw.rotation.z = waveOffset * 2.2;
+  }
+
+  animateToeBeans(rig.rightToes, totalTime, isWaving);
+  animateToeBeans(rig.leftToes, totalTime + 0.4, isWaving);
 }
 
 /**
- * Advances active scratch / eat locomotion phases. Returns true when finished and back at rest.
+ * Steps first-person scratch X & souvenir eating paw phases. Returns true on completion.
  */
-export function stepTaboonPlayerAction(
-  taboon: TaboonCharacter,
-  s: TaboonPlayerMotionState,
-  animDt: number,
-  totalTime: number
-): boolean {
-  const rig = taboon.animRig;
-  const overrides = taboon.getJointOverrides();
+export function stepTaboonFpAction(
+  rig: TaboonFpRig,
+  s: TaboonFpState
+): { done: boolean; resetAfterEat: boolean } {
   const progress = Math.min(1, s.phaseTimer / Math.max(s.phaseDuration, 0.001));
   const ease = progress * progress * (3 - 2 * progress);
 
   switch (s.phase) {
-    case 'walk_to_cell':
-    case 'eating_walk_to': {
-      taboon.group.position.lerpVectors(s.startGroupPos, s.targetGroupPos, ease);
-      taboon.group.rotation.y = lerpTaboonAngle(s.startYaw, s.targetYaw, ease);
-      s.gaitCycle += animDt * 2.5;
-      applyTaboonRunGait(rig, s.gaitCycle, overrides);
+    case 'lifting': {
+      rig.rightPaw.position.lerpVectors(s.startPos, s.targetPos, ease);
+      rig.rightPaw.rotation.x = THREE.MathUtils.lerp(-0.08, -0.25, ease);
+      rig.setClawExtension(ease * 0.5);
       if (progress >= 1) {
-        taboon.group.position.copy(s.targetGroupPos);
-        taboon.group.rotation.y = s.targetYaw;
-        plantSupportPaws(rig, true);
-        if (s.phase === 'walk_to_cell') {
-          s.phase = 'scratch_lift';
-          s.phaseTimer = 0;
-          s.phaseDuration = 0.14;
-          s.startPawLocal.copy(rig.restFrontRight);
-          worldToClampedLocalPaw(
-            taboon,
-            s.targetCellPos.x - 0.16,
-            0.15,
-            s.targetCellPos.z - 0.16,
-            s.targetPawLocal
-          );
-        } else {
-          s.phase = 'eating_reach';
-          s.phaseTimer = 0;
-          s.phaseDuration = 0.25;
-        }
+        s.phase = 'reaching';
+        s.phaseTimer = 0;
+        s.phaseDuration = 0.28;
+        s.startPos.copy(rig.rightPaw.position);
+        s.targetPos.set(s.cellWorldPos.x - 0.22, 0.35, s.cellWorldPos.z - 0.22);
       }
-      return false;
+      return { done: false, resetAfterEat: false };
     }
 
-    case 'scratch_lift': {
-      applyScratchCrouch(rig, ease);
-      rig.frontRightPaw.position.lerpVectors(s.startPawLocal, s.targetPawLocal, ease);
-      rig.frontRightPaw.rotation.set(-ease * 0.45, 0, 0);
-      taboon.setClawExtension(ease);
+    case 'reaching': {
+      rig.rightPaw.position.lerpVectors(s.startPos, s.targetPos, ease);
+      rig.setClawExtension(0.5 + ease * 0.5);
       if (progress >= 1) {
-        s.phase = 'scratch_stroke1';
+        s.phase = 'stroke1';
         s.phaseTimer = 0;
-        s.phaseDuration = 0.3;
-        s.startPawLocal.copy(rig.frontRightPaw.position);
-        worldToClampedLocalPaw(
-          taboon,
-          s.targetCellPos.x + 0.16,
-          0.015,
-          s.targetCellPos.z + 0.16,
-          s.targetPawLocal
-        );
+        s.phaseDuration = 0.4;
+        s.startPos.copy(rig.rightPaw.position);
+        s.targetPos.set(s.cellWorldPos.x + 0.22, 0.02, s.cellWorldPos.z + 0.22);
         soundManager.playPawScrape(true);
       }
-      return false;
+      return { done: false, resetAfterEat: false };
     }
 
-    case 'scratch_stroke1': {
-      applyScratchCrouch(rig, 1);
-      rig.frontRightPaw.position.lerpVectors(s.startPawLocal, s.targetPawLocal, progress);
-      rig.frontRightPaw.rotation.set(
-        THREE.MathUtils.lerp(-0.45, 0.18, progress),
-        0,
-        Math.sin(progress * Math.PI) * 0.18
-      );
+    case 'stroke1': {
+      rig.rightPaw.position.lerpVectors(s.startPos, s.targetPos, progress);
+      rig.rightPaw.rotation.z = Math.sin(progress * Math.PI) * 0.2;
       s.drawCallbacks?.onStroke1Progress?.(progress);
       if (s.drawCallbacks?.onParticleEmit && progress > 0.1 && progress < 0.9) {
-        rig.frontRightPaw.getWorldPosition(_tmpWorld);
-        s.drawCallbacks.onParticleEmit(
-          _tmpWorld.clone(),
-          new THREE.Vector3(0.4, 0.8, 0.4).normalize()
-        );
+        const tip = rig.rightPaw.position.clone().add(new THREE.Vector3(0, -0.02, -0.1));
+        s.drawCallbacks.onParticleEmit(tip, new THREE.Vector3(1, 0.5, 1).normalize());
       }
       if (progress >= 1) {
-        s.phase = 'scratch_reposition';
+        s.phase = 'reposition';
         s.phaseTimer = 0;
-        s.phaseDuration = 0.14;
-        s.startPawLocal.copy(rig.frontRightPaw.position);
-        worldToClampedLocalPaw(
-          taboon,
-          s.targetCellPos.x + 0.16,
-          0.14,
-          s.targetCellPos.z - 0.16,
-          s.targetPawLocal
-        );
+        s.phaseDuration = 0.2;
+        s.startPos.copy(rig.rightPaw.position);
+        s.targetPos.set(s.cellWorldPos.x + 0.22, 0.32, s.cellWorldPos.z - 0.22);
       }
-      return false;
+      return { done: false, resetAfterEat: false };
     }
 
-    case 'scratch_reposition': {
-      applyScratchCrouch(rig, 1);
-      rig.frontRightPaw.position.lerpVectors(s.startPawLocal, s.targetPawLocal, ease);
-      rig.frontRightPaw.position.y += Math.sin(progress * Math.PI) * 0.06;
-      rig.frontRightPaw.rotation.set(THREE.MathUtils.lerp(0.18, -0.45, ease), 0, 0);
+    case 'reposition': {
+      rig.rightPaw.position.lerpVectors(s.startPos, s.targetPos, ease);
+      rig.rightPaw.rotation.z = THREE.MathUtils.lerp(0.2, 0, ease);
       if (progress >= 1) {
-        s.phase = 'scratch_stroke2';
+        s.phase = 'stroke2';
         s.phaseTimer = 0;
-        s.phaseDuration = 0.3;
-        s.startPawLocal.copy(rig.frontRightPaw.position);
-        worldToClampedLocalPaw(
-          taboon,
-          s.targetCellPos.x - 0.16,
-          0.015,
-          s.targetCellPos.z + 0.16,
-          s.targetPawLocal
-        );
+        s.phaseDuration = 0.4;
+        s.startPos.copy(rig.rightPaw.position);
+        s.targetPos.set(s.cellWorldPos.x - 0.22, 0.02, s.cellWorldPos.z + 0.22);
         soundManager.playPawScrape(true);
       }
-      return false;
+      return { done: false, resetAfterEat: false };
     }
 
-    case 'scratch_stroke2': {
-      applyScratchCrouch(rig, 1);
-      rig.frontRightPaw.position.lerpVectors(s.startPawLocal, s.targetPawLocal, progress);
-      rig.frontRightPaw.rotation.set(
-        THREE.MathUtils.lerp(-0.45, 0.18, progress),
-        0,
-        -Math.sin(progress * Math.PI) * 0.18
-      );
+    case 'stroke2': {
+      rig.rightPaw.position.lerpVectors(s.startPos, s.targetPos, progress);
+      rig.rightPaw.rotation.z = -Math.sin(progress * Math.PI) * 0.2;
       s.drawCallbacks?.onStroke2Progress?.(progress);
       if (s.drawCallbacks?.onParticleEmit && progress > 0.1 && progress < 0.9) {
-        rig.frontRightPaw.getWorldPosition(_tmpWorld);
-        s.drawCallbacks.onParticleEmit(
-          _tmpWorld.clone(),
-          new THREE.Vector3(-0.4, 0.8, 0.4).normalize()
-        );
+        const tip = rig.rightPaw.position.clone().add(new THREE.Vector3(0, -0.02, -0.1));
+        s.drawCallbacks.onParticleEmit(tip, new THREE.Vector3(-1, 0.5, 1).normalize());
       }
       if (progress >= 1) {
-        taboon.setClawExtension(0);
-        s.phase = 'walk_back';
+        s.phase = 'returning';
         s.phaseTimer = 0;
-        s.phaseDuration = 0.38;
-        s.startGroupPos.copy(taboon.group.position);
-        s.targetGroupPos.copy(TABOON_REST_POS);
-        s.startYaw = taboon.group.rotation.y;
-        s.targetYaw = Math.atan2(
-          TABOON_REST_POS.x - s.startGroupPos.x,
-          TABOON_REST_POS.z - s.startGroupPos.z
-        );
-        s.gaitCycle = 0;
+        s.phaseDuration = 0.35;
+        s.startPos.copy(rig.rightPaw.position);
+        s.targetPos.copy(REST_PAW_RIGHT);
       }
-      return false;
+      return { done: false, resetAfterEat: false };
+    }
+
+    case 'returning': {
+      const arcY = Math.sin(progress * Math.PI) * 0.25;
+      rig.rightPaw.position.lerpVectors(s.startPos, s.targetPos, ease);
+      rig.rightPaw.position.y += arcY;
+      rig.rightPaw.rotation.set(-0.05, 0, 0);
+      rig.setClawExtension(1 - ease);
+      if (progress >= 1) {
+        s.phase = 'idle';
+        rig.rightPaw.position.copy(REST_PAW_RIGHT);
+        s.prevTrackPos.copy(REST_PAW_RIGHT);
+        rig.setClawExtension(0);
+        return { done: true, resetAfterEat: false };
+      }
+      return { done: false, resetAfterEat: false };
     }
 
     case 'eating_reach': {
-      rig.torsoGroup.position.set(0, rig.torsoRestPos.y - ease * 0.06, ease * 0.03);
-      rig.torsoGroup.rotation.set(ease * 0.28, 0, 0);
-      rig.neckGroup.rotation.set(THREE.MathUtils.lerp(0.1, 0.72, ease), 0, 0);
-      rig.headGroup.rotation.set(THREE.MathUtils.lerp(-0.05, 0.34, ease), 0, 0);
-      rig.jawGroup.rotation.x = ease * 0.38;
-      if (!s.eatPickupFired && progress >= 0.8) {
+      const grabL = new THREE.Vector3(s.eatTargetPos.x - 0.14, s.eatTargetPos.y + 0.02, s.eatTargetPos.z + 0.04);
+      const grabR = new THREE.Vector3(s.eatTargetPos.x + 0.14, s.eatTargetPos.y + 0.02, s.eatTargetPos.z + 0.04);
+      rig.leftPaw.position.lerpVectors(REST_PAW_LEFT, grabL, ease);
+      rig.rightPaw.position.lerpVectors(REST_PAW_RIGHT, grabR, ease);
+      rig.leftPaw.rotation.set(THREE.MathUtils.lerp(0, 0.25, ease), 0, THREE.MathUtils.lerp(0, -0.35, ease));
+      rig.rightPaw.rotation.set(THREE.MathUtils.lerp(0, 0.25, ease), 0, THREE.MathUtils.lerp(0, 0.35, ease));
+      rig.setClawExtension(ease * 0.4);
+      if (progress >= 1) {
+        s.phase = 'eating_pickup';
+        s.phaseTimer = 0;
+        s.phaseDuration = 0.42;
+      }
+      return { done: false, resetAfterEat: false };
+    }
+
+    case 'eating_pickup': {
+      const grabL = new THREE.Vector3(s.eatTargetPos.x - 0.14, s.eatTargetPos.y + 0.02, s.eatTargetPos.z + 0.04);
+      const grabR = new THREE.Vector3(s.eatTargetPos.x + 0.14, s.eatTargetPos.y + 0.02, s.eatTargetPos.z + 0.04);
+      const mouthL = new THREE.Vector3(-0.12, 0.58, 0.72);
+      const mouthR = new THREE.Vector3(0.12, 0.58, 0.72);
+      rig.leftPaw.position.lerpVectors(grabL, mouthL, ease);
+      rig.rightPaw.position.lerpVectors(grabR, mouthR, ease);
+      rig.leftPaw.rotation.set(THREE.MathUtils.lerp(0.25, -0.45, ease), 0, THREE.MathUtils.lerp(-0.35, -0.55, ease));
+      rig.rightPaw.rotation.set(THREE.MathUtils.lerp(0.25, -0.45, ease), 0, THREE.MathUtils.lerp(0.35, 0.55, ease));
+      if (!s.eatPickupFired && progress >= 0.15) {
         s.eatPickupFired = true;
-        taboon.mouthAnchor.updateMatrixWorld(true);
+        rig.rightPaw.updateMatrixWorld(true);
         s.eatCallbacks?.onPickup?.();
       }
       if (progress >= 1) {
         s.phase = 'eating_chew';
         s.phaseTimer = 0;
-        s.phaseDuration = 0.85;
+        s.phaseDuration = 0.95;
       }
-      return false;
+      return { done: false, resetAfterEat: false };
     }
 
     case 'eating_chew': {
-      const chomp = Math.max(0, Math.sin(progress * Math.PI * 6));
-      rig.torsoGroup.position.set(0, rig.torsoRestPos.y - 0.015, 0);
-      rig.torsoGroup.rotation.set(chomp * 0.04, 0, 0);
-      rig.neckGroup.rotation.set(0.12 + chomp * 0.08, Math.sin(totalTime * 4) * 0.08, 0);
-      rig.headGroup.rotation.set(-0.08 + chomp * 0.1, 0, Math.sin(progress * Math.PI * 4) * 0.1);
-      rig.jawGroup.rotation.x = chomp * 0.42;
+      const bobY = Math.sin(progress * Math.PI * 6) * 0.035;
+      const bobZ = Math.cos(progress * Math.PI * 6) * 0.025;
+      rig.leftPaw.position.set(-0.12, 0.58 + bobY, 0.72 + bobZ);
+      rig.rightPaw.position.set(0.12, 0.58 + bobY, 0.72 + bobZ);
+      rig.leftPaw.rotation.set(-0.45 + Math.sin(progress * Math.PI * 6) * 0.1, 0, -0.55);
+      rig.rightPaw.rotation.set(-0.45 + Math.sin(progress * Math.PI * 6) * 0.1, 0, 0.55);
 
       const targetBite = Math.floor(progress * 3);
       if (targetBite > s.eatBiteIndex && s.eatBiteIndex < 3) {
         s.eatCallbacks?.onBite?.(s.eatBiteIndex);
         if (s.eatCallbacks?.onParticleEmit) {
-          taboon.mouthAnchor.getWorldPosition(_tmpWorld);
-          s.eatCallbacks.onParticleEmit(_tmpWorld.clone(), true);
+          rig.rightPaw.getWorldPosition(_worldTmp);
+          s.eatCallbacks.onParticleEmit(_worldTmp.clone(), true);
         }
         s.eatBiteIndex = targetBite;
       }
-
       if (progress >= 1) {
-        s.phase = 'eating_walk_back';
+        s.phase = 'eating_return';
         s.phaseTimer = 0;
-        s.phaseDuration = 0.38;
-        s.startGroupPos.copy(taboon.group.position);
-        s.targetGroupPos.copy(TABOON_REST_POS);
-        s.startYaw = taboon.group.rotation.y;
-        s.targetYaw = Math.atan2(
-          TABOON_REST_POS.x - s.startGroupPos.x,
-          TABOON_REST_POS.z - s.startGroupPos.z
-        );
-        s.gaitCycle = 0;
+        s.phaseDuration = 0.35;
       }
-      return false;
+      return { done: false, resetAfterEat: false };
     }
 
-    case 'walk_back':
-    case 'eating_walk_back': {
-      taboon.group.position.lerpVectors(s.startGroupPos, s.targetGroupPos, ease);
-      taboon.group.rotation.y =
-        progress < 0.72
-          ? lerpTaboonAngle(s.startYaw, s.targetYaw, Math.min(1, progress * 2.2))
-          : lerpTaboonAngle(s.targetYaw, TABOON_REST_YAW, (progress - 0.72) / 0.28);
-      s.gaitCycle += animDt * 2.4;
-      applyTaboonRunGait(rig, s.gaitCycle, overrides);
-      return progress >= 1;
+    case 'eating_return': {
+      const mouthL = new THREE.Vector3(-0.12, 0.58, 0.72);
+      const mouthR = new THREE.Vector3(0.12, 0.58, 0.72);
+      rig.leftPaw.position.lerpVectors(mouthL, REST_PAW_LEFT, ease);
+      rig.rightPaw.position.lerpVectors(mouthR, REST_PAW_RIGHT, ease);
+      rig.leftPaw.rotation.set(THREE.MathUtils.lerp(-0.45, 0, ease), 0, THREE.MathUtils.lerp(-0.55, 0, ease));
+      rig.rightPaw.rotation.set(THREE.MathUtils.lerp(-0.45, 0, ease), 0, THREE.MathUtils.lerp(0.55, 0, ease));
+      rig.setClawExtension(0);
+      if (progress >= 1) {
+        return { done: true, resetAfterEat: true };
+      }
+      return { done: false, resetAfterEat: false };
     }
 
     default:
-      return false;
+      return { done: false, resetAfterEat: false };
   }
 }
