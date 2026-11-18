@@ -427,20 +427,3 @@ export function buildVolleyballNetMesh(): THREE.Group {
 
   return group;
 }
-
-export function buildVolleyballMesh(): THREE.Group {
-  const group = new THREE.Group();
-  group.name = 'Volleyball';
-  const ballMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.35 });
-  const stripeMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35 });
-
-  const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), ballMat);
-  sphere.name = 'BallSphere';
-  group.add(sphere);
-
-  const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.015, 6, 18), stripeMat);
-  stripe.name = 'BallStripe';
-  group.add(stripe);
-
-  return group;
-}

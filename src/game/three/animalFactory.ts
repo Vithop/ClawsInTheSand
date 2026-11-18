@@ -10,7 +10,6 @@ import {
   buildSharkMesh,
   buildSpiralConchMesh,
   buildStarfishMesh,
-  buildVolleyballMesh,
   buildVolleyballNetMesh,
 } from './beachProps';
 import { populateSouvenirGroup } from './souvenirMeshBuilder';
@@ -167,7 +166,7 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     sourceFile: 'src/game/three/beachSeaCreatures.ts',
     defaultCameraPos: [3.2, 2.1, 4.6],
     defaultTarget: [0, 0.75, 0],
-    description: 'Water volleyball rally scene with Octopus, Shark, gridded Net, and bouncing Volleyball.',
+    description: 'Water volleyball rally scene with Octopus, Shark, gridded Net, and bouncing Beach Ball.',
   },
   {
     id: 'beachBall',
@@ -365,7 +364,8 @@ export function createEditorAnimal(id: AnimalId): LoadedAnimalInstance {
     net.position.set(0, 0, 0);
     root.add(net);
 
-    const ball = buildVolleyballMesh();
+    const ball = buildBeachBallMesh();
+    ball.scale.setScalar(0.9);
     ball.position.set(0, 1.2, 0);
     root.add(ball);
 

@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import {
   buildOctopusMesh,
   buildSharkMesh,
-  buildVolleyballMesh,
   buildVolleyballNetMesh,
 } from './beachSeaCreatures';
 import {
@@ -17,7 +16,6 @@ import {
 export {
   buildOctopusMesh,
   buildSharkMesh,
-  buildVolleyballMesh,
   buildVolleyballNetMesh,
   buildBeachBallMesh,
   buildPalmTreeMesh,
@@ -136,7 +134,8 @@ export function populateBeachProps(scene: THREE.Scene): BeachPropsHandle {
   volleyballNet.position.set(0, 0, -5.2);
   scene.add(volleyballNet);
 
-  const volleyball = buildVolleyballMesh();
+  const volleyball = buildBeachBallMesh();
+  volleyball.scale.setScalar(0.9);
   volleyball.position.set(0, 1.2, -5.2);
   scene.add(volleyball);
 
