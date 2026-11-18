@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { CatPaws } from './catPaws';
+import { TaboonPlayerController } from './taboonPlayerController';
 import { DogCharacter } from './dogCharacter';
 import { DynamicSandBoardTexture, createSandTexture } from './beachTextures';
 import { createBeachEnvironment, type BeachEnvironmentController, type TimeOfDay } from './beachEnvironment';
@@ -42,7 +42,7 @@ export interface SandParticle3D {
 export class BeachScene3D {
   public container: HTMLElement; public renderer: THREE.WebGLRenderer;
   public scene: THREE.Scene; public camera: THREE.PerspectiveCamera;
-  public env: BeachEnvironmentController; public catPaws: CatPaws;
+  public env: BeachEnvironmentController; public catPaws: TaboonPlayerController;
   public dog: DogCharacter; public boardTexture: DynamicSandBoardTexture;
   public boardPlane: THREE.Mesh; public cellBoxes: THREE.Mesh[] = [];
   public waveMesh: THREE.Mesh; public waveActive = false; public waveY = -6;
@@ -152,7 +152,7 @@ export class BeachScene3D {
     });
 
     this.cleanupOrbitControls = this.setupOrbitDragControls();
-    this.catPaws = new CatPaws(); this.scene.add(this.catPaws.group);
+    this.catPaws = new TaboonPlayerController(); this.scene.add(this.catPaws.group);
     this.dog = new DogCharacter(); this.scene.add(this.dog.group);
     this.waveMesh = buildOceanTideWaveMesh(); this.scene.add(this.waveMesh);
     this.souvenirGroup = new THREE.Group(); this.scene.add(this.souvenirGroup);
@@ -264,7 +264,7 @@ export class BeachScene3D {
     this.lastPetTimeMs[who] = nowMs;
     if (who === 'cat') {
       this.catPaws.triggerHappyWave(); soundManager.playCatPurr();
-      this.emitSandParticles(new THREE.Vector3(0.32, 0.22, 0.48), new THREE.Vector3(0, 1, 0), 8);
+      this.emitSandParticles(this.catPaws.getPetParticlePos(), new THREE.Vector3(0, 1, 0), 8);
     } else {
       this.dog.triggerPetReaction(); soundManager.playDogBark();
       this.emitSandParticles(new THREE.Vector3(0, 0.65, -1.45), new THREE.Vector3(0, 1, 0.3), 10);
@@ -410,29 +410,18 @@ export class BeachScene3D {
             this.souvenirAttachedToMouth = true;
             return;
           }
-          if (species === 'cat') {
-            this.catPaws.rightPaw.add(this.souvenirGroup);
-            this.souvenirGroup.position.set(-0.12, 0.06, -0.02);
-            this.souvenirGroup.rotation.set(0.25, 0, 0);
-            this.souvenirGroup.scale.setScalar(0.85);
-          } else {
-            const anchor = actor.getMouthAnchor();
-            anchor.add(this.souvenirGroup);
-            this.souvenirGroup.position.set(0, 0, 0);
-            this.souvenirGroup.rotation.set(0, 0, 0);
-            this.souvenirGroup.scale.setScalar(0.75);
-          }
+          const anchor = actor.getMouthAnchor();
+          anchor.add(this.souvenirGroup);
+          this.souvenirGroup.position.set(0, 0, 0);
+          this.souvenirGroup.rotation.set(0, 0, 0);
+          this.souvenirGroup.scale.setScalar(species === 'cat' ? 0.65 : 0.75);
           this.souvenirAttachedToMouth = true;
         },
         onBite: (biteIndex) => {
           if (this.isDestroyed || !this.isEatingSouvenir || isKitten) return;
           soundManager.playEatBite(species, biteIndex);
           const mouthPos = new THREE.Vector3();
-          if (species === 'cat') {
-            this.catPaws.rightPaw.getWorldPosition(mouthPos);
-          } else {
-            actor.getMouthAnchor().getWorldPosition(mouthPos);
-          }
+          actor.getMouthAnchor().getWorldPosition(mouthPos);
           this.emitSandParticles(mouthPos, new THREE.Vector3(0, 1, 0), 8);
         },
         onParticleEmit: (pos) => {

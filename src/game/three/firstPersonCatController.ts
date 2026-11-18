@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { soundManager } from '../../audio/soundEffects';
 import { clampDeltaTime } from '../interactionGuards';
-import { buildCatArmMesh, buildCatPawMesh } from './catPawMeshBuilder';
+import { buildTaboonFrontLimbSegment, buildTaboonPawMesh } from './taboonLimbBuilder';
+import { createTaboonMaterials } from './taboonMeshBuilder';
 
 export interface ObstacleCollider {
   id: string;
@@ -158,27 +159,26 @@ export class FirstPersonCatController {
     this.fpPawsGroup.visible = false;
     this.camera.add(this.fpPawsGroup);
 
-    const leftBuilt = buildCatPawMesh(true);
+    const taboonMats = createTaboonMaterials();
+    const leftBuilt = buildTaboonPawMesh('FpLeft', taboonMats, false);
     this.leftFpPaw = leftBuilt.paw;
-    this.leftFpPaw.scale.setScalar(0.32);
+    this.leftFpPaw.scale.setScalar(0.95);
     this.leftFpPaw.position.set(-0.14, -0.16, -0.28);
-    this.leftFpPaw.rotation.set(0.18, 0.08, -0.08);
-    this.leftFpArm = buildCatArmMesh();
-    this.leftFpArm.scale.set(0.28, 0.25, 0.28);
+    this.leftFpPaw.rotation.set(-0.18, Math.PI - 0.08, 0.08);
+    this.leftFpArm = buildTaboonFrontLimbSegment('FpLeftArm', 0.24, 0.036, 0.032, taboonMats);
     this.leftFpArm.position.set(-0.16, -0.24, -0.16);
-    this.leftFpArm.rotation.set(1.25, 0, -0.1);
+    this.leftFpArm.rotation.set(-1.25, 0, -0.1);
     this.fpPawsGroup.add(this.leftFpArm, this.leftFpPaw);
 
-    const rightBuilt = buildCatPawMesh(false);
+    const rightBuilt = buildTaboonPawMesh('FpRight', taboonMats, true);
     this.rightFpPaw = rightBuilt.paw;
     this.rightFpClaws = rightBuilt.claws;
-    this.rightFpPaw.scale.setScalar(0.32);
+    this.rightFpPaw.scale.setScalar(0.95);
     this.rightFpPaw.position.set(0.14, -0.16, -0.28);
-    this.rightFpPaw.rotation.set(0.18, -0.08, 0.08);
-    this.rightFpArm = buildCatArmMesh();
-    this.rightFpArm.scale.set(0.28, 0.25, 0.28);
+    this.rightFpPaw.rotation.set(-0.18, Math.PI + 0.08, -0.08);
+    this.rightFpArm = buildTaboonFrontLimbSegment('FpRightArm', 0.24, 0.036, 0.032, taboonMats);
     this.rightFpArm.position.set(0.16, -0.24, -0.16);
-    this.rightFpArm.rotation.set(1.25, 0, 0.1);
+    this.rightFpArm.rotation.set(-1.25, 0, 0.1);
     this.fpPawsGroup.add(this.rightFpArm, this.rightFpPaw);
 
     // Build decal textures & 64-slot ring buffer
@@ -431,14 +431,14 @@ export class FirstPersonCatController {
       const p = 1 - this.scratchTimer / this.scratchDuration;
       const thrust = Math.sin(p * Math.PI);
       this.rightFpPaw.position.set(0.12 - thrust * 0.05, -0.14 - thrust * 0.04, -0.28 - thrust * 0.18);
-      this.rightFpPaw.rotation.set(0.18 - thrust * 0.45, -0.08, 0.08 + thrust * 0.25);
+      this.rightFpPaw.rotation.set(-0.18 + thrust * 0.45, Math.PI + 0.08, -0.08 - thrust * 0.25);
       const clawScale = 0.2 + thrust * 0.8;
       for (const c of this.rightFpClaws) {
         c.scale.setScalar(clawScale);
       }
     } else {
       this.rightFpPaw.position.set(0.14, -0.16 + idleBreath + Math.max(0, rightSwing) * 0.5, -0.28 - rightSwing);
-      this.rightFpPaw.rotation.set(0.18, -0.08, 0.08);
+      this.rightFpPaw.rotation.set(-0.18, Math.PI + 0.08, -0.08);
       for (const c of this.rightFpClaws) {
         c.scale.setScalar(0.2);
       }

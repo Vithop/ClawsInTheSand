@@ -3,7 +3,7 @@ import { soundManager } from '../../audio/soundEffects';
 import { type SouvenirType } from '../souvenirs';
 import { type DynamicSandBoardTexture } from './beachTextures';
 import { type BeachEnvironmentController } from './beachEnvironment';
-import { type CatPaws } from './catPaws';
+import { type TaboonPlayerController } from './taboonPlayerController';
 import { type DogCharacter } from './dogCharacter';
 
 export interface ScenePointerContext {
@@ -14,7 +14,7 @@ export interface ScenePointerContext {
   boardPlane: THREE.Mesh;
   cellBoxes: THREE.Mesh[];
   boardTexture: DynamicSandBoardTexture;
-  catPaws: CatPaws;
+  catPaws: TaboonPlayerController;
   dog: DogCharacter;
   env: BeachEnvironmentController;
   souvenirGroup: THREE.Group;
@@ -30,7 +30,7 @@ export interface ScenePointerContext {
 }
 
 /**
- * Composes pointer raycasting for board cells, souvenirs, Buster, Whiskers' 3D paws, and the beach crab.
+ * Composes pointer raycasting for board cells, souvenirs, Buster, Taboon the spotted tabby, and the beach crab.
  */
 export function bindBeachScenePointerEvents(ctx: ScenePointerContext): () => void {
   const { dom, raycaster, mouse, camera } = ctx;

@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { DogCharacter } from './dogCharacter';
-import { CatPaws } from './catPaws';
 import { TaboonCharacter } from './taboonCharacter';
 import { buildCrabMesh, buildSeagullMesh } from './beachEnvironment';
 import {
@@ -25,7 +24,6 @@ export type AssetCategory = 'characters' | 'souvenirs' | 'props';
 
 export type AnimalId =
   | 'dog'
-  | 'cat'
   | 'taboon'
   | 'shark'
   | 'octopus'
@@ -78,25 +76,14 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     hasRigPresets: true,
   },
   {
-    id: 'cat',
-    category: 'characters',
-    label: 'Whiskers (Cat)',
-    emoji: '🐱',
-    sourceFile: 'src/game/three/catPaws.ts & catPawMeshBuilder.ts',
-    defaultCameraPos: [1.55, 1.05, 2.05],
-    defaultTarget: [0, 0.38, 0.2],
-    description: 'Player cat with articulated 2-bone paws, retractable claws, expressive ears, whiskers, and 3-segment tail.',
-    hasRigPresets: true,
-  },
-  {
     id: 'taboon',
     category: 'characters',
-    label: 'Taboon (Spotted Tabby)',
+    label: 'Taboon (Cat)',
     emoji: '🐆',
     sourceFile: 'src/game/three/taboonCharacter.ts & taboonMeshBuilder.ts',
     defaultCameraPos: [1.35, 0.78, 1.65],
     defaultTarget: [0, 0.32, 0.02],
-    description: 'Full 4-legged spotted tabby cat with sculpted feline anatomy, articulated knees & hocks, glossy eyes, and 4-segment ringed tail.',
+    description: 'Player spotted tabby cat with sculpted feline anatomy, articulated knees & hocks, glossy eyes, and 4-segment ringed tail.',
     hasRigPresets: true,
     rigPresets: ['idle', 'walk', 'run', 'scratch', 'wave', 'eat'],
   },
@@ -282,34 +269,6 @@ export function createEditorAnimal(id: AnimalId): LoadedAnimalInstance {
         setAnimationSpeed: (speed) => dog.setAnimationSpeed(speed),
         getAnimationSpeed: () => dog.getAnimationSpeed(),
         triggerPet: () => dog.triggerPetReaction(),
-      },
-    };
-  }
-
-  if (id === 'cat') {
-    const cat = new CatPaws();
-    cat.group.name = 'WhiskersCat';
-    const pivot = new THREE.Group();
-    pivot.name = 'CatStudioCenter';
-    pivot.rotation.y = Math.PI;
-    cat.group.position.set(0, 0, -1.35);
-    pivot.add(cat.group);
-    assignFriendlyNames(cat.group);
-    root.add(pivot);
-    return {
-      root,
-      update: (dt, totalTime) => {
-        cat.update(dt, totalTime);
-      },
-      rig: {
-        getRigJoints: () => cat.getRigJoints(),
-        setJointOverride: (name, euler) => cat.setJointOverride(name, euler),
-        clearJointOverrides: () => cat.clearJointOverrides(),
-        setScrubPhase: (phase) => cat.setScrubPhase(phase),
-        triggerPreset: (preset) => cat.triggerPreset(preset),
-        setAnimationSpeed: (speed) => cat.setAnimationSpeed(speed),
-        getAnimationSpeed: () => cat.getAnimationSpeed(),
-        triggerPet: () => cat.triggerHappyWave(),
       },
     };
   }
