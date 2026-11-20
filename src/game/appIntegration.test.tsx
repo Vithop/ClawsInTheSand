@@ -211,7 +211,7 @@ describe('App React integration (happy-dom + fake timers)', () => {
     // Companion petting via [P] and alternating Buster click across cooldown
     fireEvent.keyDown(window, { key: 'p' });
     act(() => vi.advanceTimersByTime(400));
-    fireEvent.click(screen.getByLabelText(/Buster.*Click to pet/i));
+    fireEvent.click(screen.getByRole('button', { name: /Buster.*Click to pet/i }));
     act(() => vi.advanceTimersByTime(400));
     fireEvent.keyDown(window, { key: 'p' });
     act(() => vi.advanceTimersByTime(1700));

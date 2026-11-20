@@ -237,7 +237,12 @@ export const SouvenirModal: React.FC<SouvenirModalProps> = ({ isOpen, onClose, s
             </h3>
           </div>
 
-          <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Collector milestones"
+            className="space-y-2 max-h-40 overflow-y-auto pr-1 focus-visible:ring-2 focus-visible:ring-amber-500 focus:outline-none"
+          >
             {milestones.map((m, idx) => {
               const unlocked = stats.total >= m.target;
               return (
@@ -246,7 +251,7 @@ export const SouvenirModal: React.FC<SouvenirModalProps> = ({ isOpen, onClose, s
                   className={`flex items-center justify-between p-2 rounded-xl text-xs transition-all ${
                     unlocked
                       ? 'bg-amber-200/60 border border-amber-300'
-                      : 'bg-white/40 border border-amber-100 opacity-60'
+                      : 'bg-white/65 border border-amber-200 opacity-85'
                   }`}
                 >
                   <div className="flex items-center gap-2">
@@ -277,7 +282,7 @@ export const SouvenirModal: React.FC<SouvenirModalProps> = ({ isOpen, onClose, s
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl shadow-md cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
+            className="px-4 py-2 bg-amber-800 hover:bg-amber-900 text-white font-bold text-xs rounded-xl shadow-md cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
           >
             Back to Beach
           </button>

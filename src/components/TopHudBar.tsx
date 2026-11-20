@@ -105,12 +105,13 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
         <button
           type="button"
           data-testid="home-btn"
-          aria-label="Return to Home Screen"
           title="Return to Home Screen"
           onClick={onReturnHome}
           className="pointer-events-auto group flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-stone-900/75 hover:bg-stone-800/90 border border-white/20 text-white shadow-xl transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
         >
-          <span className="text-xl">🏖️</span>
+          <span aria-hidden="true" className="text-xl">
+            🏖️
+          </span>
           <div className="text-left">
             <h1 className="text-xs sm:text-sm font-black tracking-wide leading-tight flex items-center gap-1.5">
               <span>Claws in the Sand</span>
@@ -122,6 +123,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
               3D Beach Tic-Tac-Toe
             </p>
           </div>
+          <span className="sr-only"> — Return to Home Screen</span>
         </button>
 
         {/* Dynamic Status Banner Notice (Centered in sky on md+ screens; ARIA live for screen readers) */}
@@ -141,7 +143,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
           {/* Time of Day Atmosphere Switcher */}
           <button
             type="button"
-            aria-label={`Switch beach atmosphere (current: ${timeLabels[timeOfDay]}) [T]`}
+            aria-label={`${timeLabels[timeOfDay]} — Switch beach atmosphere [T]`}
             title={`Switch Atmosphere: ${timeLabels[timeOfDay]} [T]`}
             onClick={onCycleTimeOfDay}
             className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-amber-200 text-xs font-bold transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
@@ -267,7 +269,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
           {/* Version Improvements Modal Toggle (Collapsed on mobile to keep HUD <= 42px) */}
           <button
             type="button"
-            aria-label="View Versioned Improvements and Reflections Log"
+            aria-label={`Version ${LATEST_VERSION_LABEL} — View Improvements and Reflections Log`}
             title="Versioned Improvements & 1,000-Persona Log"
             onClick={onOpenImprovements}
             className="hidden sm:inline-flex p-1.5 rounded-xl bg-amber-800 hover:bg-amber-700 text-white transition-colors cursor-pointer items-center gap-1 px-2 text-xs font-bold focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
@@ -401,11 +403,13 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
       >
         <button
           type="button"
-          aria-label={`Beach Treasures: ${souvenirTotal} items collected overall. Click to view bag`}
           onClick={onOpenBag}
           className="group relative flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 hover:from-amber-500 hover:to-orange-500 text-amber-950 shadow-2xl border-2 border-white/80 active:scale-95 transition-all duration-200 cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
         >
-          <div className="relative text-xl group-hover:scale-110 transition-transform">
+          <div
+            aria-hidden="true"
+            className="relative text-xl group-hover:scale-110 transition-transform"
+          >
             🎒
             {souvenirTotal > 0 && (
               <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-cyan-300 rounded-full animate-ping" />
@@ -419,6 +423,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
               {souvenirTotal} Collected
             </span>
           </div>
+          <span className="sr-only"> — Open Beach Treasure Bag</span>
           <Sparkles className="w-3.5 h-3.5 text-amber-950 opacity-90 group-hover:opacity-100 group-hover:rotate-12 transition-all" />
         </button>
       </div>

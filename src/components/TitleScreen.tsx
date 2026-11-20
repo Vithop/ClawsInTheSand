@@ -79,13 +79,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           {/* Versioned Improvements Button */}
           <button
             type="button"
-            aria-label="View Versioned Improvements and Reflections"
+            aria-label={`Version ${LATEST_VERSION_LABEL} — View Improvements and Reflections`}
             onClick={() => setIsImprovementsOpen(true)}
-            className="flex items-center gap-1 bg-amber-500 hover:bg-amber-600 text-white border border-amber-300 px-2.5 py-1 rounded-full text-xs font-bold shadow-xs cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
+            className="flex items-center gap-1 bg-amber-800 hover:bg-amber-900 text-white border border-amber-300 px-2.5 py-1 rounded-full text-xs font-bold shadow-xs cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
           >
             <History className="w-3.5 h-3.5" />
             <span className="hidden xs:inline">Version</span>
-            <span className="bg-amber-700/60 text-xs px-1.5 py-0.2 rounded-full">
+            <span className="bg-amber-950/80 text-amber-100 text-xs px-1.5 py-0.2 rounded-full">
               {LATEST_VERSION_LABEL}
             </span>
           </button>

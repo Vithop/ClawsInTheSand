@@ -75,13 +75,12 @@ export const CharacterAvatars: React.FC<CharacterAvatarsProps> = ({
         type="button"
         onClick={() => handlePetClick('cat')}
         title="Click to pet Taboon! [P]"
-        aria-label={`Taboon (You), Score ${catScore}. Click to pet Taboon`}
         className={`group flex items-center gap-3 p-2.5 rounded-2xl text-left transition-all duration-300 cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none ${
           jiggleWho === 'cat' ? 'animate-pet-jiggle' : ''
         } ${
           isCatActive
             ? 'ring-4 ring-amber-500 scale-105 opacity-100 shadow-2xl border-2 border-amber-400 bg-white/95'
-            : 'opacity-55 scale-95 grayscale-[35%] bg-stone-100/70 border border-stone-300/60 shadow-xs'
+            : 'opacity-90 scale-95 grayscale-[35%] bg-stone-100/90 border border-stone-300/80 shadow-xs'
         }`}
       >
         <div className="relative">
@@ -123,7 +122,10 @@ export const CharacterAvatars: React.FC<CharacterAvatarsProps> = ({
             </svg>
 
             {isCatActive && (
-              <span className="absolute -bottom-1 -right-1 w-7 h-7 bg-amber-500 rounded-full border-2 border-white flex items-center justify-center text-sm shadow-md animate-pulse text-white">
+              <span
+                aria-hidden="true"
+                className="absolute -bottom-1 -right-1 w-7 h-7 bg-amber-500 rounded-full border-2 border-white flex items-center justify-center text-sm shadow-md animate-pulse text-white"
+              >
                 🐾
               </span>
             )}
@@ -136,6 +138,7 @@ export const CharacterAvatars: React.FC<CharacterAvatarsProps> = ({
             <span className="text-xs sm:text-sm font-bold px-2 py-0.5 bg-amber-100 text-amber-950 border border-amber-300 rounded-lg">
               Score: {catScore}
             </span>
+            <span className="sr-only"> — Click to pet Taboon</span>
             {winStreak >= 2 && (
               <span className="inline-flex items-center gap-0.5 text-xs font-black px-1.5 py-0.5 bg-orange-600 text-white rounded-full">
                 <Flame className="w-3 h-3 fill-white" />
@@ -143,9 +146,11 @@ export const CharacterAvatars: React.FC<CharacterAvatarsProps> = ({
               </span>
             )}
           </div>
-          <p className="text-xs text-amber-950 font-semibold">{catStatusQuip}</p>
+          <p aria-hidden="true" className="text-xs text-amber-950 font-semibold">
+            {catStatusQuip}
+          </p>
           {isCatActive && (
-            <div className="mt-1">
+            <div aria-hidden="true" className="mt-1">
               <span className="inline-flex items-center gap-1 text-xs font-black px-2 py-0.5 bg-amber-400 text-amber-950 rounded-full border border-amber-500 shadow-xs">
                 🐾 YOUR TURN TO SCRATCH
               </span>
@@ -175,13 +180,12 @@ export const CharacterAvatars: React.FC<CharacterAvatarsProps> = ({
         type="button"
         onClick={() => handlePetClick('dog')}
         title="Click to pet Buster! [P]"
-        aria-label={`Buster (Dog), Score ${dogScore}. Click to pet Buster`}
         className={`group flex items-center gap-3 p-2.5 rounded-2xl text-right transition-all duration-300 cursor-pointer focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none ${
           jiggleWho === 'dog' ? 'animate-pet-jiggle' : ''
         } ${
           isDogActive
             ? 'ring-4 ring-sky-500 scale-105 opacity-100 shadow-2xl border-2 border-sky-400 bg-white/95'
-            : 'opacity-55 scale-95 grayscale-[35%] bg-stone-100/70 border border-stone-300/60 shadow-xs'
+            : 'opacity-90 scale-95 grayscale-[35%] bg-stone-100/90 border border-stone-300/80 shadow-xs'
         }`}
       >
         <div className="text-right">
@@ -190,10 +194,13 @@ export const CharacterAvatars: React.FC<CharacterAvatarsProps> = ({
               Score: {dogScore}
             </span>
             <span className="font-black text-sky-950 text-sm tracking-wide">Buster (Dog)</span>
+            <span className="sr-only"> — Click to pet Buster</span>
           </div>
-          <p className="text-xs text-sky-950 font-semibold">{dogStatusQuip}</p>
+          <p aria-hidden="true" className="text-xs text-sky-950 font-semibold">
+            {dogStatusQuip}
+          </p>
           {isDogActive && (
-            <div className="mt-1 flex justify-end">
+            <div aria-hidden="true" className="mt-1 flex justify-end">
               <span className="inline-flex items-center gap-1 text-xs font-black px-2 py-0.5 bg-sky-400 text-sky-950 rounded-full border border-sky-500 shadow-xs">
                 🐶 BUSTER IS SCRATCHING...
               </span>
@@ -227,7 +234,10 @@ export const CharacterAvatars: React.FC<CharacterAvatarsProps> = ({
             </svg>
 
             {isDogActive && (
-              <span className="absolute -bottom-1 -left-1 w-7 h-7 bg-sky-500 rounded-full border-2 border-white flex items-center justify-center text-sm shadow-md animate-bounce text-white">
+              <span
+                aria-hidden="true"
+                className="absolute -bottom-1 -left-1 w-7 h-7 bg-sky-500 rounded-full border-2 border-white flex items-center justify-center text-sm shadow-md animate-bounce text-white"
+              >
                 🦴
               </span>
             )}

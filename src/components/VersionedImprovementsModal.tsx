@@ -48,9 +48,9 @@ export const VersionedImprovementsModal: React.FC<VersionedImprovementsModalProp
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-4 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white flex items-center justify-between shadow-md">
+        <div className="px-5 py-4 bg-gradient-to-r from-amber-800 via-orange-800 to-amber-900 text-white flex items-center justify-between shadow-md">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center shadow-inner">
+            <div className="w-10 h-10 rounded-2xl bg-amber-950/40 flex items-center justify-center shadow-inner">
               <History className="w-5 h-5 text-amber-100" />
             </div>
             <div>
@@ -61,11 +61,11 @@ export const VersionedImprovementsModal: React.FC<VersionedImprovementsModalProp
                 >
                   Versioned Improvements
                 </h2>
-                <span className="text-xs font-black uppercase px-2 py-0.5 rounded-full bg-white/25 text-amber-100">
+                <span className="text-xs font-black uppercase px-2 py-0.5 rounded-full bg-amber-950/60 text-amber-100">
                   1,000-Persona Playtest Log
                 </span>
               </div>
-              <p className="text-xs text-amber-100/90 font-medium">
+              <p className="text-xs text-amber-100 font-medium">
                 1,000 persona playthroughs & iterative engineering upgrades
               </p>
             </div>
@@ -75,7 +75,7 @@ export const VersionedImprovementsModal: React.FC<VersionedImprovementsModalProp
             type="button"
             aria-label="Close Versioned Improvements"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-none"
+            className="w-8 h-8 rounded-full bg-amber-950/40 hover:bg-amber-950/60 text-white flex items-center justify-center cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-none"
           >
             <X className="w-4 h-4" />
           </button>
@@ -92,14 +92,14 @@ export const VersionedImprovementsModal: React.FC<VersionedImprovementsModalProp
                 onClick={() => setSelectedVersion(cycle.version)}
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                   isSelected
-                    ? 'bg-amber-500 text-white shadow-md'
+                    ? 'bg-amber-800 text-white shadow-md'
                     : 'bg-white/80 text-amber-950 hover:bg-white border border-amber-200'
                 }`}
               >
                 <span>{cycle.version}</span>
                 <span
                   className={`text-[10px] px-1.5 py-0.2 rounded-md ${
-                    isSelected ? 'bg-amber-600/60 text-white' : 'bg-amber-100 text-amber-800'
+                    isSelected ? 'bg-amber-950/70 text-amber-100' : 'bg-amber-100 text-amber-900'
                   }`}
                 >
                   {cycle.difficulty.toUpperCase()}
@@ -110,7 +110,12 @@ export const VersionedImprovementsModal: React.FC<VersionedImprovementsModalProp
         </div>
 
         {/* Scrollable Body Content */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 text-amber-950">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Version improvements details"
+          className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 text-amber-950 focus-visible:ring-2 focus-visible:ring-amber-500 focus:outline-none"
+        >
           {/* Cycle Overview Banner */}
           <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
@@ -130,35 +135,35 @@ export const VersionedImprovementsModal: React.FC<VersionedImprovementsModalProp
           {/* Test Performance & Stats Card */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <div className="p-3 rounded-2xl bg-white border border-amber-200 shadow-xs text-center">
-              <span className="block text-[10px] font-black uppercase tracking-wider text-amber-700">
+              <span className="block text-[10px] font-black uppercase tracking-wider text-amber-800">
                 Cat Wins
               </span>
               <span className="text-xl font-black text-amber-950">
                 {currentCycle.stats.catWins}
               </span>
-              <span className="block text-[10px] text-amber-600 font-semibold">
+              <span className="block text-[10px] text-amber-800 font-semibold">
                 {Math.round((currentCycle.stats.catWins / currentCycle.roundsPlayed) * 100)}% Win
                 Rate
               </span>
             </div>
 
             <div className="p-3 rounded-2xl bg-white border border-sky-200 shadow-xs text-center">
-              <span className="block text-[10px] font-black uppercase tracking-wider text-sky-700">
+              <span className="block text-[10px] font-black uppercase tracking-wider text-sky-800">
                 Buster Wins
               </span>
               <span className="text-xl font-black text-sky-950">{currentCycle.stats.dogWins}</span>
-              <span className="block text-[10px] text-sky-600 font-semibold">
+              <span className="block text-[10px] text-sky-800 font-semibold">
                 {Math.round((currentCycle.stats.dogWins / currentCycle.roundsPlayed) * 100)}% Dog
                 Wins
               </span>
             </div>
 
             <div className="p-3 rounded-2xl bg-white border border-stone-200 shadow-xs text-center">
-              <span className="block text-[10px] font-black uppercase tracking-wider text-stone-600">
+              <span className="block text-[10px] font-black uppercase tracking-wider text-stone-700">
                 Ties
               </span>
               <span className="text-xl font-black text-stone-900">{currentCycle.stats.ties}</span>
-              <span className="block text-[10px] text-stone-500 font-semibold">Tied Sand</span>
+              <span className="block text-[10px] text-stone-700 font-semibold">Tied Sand</span>
             </div>
 
             <div className="p-3 rounded-2xl bg-white border border-orange-200 shadow-xs text-center">
@@ -271,7 +276,7 @@ export const VersionedImprovementsModal: React.FC<VersionedImprovementsModalProp
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-xs cursor-pointer transition-colors"
+            className="px-4 py-1.5 rounded-xl bg-amber-800 hover:bg-amber-900 text-white font-bold text-xs shadow-xs cursor-pointer transition-colors"
           >
             Close Reflections
           </button>

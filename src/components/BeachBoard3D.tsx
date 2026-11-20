@@ -180,8 +180,8 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
               isWinningCell ||
               isHintCell;
             const label = cellValue
-              ? `Row ${row}, Column ${col}: ${cellValue === 'cat' ? 'Cat scratch' : 'Dog paw'}`
-              : `Row ${row}, Column ${col}: Empty`;
+              ? `Cell ${idx + 1}, Row ${row}, Column ${col}: ${cellValue === 'cat' ? 'Cat scratch' : 'Dog paw'}`
+              : `Cell ${idx + 1}, Row ${row}, Column ${col}: Empty`;
 
             const handleCellKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
               let nextIdx: number | null = null;
