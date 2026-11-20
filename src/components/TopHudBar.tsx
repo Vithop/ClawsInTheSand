@@ -101,185 +101,193 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
   return (
     <>
       <header className="fixed top-3 inset-x-3 sm:inset-x-6 z-30 pointer-events-none flex items-center justify-between gap-2">
-      {/* Logo / Return to Home Screen */}
-      <button
-        type="button"
-        data-testid="home-btn"
-        aria-label="Return to Home Screen"
-        title="Return to Home Screen"
-        onClick={onReturnHome}
-        className="pointer-events-auto group flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-stone-900/75 hover:bg-stone-800/90 border border-white/20 text-white shadow-xl transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
-      >
-        <span className="text-xl">🏖️</span>
-        <div className="text-left">
-          <h1 className="text-xs sm:text-sm font-black tracking-wide leading-tight flex items-center gap-1.5">
-            <span>Claws in the Sand</span>
-            {onReturnHome && (
-              <Home className="w-3.5 h-3.5 text-amber-300/80 group-hover:text-amber-300 transition-colors" />
+        {/* Logo / Return to Home Screen */}
+        <button
+          type="button"
+          data-testid="home-btn"
+          aria-label="Return to Home Screen"
+          title="Return to Home Screen"
+          onClick={onReturnHome}
+          className="pointer-events-auto group flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-stone-900/75 hover:bg-stone-800/90 border border-white/20 text-white shadow-xl transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
+        >
+          <span className="text-xl">🏖️</span>
+          <div className="text-left">
+            <h1 className="text-xs sm:text-sm font-black tracking-wide leading-tight flex items-center gap-1.5">
+              <span>Claws in the Sand</span>
+              {onReturnHome && (
+                <Home className="w-3.5 h-3.5 text-amber-300/80 group-hover:text-amber-300 transition-colors" />
+              )}
+            </h1>
+            <p className="text-xs text-amber-300 font-semibold leading-none">
+              3D Beach Tic-Tac-Toe
+            </p>
+          </div>
+        </button>
+
+        {/* Dynamic Status Banner Notice (Centered in sky on md+ screens; ARIA live for screen readers) */}
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-auto sr-only md:not-sr-only md:flex items-center gap-2 px-4 py-1.5 bg-stone-900/80 rounded-full border border-amber-400/30 text-amber-200 shadow-xl"
+        >
+          <span className="text-xs">🌊</span>
+          <span className="text-xs font-bold tracking-wide">
+            {bannerNotice || 'Carve 3 in a row in the sand!'}
+          </span>
+        </div>
+
+        {/* Quick HUD Controls */}
+        <div className="pointer-events-auto flex items-center gap-1.5 p-1.5 rounded-2xl bg-stone-900/75 border border-white/20 text-white shadow-xl">
+          {/* Time of Day Atmosphere Switcher */}
+          <button
+            type="button"
+            aria-label={`Switch beach atmosphere (current: ${timeLabels[timeOfDay]}) [T]`}
+            title={`Switch Atmosphere: ${timeLabels[timeOfDay]} [T]`}
+            onClick={onCycleTimeOfDay}
+            className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-amber-200 text-xs font-bold transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
+          >
+            {timeOfDay === 'sunny' && <Sun className="w-3.5 h-3.5 text-amber-300" />}
+            {timeOfDay === 'sunset' && <Sunset className="w-3.5 h-3.5 text-orange-400" />}
+            {timeOfDay === 'starlight' && <Moon className="w-3.5 h-3.5 text-sky-300" />}
+            <span className="hidden lg:inline text-xs">{timeLabels[timeOfDay]}</span>
+          </button>
+
+          {/* Difficulty Selector in Header (auto-blurs so [1-9] keys never trap focus) */}
+          <div className="relative hidden sm:flex items-center whitespace-nowrap bg-stone-800/85 rounded-xl px-2.5 py-1 text-xs">
+            <span className="text-amber-200 mr-1.5 text-xs font-bold">Buster:</span>
+            <select
+              aria-label="Select AI Difficulty"
+              value={difficulty}
+              onChange={(e) => {
+                onSetDifficulty(e.target.value as Difficulty);
+                e.currentTarget.blur();
+              }}
+              className="bg-transparent text-white font-bold text-xs focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none cursor-pointer"
+            >
+              <option value="easy" className="text-stone-900">
+                Puppy (Easy)
+              </option>
+              <option value="medium" className="text-stone-900">
+                Clever (Med)
+              </option>
+              <option value="hard" className="text-stone-900">
+                Master Dog (Hard)
+              </option>
+            </select>
+            <ChevronDown className="w-3 h-3 text-amber-200 ml-1 pointer-events-none" />
+          </div>
+
+          {/* Toggle Key Number Grid Hints */}
+          <button
+            type="button"
+            aria-label={showKeyHints ? 'Hide grid number hints [H]' : 'Show grid number hints [H]'}
+            title={showKeyHints ? 'Hide grid numbers [H]' : 'Show grid numbers [H]'}
+            onClick={onToggleKeyHints}
+            className={`p-1.5 rounded-xl transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none ${
+              showKeyHints
+                ? 'bg-amber-400 text-stone-950 font-bold'
+                : 'bg-stone-800/85 hover:bg-stone-700 text-white'
+            }`}
+          >
+            <Hash className="w-4 h-4" />
+          </button>
+
+          {/* Restart Round Button */}
+          <button
+            type="button"
+            aria-label="Restart round [R]"
+            title="Restart round [R]"
+            onClick={onRestartRound}
+            className="p-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-white transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
+          >
+            <RotateCcw className="w-4 h-4" />
+          </button>
+
+          {/* Hint Button (Single-Player) */}
+          {onRequestHint && !twoPlayerMode && (
+            <button
+              type="button"
+              data-testid="hint-btn"
+              aria-label="Show move hint"
+              title="Show move hint"
+              disabled={!canRequestHint}
+              onClick={onRequestHint}
+              className="p-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 disabled:opacity-40 text-cyan-300 transition-colors cursor-pointer touch-manipulation focus-visible:ring-4 focus-visible:ring-amber-400 focus-visible:outline-none"
+            >
+              <Lightbulb className="w-4 h-4" />
+            </button>
+          )}
+
+          {/* Mute / Sound On-Off Button */}
+          <button
+            type="button"
+            data-testid="sound-toggle-btn"
+            aria-label={
+              isMuted
+                ? 'Sound Off - Click to turn Sound On [M]'
+                : 'Sound On - Click to turn Sound Off [M]'
+            }
+            title={isMuted ? 'Sound Off [M]' : 'Sound On [M]'}
+            onClick={onToggleMute}
+            className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-white text-xs font-bold transition-colors cursor-pointer touch-manipulation focus-visible:ring-4 focus-visible:ring-amber-400 focus-visible:outline-none"
+          >
+            {isMuted ? (
+              <VolumeX className="w-4 h-4 text-rose-300" />
+            ) : (
+              <Volume2 className="w-4 h-4 text-emerald-300" />
             )}
-          </h1>
-          <p className="text-xs text-amber-300 font-semibold leading-none">
-            3D Beach Tic-Tac-Toe
-          </p>
-        </div>
-      </button>
+            <span className="hidden xl:inline">{isMuted ? 'Sound Off' : 'Sound On'}</span>
+          </button>
 
-      {/* Dynamic Status Banner Notice (Centered in sky on md+ screens; ARIA live for screen readers) */}
-      <div
-        role="status"
-        aria-live="polite"
-        className="pointer-events-auto sr-only md:not-sr-only md:flex items-center gap-2 px-4 py-1.5 bg-stone-900/80 rounded-full border border-amber-400/30 text-amber-200 shadow-xl"
-      >
-        <span className="text-xs">🌊</span>
-        <span className="text-xs font-bold tracking-wide">
-          {bannerNotice || 'Carve 3 in a row in the sand!'}
-        </span>
-      </div>
+          {/* Photo Mode Button */}
+          {onTogglePhotoMode && (
+            <button
+              type="button"
+              data-testid="photo-mode-btn"
+              aria-label="Toggle Photo Mode"
+              title="Photo Mode (hide HUD)"
+              onClick={onTogglePhotoMode}
+              className="hidden sm:inline-flex p-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-white transition-colors cursor-pointer touch-manipulation focus-visible:ring-4 focus-visible:ring-amber-400 focus-visible:outline-none"
+            >
+              <Camera className="w-4 h-4" />
+            </button>
+          )}
 
-      {/* Quick HUD Controls */}
-      <div className="pointer-events-auto flex items-center gap-1.5 p-1.5 rounded-2xl bg-stone-900/75 border border-white/20 text-white shadow-xl">
-        {/* Time of Day Atmosphere Switcher */}
-        <button
-          type="button"
-          aria-label={`Switch beach atmosphere (current: ${timeLabels[timeOfDay]}) [T]`}
-          title={`Switch Atmosphere: ${timeLabels[timeOfDay]} [T]`}
-          onClick={onCycleTimeOfDay}
-          className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-amber-200 text-xs font-bold transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
-        >
-          {timeOfDay === 'sunny' && <Sun className="w-3.5 h-3.5 text-amber-300" />}
-          {timeOfDay === 'sunset' && <Sunset className="w-3.5 h-3.5 text-orange-400" />}
-          {timeOfDay === 'starlight' && <Moon className="w-3.5 h-3.5 text-sky-300" />}
-          <span className="hidden lg:inline text-xs">{timeLabels[timeOfDay]}</span>
-        </button>
-
-        {/* Difficulty Selector in Header (auto-blurs so [1-9] keys never trap focus) */}
-        <div className="relative hidden sm:flex items-center whitespace-nowrap bg-stone-800/85 rounded-xl px-2.5 py-1 text-xs">
-          <span className="text-amber-200 mr-1.5 text-xs font-bold">Buster:</span>
-          <select
-            aria-label="Select AI Difficulty"
-            value={difficulty}
-            onChange={(e) => {
-              onSetDifficulty(e.target.value as Difficulty);
-              e.currentTarget.blur();
-            }}
-            className="bg-transparent text-white font-bold text-xs focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none cursor-pointer"
-          >
-            <option value="easy" className="text-stone-900">
-              Puppy (Easy)
-            </option>
-            <option value="medium" className="text-stone-900">
-              Clever (Med)
-            </option>
-            <option value="hard" className="text-stone-900">
-              Master Dog (Hard)
-            </option>
-          </select>
-          <ChevronDown className="w-3 h-3 text-amber-200 ml-1 pointer-events-none" />
-        </div>
-
-        {/* Toggle Key Number Grid Hints */}
-        <button
-          type="button"
-          aria-label={showKeyHints ? 'Hide grid number hints [H]' : 'Show grid number hints [H]'}
-          title={showKeyHints ? 'Hide grid numbers [H]' : 'Show grid numbers [H]'}
-          onClick={onToggleKeyHints}
-          className={`p-1.5 rounded-xl transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none ${
-            showKeyHints
-              ? 'bg-amber-400 text-stone-950 font-bold'
-              : 'bg-stone-800/85 hover:bg-stone-700 text-white'
-          }`}
-        >
-          <Hash className="w-4 h-4" />
-        </button>
-
-        {/* Restart Round Button */}
-        <button
-          type="button"
-          aria-label="Restart round [R]"
-          title="Restart round [R]"
-          onClick={onRestartRound}
-          className="p-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-white transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
-        >
-          <RotateCcw className="w-4 h-4" />
-        </button>
-
-        {/* Hint Button (Single-Player) */}
-        {onRequestHint && !twoPlayerMode && (
+          {/* Fullscreen Toggle Button (Collapsed on mobile to keep HUD <= 42px) */}
           <button
             type="button"
-            data-testid="hint-btn"
-            aria-label="Show move hint"
-            title="Show move hint"
-            disabled={!canRequestHint}
-            onClick={onRequestHint}
-            className="p-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 disabled:opacity-40 text-cyan-300 transition-colors cursor-pointer touch-manipulation focus-visible:ring-4 focus-visible:ring-amber-400 focus-visible:outline-none"
+            aria-label={isFullscreen ? 'Exit Fullscreen [F]' : 'Enter Fullscreen [F]'}
+            title={isFullscreen ? 'Exit Fullscreen [F]' : 'Enter Fullscreen [F]'}
+            onClick={onToggleFullscreen}
+            className="hidden sm:inline-flex p-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-white transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
           >
-            <Lightbulb className="w-4 h-4" />
+            {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
           </button>
-        )}
 
-        {/* Mute / Sound On-Off Button */}
-        <button
-          type="button"
-          data-testid="sound-toggle-btn"
-          aria-label={isMuted ? 'Sound Off - Click to turn Sound On [M]' : 'Sound On - Click to turn Sound Off [M]'}
-          title={isMuted ? 'Sound Off [M]' : 'Sound On [M]'}
-          onClick={onToggleMute}
-          className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-white text-xs font-bold transition-colors cursor-pointer touch-manipulation focus-visible:ring-4 focus-visible:ring-amber-400 focus-visible:outline-none"
-        >
-          {isMuted ? <VolumeX className="w-4 h-4 text-rose-300" /> : <Volume2 className="w-4 h-4 text-emerald-300" />}
-          <span className="hidden xl:inline">{isMuted ? 'Sound Off' : 'Sound On'}</span>
-        </button>
-
-        {/* Photo Mode Button */}
-        {onTogglePhotoMode && (
+          {/* Version Improvements Modal Toggle (Collapsed on mobile to keep HUD <= 42px) */}
           <button
             type="button"
-            data-testid="photo-mode-btn"
-            aria-label="Toggle Photo Mode"
-            title="Photo Mode (hide HUD)"
-            onClick={onTogglePhotoMode}
-            className="hidden sm:inline-flex p-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-white transition-colors cursor-pointer touch-manipulation focus-visible:ring-4 focus-visible:ring-amber-400 focus-visible:outline-none"
+            aria-label="View Versioned Improvements and Reflections Log"
+            title="Versioned Improvements & 1,000-Persona Log"
+            onClick={onOpenImprovements}
+            className="hidden sm:inline-flex p-1.5 rounded-xl bg-amber-800 hover:bg-amber-700 text-white transition-colors cursor-pointer items-center gap-1 px-2 text-xs font-bold focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
           >
-            <Camera className="w-4 h-4" />
+            <History className="w-3.5 h-3.5" />
+            <span className="hidden lg:inline text-xs">{LATEST_VERSION_LABEL}</span>
           </button>
-        )}
 
-        {/* Fullscreen Toggle Button (Collapsed on mobile to keep HUD <= 42px) */}
-        <button
-          type="button"
-          aria-label={isFullscreen ? 'Exit Fullscreen [F]' : 'Enter Fullscreen [F]'}
-          title={isFullscreen ? 'Exit Fullscreen [F]' : 'Enter Fullscreen [F]'}
-          onClick={onToggleFullscreen}
-          className="hidden sm:inline-flex p-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-white transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
-        >
-          {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
-        </button>
-
-        {/* Version Improvements Modal Toggle (Collapsed on mobile to keep HUD <= 42px) */}
-        <button
-          type="button"
-          aria-label="View Versioned Improvements and Reflections Log"
-          title="Versioned Improvements & 1,000-Persona Log"
-          onClick={onOpenImprovements}
-          className="hidden sm:inline-flex p-1.5 rounded-xl bg-amber-800 hover:bg-amber-700 text-white transition-colors cursor-pointer items-center gap-1 px-2 text-xs font-bold focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
-        >
-          <History className="w-3.5 h-3.5" />
-          <span className="hidden lg:inline text-xs">{LATEST_VERSION_LABEL}</span>
-        </button>
-
-        {/* Info toggle (Collapsed on mobile to keep HUD <= 42px) */}
-        <button
-          type="button"
-          aria-label="Game rules and souvenir info"
-          title="Beach Rules & Shortcuts"
-          onClick={onToggleInfo}
-          className="hidden sm:inline-flex p-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-white transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
-        >
-          <Info className="w-4 h-4" />
-        </button>
-      </div>
-    </header>
+          {/* Info toggle (Collapsed on mobile to keep HUD <= 42px) */}
+          <button
+            type="button"
+            aria-label="Game rules and souvenir info"
+            title="Beach Rules & Shortcuts"
+            onClick={onToggleInfo}
+            className="hidden sm:inline-flex p-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-white transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
+          >
+            <Info className="w-4 h-4" />
+          </button>
+        </div>
+      </header>
 
       {showInfoBanner && (
         <div className="fixed top-16 left-1/2 -translate-x-1/2 w-full max-w-lg px-4 z-40 pointer-events-auto">
@@ -292,13 +300,13 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
                   <b>Bone 🦴</b>! Click cards in your Bag for Field Guide lore.
                 </li>
                 <li>
-                  • <b>Pet Companions & Props</b>: Click Buster, Taboon the spotted tabby, the
-                  beach crab, the beach ball, or avatar cards (press <b>[P]</b> to team-cheer!).
+                  • <b>Pet Companions & Props</b>: Click Buster, Taboon the spotted tabby, the beach
+                  crab, the beach ball, or avatar cards (press <b>[P]</b> to team-cheer!).
                 </li>
                 <li>
                   • <b>Shortcuts</b>: <b>[1-9]</b> Scratch · <b>[H]</b> Grid Keys ·{' '}
-                  <b>[Space/Enter]</b> Souvenir · <b>[T]</b> Time · <b>[R]</b> Restart ·{' '}
-                  <b>[B]</b> Bag · <b>[M]</b> Mute · <b>[Esc]</b> Close
+                  <b>[Space/Enter]</b> Souvenir · <b>[T]</b> Time · <b>[R]</b> Restart · <b>[B]</b>{' '}
+                  Bag · <b>[M]</b> Mute · <b>[Esc]</b> Close
                 </li>
               </ul>
               <div className="mt-3 pt-2.5 border-t border-amber-200 flex flex-wrap gap-1.5">

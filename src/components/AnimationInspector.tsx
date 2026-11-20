@@ -37,7 +37,9 @@ export const AnimationInspector: React.FC<AnimationInspectorProps> = ({
   const [speed, setSpeed] = useState(1.0);
   const [isPaused, setIsPaused] = useState(false);
   const [scrubValue, setScrubValue] = useState<number>(0);
-  const [jointRotations, setJointRotations] = useState<Record<string, [number, number, number]>>({});
+  const [jointRotations, setJointRotations] = useState<Record<string, [number, number, number]>>(
+    {}
+  );
   const [showJson, setShowJson] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -89,11 +91,7 @@ export const AnimationInspector: React.FC<AnimationInspectorProps> = ({
     activeChar.triggerPreset(preset);
   };
 
-  const handleJointChange = (
-    jointName: string,
-    axis: 0 | 1 | 2,
-    value: number
-  ) => {
+  const handleJointChange = (jointName: string, axis: 0 | 1 | 2, value: number) => {
     if (!activeChar) return;
     const current = jointRotations[jointName] ?? [0, 0, 0];
     const next: [number, number, number] = [...current];
@@ -206,9 +204,7 @@ export const AnimationInspector: React.FC<AnimationInspectorProps> = ({
               >
                 {isPaused ? 'Resume Live' : 'Pause / Scrub'}
               </button>
-              <span className="text-slate-300 font-mono">
-                Speed: {speed.toFixed(1)}x
-              </span>
+              <span className="text-slate-300 font-mono">Speed: {speed.toFixed(1)}x</span>
             </div>
 
             <label className="block">

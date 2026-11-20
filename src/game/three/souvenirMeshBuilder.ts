@@ -317,7 +317,11 @@ function buildFishSouvenir(group: THREE.Group) {
   // Curved gill arcs + expressive glossy eyes with catchlights on BOTH sides
   const gillMat = new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.35 });
   const scleraMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
-  const pupilMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.08, metalness: 0.15 });
+  const pupilMat = new THREE.MeshStandardMaterial({
+    color: 0x0f172a,
+    roughness: 0.08,
+    metalness: 0.15,
+  });
   const catchlightMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     emissive: 0xffffff,

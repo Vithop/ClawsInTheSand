@@ -174,9 +174,9 @@ export function buildTaboonTorsoMesh(mats: TaboonMaterials): BuiltTaboonTorso {
     new THREE.Vector2(0.132, -0.205),
     new THREE.Vector2(0.152, -0.145), // Pelvis / hips
     new THREE.Vector2(0.138, -0.055), // Slender feline waist
-    new THREE.Vector2(0.154, 0.045),  // Ribcage
-    new THREE.Vector2(0.162, 0.145),  // Deep chest / shoulders
-    new THREE.Vector2(0.128, 0.22),   // Neck taper
+    new THREE.Vector2(0.154, 0.045), // Ribcage
+    new THREE.Vector2(0.162, 0.145), // Deep chest / shoulders
+    new THREE.Vector2(0.128, 0.22), // Neck taper
     new THREE.Vector2(0.065, 0.255),
     new THREE.Vector2(0.001, 0.265),
   ];
@@ -225,7 +225,11 @@ export function buildTaboonTorsoMesh(mats: TaboonMaterials): BuiltTaboonTorso {
   const seg1 = new THREE.Mesh(seg1Geo, mats.tailMat);
   seg1.name = 'TailSegment1';
   tailBase.add(seg1);
-  tailBase.add(Object.assign(new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 10), mats.solidFurMat), { name: 'TailRootCap' }));
+  tailBase.add(
+    Object.assign(new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 10), mats.solidFurMat), {
+      name: 'TailRootCap',
+    })
+  );
 
   const tailMid1 = new THREE.Group();
   tailMid1.name = 'TailMid1';

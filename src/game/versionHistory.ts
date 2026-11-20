@@ -299,7 +299,8 @@ export const VERSION_IMPROVEMENTS: ImprovementCycle[] = [
   },
   {
     version: 'v1.8.0',
-    cycleName: '12-Agent Live Browser Playtest Synthesis: Proportions, Raycast Priority & Cove Polish',
+    cycleName:
+      '12-Agent Live Browser Playtest Synthesis: Proportions, Raycast Priority & Cove Polish',
     difficulty: 'all',
     roundsPlayed: 1000,
     stats: {
@@ -383,4 +384,3 @@ export function formatVersionLabel(version: string): string {
 export const LATEST_VERSION_ID =
   VERSION_IMPROVEMENTS[VERSION_IMPROVEMENTS.length - 1]?.version ?? 'v1.6.0';
 export const LATEST_VERSION_LABEL = formatVersionLabel(LATEST_VERSION_ID);
-

@@ -50,15 +50,18 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const badgeRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const [sceneReady, setSceneReady] = useState(false);
+  const [sceneInstance, setSceneInstance] = useState<BeachScene3D | null>(null);
   const [webglLost, setWebglLost] = useState(false);
   const [showAnimInspector, setShowAnimInspector] = useState(false);
   const onCellClickRef = useRef(onCellClick);
-  onCellClickRef.current = onCellClick;
   const onCollectSouvenirRef = useRef(onCollectSouvenir);
-  onCollectSouvenirRef.current = onCollectSouvenir;
   const onPetCharacterRef = useRef(onPetCharacter);
-  onPetCharacterRef.current = onPetCharacter;
+
+  useEffect(() => {
+    onCellClickRef.current = onCellClick;
+    onCollectSouvenirRef.current = onCollectSouvenir;
+    onPetCharacterRef.current = onPetCharacter;
+  }, [onCellClick, onCollectSouvenir, onPetCharacter]);
 
   useEffect(() => {
     if (!mountRef.current) return;
@@ -66,7 +69,7 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
 
     const scene3D = new BeachScene3D(container);
     sceneRef.current = scene3D;
-    setSceneReady(true);
+    setSceneInstance(scene3D);
 
     scene3D.onCellSelect((cellIndex) => {
       onCellClickRef.current(cellIndex);
@@ -105,7 +108,7 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
       canvas?.removeEventListener('webglcontextlost', handleContextLost);
       canvas?.removeEventListener('webglcontextrestored', handleContextRestored);
       ro.disconnect();
-      setSceneReady(false);
+      setSceneInstance(null);
       scene3D.destroy();
       sceneRef.current = null;
     };
@@ -163,7 +166,10 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
 
       {/* Accessible Button Overlay for keyboard / screen-reader accessibility */}
       {cameraMode === 'board' && (
-        <div className="absolute inset-0 pointer-events-none z-10" aria-label="3D Sand Tic-Tac-Toe Board">
+        <div
+          className="absolute inset-0 pointer-events-none z-10"
+          aria-label="3D Sand Tic-Tac-Toe Board"
+        >
           {board.map((cellValue, idx) => {
             const row = Math.floor(idx / 3) + 1;
             const col = (idx % 3) + 1;
@@ -192,7 +198,9 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
             return (
               <button
                 key={idx}
-                ref={(el) => { badgeRefs.current[idx] = el; }}
+                ref={(el) => {
+                  badgeRefs.current[idx] = el;
+                }}
                 type="button"
                 data-testid={`cell-${idx}`}
                 tabIndex={isInteractive && cellValue === null ? 0 : -1}
@@ -236,7 +244,8 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
           <div className="max-w-sm w-full bg-amber-50 border-2 border-amber-400 rounded-2xl p-6 text-center shadow-2xl">
             <h2 className="text-lg font-extrabold text-amber-950 mb-2">3D Graphics Paused</h2>
             <p className="text-sm text-amber-900 mb-4">
-              Your browser paused the 3D beach view (WebGL context lost). Reload to restore the beach!
+              Your browser paused the 3D beach view (WebGL context lost). Reload to restore the
+              beach!
             </p>
             <button
               type="button"
@@ -304,10 +313,10 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
               {showAnimInspector ? 'Close Rig Tool' : 'Rig Inspector'}
             </button>
           </div>
-          {showAnimInspector && sceneReady && sceneRef.current && (
+          {showAnimInspector && sceneInstance && (
             <AnimationInspector
-              catPaws={sceneRef.current.catPaws}
-              dog={sceneRef.current.dog}
+              catPaws={sceneInstance.catPaws}
+              dog={sceneInstance.dog}
               defaultOpen={true}
             />
           )}

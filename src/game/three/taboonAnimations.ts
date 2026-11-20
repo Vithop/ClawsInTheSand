@@ -93,9 +93,36 @@ export function applyTaboonWalkGait(
   const liftH = 0.062;
 
   applyPawCycle(rig.backLeftPaw, rig.restBackLeft, cycle, 0.0, stanceFrac, strideLen, liftH, 0.35);
-  applyPawCycle(rig.frontLeftPaw, rig.restFrontLeft, cycle, 0.22, stanceFrac, strideLen, liftH, 0.4);
-  applyPawCycle(rig.backRightPaw, rig.restBackRight, cycle, 0.5, stanceFrac, strideLen, liftH, 0.35);
-  applyPawCycle(rig.frontRightPaw, rig.restFrontRight, cycle, 0.72, stanceFrac, strideLen, liftH, 0.4);
+  applyPawCycle(
+    rig.frontLeftPaw,
+    rig.restFrontLeft,
+    cycle,
+    0.22,
+    stanceFrac,
+    strideLen,
+    liftH,
+    0.4
+  );
+  applyPawCycle(
+    rig.backRightPaw,
+    rig.restBackRight,
+    cycle,
+    0.5,
+    stanceFrac,
+    strideLen,
+    liftH,
+    0.35
+  );
+  applyPawCycle(
+    rig.frontRightPaw,
+    rig.restFrontRight,
+    cycle,
+    0.72,
+    stanceFrac,
+    strideLen,
+    liftH,
+    0.4
+  );
 
   const angle = cycle * Math.PI * 2;
   if (!jointOverrides.has('torso')) {
@@ -142,10 +169,46 @@ export function applyTaboonRunGait(
   const strideLen = 0.165;
   const liftH = 0.1;
 
-  applyPawCycle(rig.frontLeftPaw, rig.restFrontLeft, cycle, 0.0, stanceFrac, strideLen, liftH, 0.55);
-  applyPawCycle(rig.frontRightPaw, rig.restFrontRight, cycle, 0.13, stanceFrac, strideLen, liftH, 0.55);
-  applyPawCycle(rig.backLeftPaw, rig.restBackLeft, cycle, 0.48, stanceFrac, strideLen, liftH * 0.92, 0.45);
-  applyPawCycle(rig.backRightPaw, rig.restBackRight, cycle, 0.6, stanceFrac, strideLen, liftH * 0.92, 0.45);
+  applyPawCycle(
+    rig.frontLeftPaw,
+    rig.restFrontLeft,
+    cycle,
+    0.0,
+    stanceFrac,
+    strideLen,
+    liftH,
+    0.55
+  );
+  applyPawCycle(
+    rig.frontRightPaw,
+    rig.restFrontRight,
+    cycle,
+    0.13,
+    stanceFrac,
+    strideLen,
+    liftH,
+    0.55
+  );
+  applyPawCycle(
+    rig.backLeftPaw,
+    rig.restBackLeft,
+    cycle,
+    0.48,
+    stanceFrac,
+    strideLen,
+    liftH * 0.92,
+    0.45
+  );
+  applyPawCycle(
+    rig.backRightPaw,
+    rig.restBackRight,
+    cycle,
+    0.6,
+    stanceFrac,
+    strideLen,
+    liftH * 0.92,
+    0.45
+  );
 
   const angle = cycle * Math.PI * 2;
   const pitch = Math.cos(angle - 0.35) * 0.13;
@@ -222,7 +285,11 @@ export function updateTaboonIdleMotion(
   }
   if (!jointOverrides.has('rightEar')) {
     const earTwitch = Math.pow(Math.max(0, Math.sin(totalTime * 2.3 + 1.5)), 14) * 0.18;
-    rig.rightEar.rotation.set(0.12 + earTwitch, 0.16, -0.35 - Math.sin(totalTime * 2.4 + 0.8) * 0.035);
+    rig.rightEar.rotation.set(
+      0.12 + earTwitch,
+      0.16,
+      -0.35 - Math.sin(totalTime * 2.4 + 0.8) * 0.035
+    );
   }
   if (!jointOverrides.has('jaw')) {
     rig.jawGroup.rotation.x = isPet ? petEnv * 0.12 : 0;
@@ -230,8 +297,7 @@ export function updateTaboonIdleMotion(
 
   // Adorable periodic blink (happy squint when petted, brief blink every ~3.4s)
   const blinkCycle = totalTime % 3.4;
-  const blinkAmount =
-    blinkCycle < 0.14 ? Math.sin((blinkCycle / 0.14) * Math.PI) : 0;
+  const blinkAmount = blinkCycle < 0.14 ? Math.sin((blinkCycle / 0.14) * Math.PI) : 0;
   const eyeSquint = isPet ? Math.max(blinkAmount, petEnv * 0.72) : blinkAmount;
   const eyeScaleY = 1 - eyeSquint * 0.86;
   rig.leftEye.scale.y = eyeScaleY;

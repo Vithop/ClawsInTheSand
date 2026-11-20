@@ -35,15 +35,7 @@ export function solveTaboonFrontLeg(
 ): void {
   _shoulderPos.copy(localShoulder).applyMatrix4(torsoMatrix);
   _wristTarget.copy(paw.position).add(new THREE.Vector3(0, 0.045, -0.004));
-  solveTwoBoneIK(
-    _shoulderPos,
-    _wristTarget,
-    FRONT_UPPER_LEN,
-    FRONT_LOWER_LEN,
-    pole,
-    upper,
-    elbow
-  );
+  solveTwoBoneIK(_shoulderPos, _wristTarget, FRONT_UPPER_LEN, FRONT_LOWER_LEN, pole, upper, elbow);
 }
 
 /**
@@ -92,19 +84,117 @@ export interface TaboonJointGroups {
 
 export function buildTaboonRigJoints(g: TaboonJointGroups): RigJointInfo[] {
   return [
-    { name: 'torso', label: 'Torso', group: g.torsoGroup, defaultRotation: [0, 0, 0], min: [-0.7, -0.7, -0.5], max: [0.7, 0.7, 0.5] },
-    { name: 'neck', label: 'Neck', group: g.neckGroup, defaultRotation: [0.1, 0, 0], min: [-0.6, -0.7, -0.4], max: [0.7, 0.7, 0.4] },
-    { name: 'head', label: 'Head', group: g.headGroup, defaultRotation: [-0.05, 0, 0], min: [-0.7, -0.9, -0.5], max: [0.7, 0.9, 0.5] },
-    { name: 'jaw', label: 'Jaw', group: g.jawGroup, defaultRotation: [0, 0, 0], min: [-0.1, -0.1, -0.1], max: [0.6, 0.1, 0.1] },
-    { name: 'leftEar', label: 'Left Ear', group: g.leftEar, defaultRotation: [0.12, -0.16, 0.35], min: [-0.5, -0.5, -0.2], max: [0.6, 0.5, 0.9] },
-    { name: 'rightEar', label: 'Right Ear', group: g.rightEar, defaultRotation: [0.12, 0.16, -0.35], min: [-0.5, -0.5, -0.9], max: [0.6, 0.5, 0.2] },
-    { name: 'tailBase', label: 'Tail Base', group: g.tailBase, defaultRotation: [-0.85, 0, 0], min: [-1.4, -0.9, -0.9], max: [0.6, 0.9, 0.9] },
-    { name: 'tailMid1', label: 'Tail Mid 1', group: g.tailMid1, defaultRotation: [0.42, 0, 0], min: [-1.0, -0.9, -0.9], max: [1.0, 0.9, 0.9] },
-    { name: 'tailMid2', label: 'Tail Mid 2', group: g.tailMid2, defaultRotation: [0.35, 0, 0], min: [-1.0, -0.9, -0.9], max: [1.0, 0.9, 0.9] },
-    { name: 'tailTip', label: 'Tail Tip', group: g.tailTip, defaultRotation: [0.22, 0, 0], min: [-1.0, -0.9, -0.9], max: [1.0, 0.9, 0.9] },
-    { name: 'frontLeftPaw', label: 'Front L Paw', group: g.frontLeftPaw, defaultRotation: [0, 0, 0], min: [-1, -1, -1], max: [1, 1, 1] },
-    { name: 'frontRightPaw', label: 'Front R Paw', group: g.frontRightPaw, defaultRotation: [0, 0, 0], min: [-1, -1, -1], max: [1, 1, 1] },
-    { name: 'backLeftPaw', label: 'Back L Paw', group: g.backLeftPaw, defaultRotation: [0, 0, 0], min: [-1, -1, -1], max: [1, 1, 1] },
-    { name: 'backRightPaw', label: 'Back R Paw', group: g.backRightPaw, defaultRotation: [0, 0, 0], min: [-1, -1, -1], max: [1, 1, 1] },
+    {
+      name: 'torso',
+      label: 'Torso',
+      group: g.torsoGroup,
+      defaultRotation: [0, 0, 0],
+      min: [-0.7, -0.7, -0.5],
+      max: [0.7, 0.7, 0.5],
+    },
+    {
+      name: 'neck',
+      label: 'Neck',
+      group: g.neckGroup,
+      defaultRotation: [0.1, 0, 0],
+      min: [-0.6, -0.7, -0.4],
+      max: [0.7, 0.7, 0.4],
+    },
+    {
+      name: 'head',
+      label: 'Head',
+      group: g.headGroup,
+      defaultRotation: [-0.05, 0, 0],
+      min: [-0.7, -0.9, -0.5],
+      max: [0.7, 0.9, 0.5],
+    },
+    {
+      name: 'jaw',
+      label: 'Jaw',
+      group: g.jawGroup,
+      defaultRotation: [0, 0, 0],
+      min: [-0.1, -0.1, -0.1],
+      max: [0.6, 0.1, 0.1],
+    },
+    {
+      name: 'leftEar',
+      label: 'Left Ear',
+      group: g.leftEar,
+      defaultRotation: [0.12, -0.16, 0.35],
+      min: [-0.5, -0.5, -0.2],
+      max: [0.6, 0.5, 0.9],
+    },
+    {
+      name: 'rightEar',
+      label: 'Right Ear',
+      group: g.rightEar,
+      defaultRotation: [0.12, 0.16, -0.35],
+      min: [-0.5, -0.5, -0.9],
+      max: [0.6, 0.5, 0.2],
+    },
+    {
+      name: 'tailBase',
+      label: 'Tail Base',
+      group: g.tailBase,
+      defaultRotation: [-0.85, 0, 0],
+      min: [-1.4, -0.9, -0.9],
+      max: [0.6, 0.9, 0.9],
+    },
+    {
+      name: 'tailMid1',
+      label: 'Tail Mid 1',
+      group: g.tailMid1,
+      defaultRotation: [0.42, 0, 0],
+      min: [-1.0, -0.9, -0.9],
+      max: [1.0, 0.9, 0.9],
+    },
+    {
+      name: 'tailMid2',
+      label: 'Tail Mid 2',
+      group: g.tailMid2,
+      defaultRotation: [0.35, 0, 0],
+      min: [-1.0, -0.9, -0.9],
+      max: [1.0, 0.9, 0.9],
+    },
+    {
+      name: 'tailTip',
+      label: 'Tail Tip',
+      group: g.tailTip,
+      defaultRotation: [0.22, 0, 0],
+      min: [-1.0, -0.9, -0.9],
+      max: [1.0, 0.9, 0.9],
+    },
+    {
+      name: 'frontLeftPaw',
+      label: 'Front L Paw',
+      group: g.frontLeftPaw,
+      defaultRotation: [0, 0, 0],
+      min: [-1, -1, -1],
+      max: [1, 1, 1],
+    },
+    {
+      name: 'frontRightPaw',
+      label: 'Front R Paw',
+      group: g.frontRightPaw,
+      defaultRotation: [0, 0, 0],
+      min: [-1, -1, -1],
+      max: [1, 1, 1],
+    },
+    {
+      name: 'backLeftPaw',
+      label: 'Back L Paw',
+      group: g.backLeftPaw,
+      defaultRotation: [0, 0, 0],
+      min: [-1, -1, -1],
+      max: [1, 1, 1],
+    },
+    {
+      name: 'backRightPaw',
+      label: 'Back R Paw',
+      group: g.backRightPaw,
+      defaultRotation: [0, 0, 0],
+      min: [-1, -1, -1],
+      max: [1, 1, 1],
+    },
   ];
 }

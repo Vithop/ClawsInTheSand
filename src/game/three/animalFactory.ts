@@ -13,10 +13,7 @@ import {
   buildVolleyballNetMesh,
 } from './beachProps';
 import { populateSouvenirGroup } from './souvenirMeshBuilder';
-import {
-  createKittenStudioAdapter,
-  type KittenRigController,
-} from './kittenSouvenirBuilder';
+import { createKittenStudioAdapter, type KittenRigController } from './kittenSouvenirBuilder';
 import { type AnimationPreset, type RigJointInfo } from './rigTypes';
 
 export type AssetCategory = 'characters' | 'souvenirs' | 'props';
@@ -71,7 +68,8 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     sourceFile: 'src/game/three/dogCharacter.ts',
     defaultCameraPos: [1.35, 0.95, 1.85],
     defaultTarget: [0, 0.55, 0],
-    description: 'Golden-tan beach pup with cyan bandana, floppy ears, articulated jaw & tongue, and 3-segment wagging tail.',
+    description:
+      'Golden-tan beach pup with cyan bandana, floppy ears, articulated jaw & tongue, and 3-segment wagging tail.',
     hasRigPresets: true,
   },
   {
@@ -82,7 +80,8 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     sourceFile: 'src/game/three/taboonCharacter.ts & taboonMeshBuilder.ts',
     defaultCameraPos: [1.35, 0.78, 1.65],
     defaultTarget: [0, 0.32, 0.02],
-    description: 'Player spotted tabby cat with sculpted feline anatomy, articulated knees & hocks, glossy eyes, and 4-segment ringed tail.',
+    description:
+      'Player spotted tabby cat with sculpted feline anatomy, articulated knees & hocks, glossy eyes, and 4-segment ringed tail.',
     hasRigPresets: true,
     rigPresets: ['idle', 'walk', 'run', 'scratch', 'wave', 'eat'],
   },
@@ -94,7 +93,8 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     sourceFile: 'src/game/three/beachSeaCreatures.ts',
     defaultCameraPos: [1.45, 0.85, 1.65],
     defaultTarget: [0, 0.28, 0],
-    description: 'Water volleyball player with Wild West handlebar moustache, cartoony smile with two cute fangs, 5 gills, and classic tapered dorsal fin.',
+    description:
+      'Water volleyball player with Wild West handlebar moustache, cartoony smile with two cute fangs, 5 gills, and classic tapered dorsal fin.',
   },
   {
     id: 'octopus',
@@ -104,7 +104,8 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     sourceFile: 'src/game/three/beachSeaCreatures.ts',
     defaultCameraPos: [1.25, 0.8, 1.45],
     defaultTarget: [0, 0.25, 0],
-    description: 'Purple water volleyball player with cartoony smile and 8 curved tentacle legs with suction cups.',
+    description:
+      'Purple water volleyball player with cartoony smile and 8 curved tentacle legs with suction cups.',
   },
   {
     id: 'crab',
@@ -134,7 +135,8 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     sourceFile: 'src/game/three/kittenSouvenirBuilder.ts',
     defaultCameraPos: [0.65, 0.45, 0.78],
     defaultTarget: [0, 0.14, 0.08],
-    description: 'Four-legged tie-round kitten separated from its shell cradle with stand-up and running animations.',
+    description:
+      'Four-legged tie-round kitten separated from its shell cradle with stand-up and running animations.',
     hasRigPresets: true,
     rigPresets: ['idle', 'wave', 'run'],
   },
@@ -146,7 +148,8 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     sourceFile: 'src/game/three/souvenirMeshBuilder.ts',
     defaultCameraPos: [0.55, 0.4, 0.65],
     defaultTarget: [0, 0.1, 0],
-    description: 'Cat-win souvenir fish with dense metallic iridescent scales, sculpted fins, and tail.',
+    description:
+      'Cat-win souvenir fish with dense metallic iridescent scales, sculpted fins, and tail.',
   },
   {
     id: 'bone',
@@ -166,7 +169,8 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     sourceFile: 'src/game/three/beachSeaCreatures.ts',
     defaultCameraPos: [3.2, 2.1, 4.6],
     defaultTarget: [0, 0.75, 0],
-    description: 'Water volleyball rally scene with Octopus, Shark, gridded Net, and bouncing Beach Ball.',
+    description:
+      'Water volleyball rally scene with Octopus, Shark, gridded Net, and bouncing Beach Ball.',
   },
   {
     id: 'beachBall',
@@ -186,7 +190,8 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     sourceFile: 'src/game/three/beachSceneryMeshes.ts',
     defaultCameraPos: [1.15, 0.78, 1.35],
     defaultTarget: [0, 0.2, 0],
-    description: 'Turreted sandcastle with arched gatehouse, drawbridge, tide-filled moat, and coral pennant.',
+    description:
+      'Turreted sandcastle with arched gatehouse, drawbridge, tide-filled moat, and coral pennant.',
   },
   {
     id: 'palmTree',
@@ -196,7 +201,8 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     sourceFile: 'src/game/three/beachSceneryMeshes.ts',
     defaultCameraPos: [5.8, 4.2, 7.2],
     defaultTarget: [0.25, 2.35, 0],
-    description: 'Tropical palm tree with curved segmented trunk, coconuts, and 8 arching feathery fronds.',
+    description:
+      'Tropical palm tree with curved segmented trunk, coconuts, and 8 arching feathery fronds.',
   },
   {
     id: 'starfish',

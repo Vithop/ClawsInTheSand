@@ -33,10 +33,15 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
               <HelpCircle className="w-5 h-5" />
             </div>
             <div>
-              <h2 id="how-to-play-title" className="text-base sm:text-lg font-black tracking-wide text-amber-950">
+              <h2
+                id="how-to-play-title"
+                className="text-base sm:text-lg font-black tracking-wide text-amber-950"
+              >
                 How to Play Claws in the Sand
               </h2>
-              <p className="text-xs text-amber-900 font-semibold">Rules, sand mechanics & beach souvenirs</p>
+              <p className="text-xs text-amber-900 font-semibold">
+                Rules, sand mechanics & beach souvenirs
+              </p>
             </div>
           </div>
           <button
@@ -62,15 +67,25 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
 
           {/* Diagram */}
           <div className="w-36 mx-auto grid grid-cols-3 gap-1 p-2 bg-amber-100 rounded-xl border border-amber-300">
-            <div className="h-9 rounded-lg bg-amber-400 flex items-center justify-center text-sm font-black shadow-xs">🐾</div>
+            <div className="h-9 rounded-lg bg-amber-400 flex items-center justify-center text-sm font-black shadow-xs">
+              🐾
+            </div>
             <div className="h-9 rounded-lg bg-white/80 flex items-center justify-center text-xs"></div>
-            <div className="h-9 rounded-lg bg-sky-200 flex items-center justify-center text-sm font-black">🐶</div>
+            <div className="h-9 rounded-lg bg-sky-200 flex items-center justify-center text-sm font-black">
+              🐶
+            </div>
             <div className="h-9 rounded-lg bg-white/80 flex items-center justify-center text-xs"></div>
-            <div className="h-9 rounded-lg bg-amber-400 flex items-center justify-center text-sm font-black shadow-xs">🐾</div>
-            <div className="h-9 rounded-lg bg-sky-200 flex items-center justify-center text-sm font-black">🐶</div>
+            <div className="h-9 rounded-lg bg-amber-400 flex items-center justify-center text-sm font-black shadow-xs">
+              🐾
+            </div>
+            <div className="h-9 rounded-lg bg-sky-200 flex items-center justify-center text-sm font-black">
+              🐶
+            </div>
             <div className="h-9 rounded-lg bg-white/80 flex items-center justify-center text-xs"></div>
             <div className="h-9 rounded-lg bg-white/80 flex items-center justify-center text-xs"></div>
-            <div className="h-9 rounded-lg bg-amber-400 flex items-center justify-center text-sm font-black shadow-xs">🐾</div>
+            <div className="h-9 rounded-lg bg-amber-400 flex items-center justify-center text-sm font-black shadow-xs">
+              🐾
+            </div>
           </div>
           <span className="block text-center text-[11px] text-amber-900 font-bold mt-1.5">
             ✨ Example: Diagonal Cat 3-in-a-row Win!
@@ -84,7 +99,8 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
             <span>2. Ocean Tide Wash-Away & Souvenirs</span>
           </div>
           <p className="text-base text-amber-950 mb-2 leading-relaxed">
-            After every round, a wave sweeps up the shore to smooth the sand for the next game, leaving behind a beach treasure:
+            After every round, a wave sweeps up the shore to smooth the sand for the next game,
+            leaving behind a beach treasure:
           </p>
           <div className="grid grid-cols-3 gap-2 text-center text-xs">
             <div className="p-2 rounded-xl bg-cyan-50 border border-cyan-200">
@@ -112,10 +128,20 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
             <span>3. Petting & Keyboard Shortcuts</span>
           </div>
           <ul className="space-y-1 text-base text-amber-950 font-medium">
-            <li>• Click Buster, Taboon, crab, or beach ball anytime to pet and earn <b>Buddy Bond Hearts</b>.</li>
-            <li>• <b>[1-9]</b> or <b>[Arrow Keys + Enter]</b> Scratch cell · <b>[P]</b> Pet companion</li>
-            <li>• <b>[H]</b> Toggle grid numbers · <b>[T]</b> Cycle sunny / sunset / starlight</li>
-            <li>• <b>[Space/Enter]</b> Collect souvenir · <b>[R]</b> Restart round · <b>[Esc]</b> Close modals</li>
+            <li>
+              • Click Buster, Taboon, crab, or beach ball anytime to pet and earn{' '}
+              <b>Buddy Bond Hearts</b>.
+            </li>
+            <li>
+              • <b>[1-9]</b> or <b>[Arrow Keys + Enter]</b> Scratch cell · <b>[P]</b> Pet companion
+            </li>
+            <li>
+              • <b>[H]</b> Toggle grid numbers · <b>[T]</b> Cycle sunny / sunset / starlight
+            </li>
+            <li>
+              • <b>[Space/Enter]</b> Collect souvenir · <b>[R]</b> Restart round · <b>[Esc]</b>{' '}
+              Close modals
+            </li>
           </ul>
         </div>
 

@@ -153,10 +153,7 @@ export function buildKittenSouvenirGroup(group: THREE.Group): KittenRigControlle
     new THREE.Vector3(0, 0.14, -0.09),
     new THREE.Vector3(0, 0.19, -0.05),
   ]);
-  const tailMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(tailCurve, 12, 0.022, 8, false),
-    furMat
-  );
+  const tailMesh = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 12, 0.022, 8, false), furMat);
   tailMesh.name = 'KittenTailFur';
   tailGroup.add(tailMesh);
 
@@ -200,7 +197,11 @@ export function buildKittenSouvenirGroup(group: THREE.Group): KittenRigControlle
   });
 
   // Big glossy eyes with dual catchlights
-  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.08, metalness: 0.15 });
+  const eyeMat = new THREE.MeshStandardMaterial({
+    color: 0x111827,
+    roughness: 0.08,
+    metalness: 0.15,
+  });
   const sparkleMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     emissive: 0xffffff,
@@ -266,17 +267,41 @@ export function buildKittenSouvenirGroup(group: THREE.Group): KittenRigControlle
     if (mode === 'stand') {
       const p = THREE.MathUtils.clamp(t, 0, 1);
       const ease = p * p * (3 - 2 * p);
-      kittenGroup.position.set(0, THREE.MathUtils.lerp(0.01, 0.035, ease), THREE.MathUtils.lerp(-0.01, 0.24, ease));
+      kittenGroup.position.set(
+        0,
+        THREE.MathUtils.lerp(0.01, 0.035, ease),
+        THREE.MathUtils.lerp(-0.01, 0.24, ease)
+      );
       torsoGroup.position.set(0, Math.sin(ease * Math.PI) * 0.075, 0);
       torsoGroup.rotation.set(0, 0, 0);
       headGroup.position.set(0, 0.195, 0.075);
       headGroup.rotation.set(-0.05, 0, 0);
 
-      frontLeftLeg.rotation.set(THREE.MathUtils.lerp(-0.95, 0, ease), 0, THREE.MathUtils.lerp(0.12, 0, ease));
-      frontRightLeg.rotation.set(THREE.MathUtils.lerp(-0.95, 0, ease), 0, THREE.MathUtils.lerp(-0.12, 0, ease));
-      backLeftLeg.rotation.set(THREE.MathUtils.lerp(-1.35, 0, ease), THREE.MathUtils.lerp(0.25, 0, ease), THREE.MathUtils.lerp(0.22, 0, ease));
-      backRightLeg.rotation.set(THREE.MathUtils.lerp(-1.35, 0, ease), THREE.MathUtils.lerp(-0.25, 0, ease), THREE.MathUtils.lerp(-0.22, 0, ease));
-      tailGroup.rotation.set(THREE.MathUtils.lerp(-0.4, 0.15, ease), THREE.MathUtils.lerp(-0.9, 0, ease), THREE.MathUtils.lerp(-0.35, 0, ease));
+      frontLeftLeg.rotation.set(
+        THREE.MathUtils.lerp(-0.95, 0, ease),
+        0,
+        THREE.MathUtils.lerp(0.12, 0, ease)
+      );
+      frontRightLeg.rotation.set(
+        THREE.MathUtils.lerp(-0.95, 0, ease),
+        0,
+        THREE.MathUtils.lerp(-0.12, 0, ease)
+      );
+      backLeftLeg.rotation.set(
+        THREE.MathUtils.lerp(-1.35, 0, ease),
+        THREE.MathUtils.lerp(0.25, 0, ease),
+        THREE.MathUtils.lerp(0.22, 0, ease)
+      );
+      backRightLeg.rotation.set(
+        THREE.MathUtils.lerp(-1.35, 0, ease),
+        THREE.MathUtils.lerp(-0.25, 0, ease),
+        THREE.MathUtils.lerp(-0.22, 0, ease)
+      );
+      tailGroup.rotation.set(
+        THREE.MathUtils.lerp(-0.4, 0.15, ease),
+        THREE.MathUtils.lerp(-0.9, 0, ease),
+        THREE.MathUtils.lerp(-0.35, 0, ease)
+      );
       return;
     }
 
@@ -327,13 +352,62 @@ export function createKittenStudioAdapter(rig: KittenRigController) {
   const overrides = new Map<string, THREE.Euler>();
 
   const rigJoints: RigJointInfo[] = [
-    { name: 'torso', label: 'Torso', group: rig.torsoGroup, defaultRotation: [0, 0, 0], min: [-1, -1, -1], max: [1, 1, 1] },
-    { name: 'head', label: 'Head', group: rig.headGroup, defaultRotation: [0.05, 0, 0], min: [-0.8, -0.8, -0.5], max: [0.8, 0.8, 0.5] },
-    { name: 'tail', label: 'Tail', group: rig.tailGroup, defaultRotation: [-0.4, -0.9, -0.35], min: [-1.2, -1.2, -1], max: [1, 1.2, 1] },
-    { name: 'frontLeft', label: 'Front L Leg', group: rig.frontLeftLeg, defaultRotation: [-0.95, 0, 0.12], min: [-1.5, -0.5, -0.5], max: [1.5, 0.5, 0.5] },
-    { name: 'frontRight', label: 'Front R Leg', group: rig.frontRightLeg, defaultRotation: [-0.95, 0, -0.12], min: [-1.5, -0.5, -0.5], max: [1.5, 0.5, 0.5] },
-    { name: 'backLeft', label: 'Back L Leg', group: rig.backLeftLeg, defaultRotation: [-1.35, 0.25, 0.22], min: [-1.6, -0.5, -0.5], max: [1.5, 0.5, 0.5] },
-    { name: 'backRight', label: 'Back R Leg', group: rig.backRightLeg, defaultRotation: [-1.35, -0.25, -0.22], min: [-1.6, -0.5, -0.5], max: [1.5, 0.5, 0.5] },
+    {
+      name: 'torso',
+      label: 'Torso',
+      group: rig.torsoGroup,
+      defaultRotation: [0, 0, 0],
+      min: [-1, -1, -1],
+      max: [1, 1, 1],
+    },
+    {
+      name: 'head',
+      label: 'Head',
+      group: rig.headGroup,
+      defaultRotation: [0.05, 0, 0],
+      min: [-0.8, -0.8, -0.5],
+      max: [0.8, 0.8, 0.5],
+    },
+    {
+      name: 'tail',
+      label: 'Tail',
+      group: rig.tailGroup,
+      defaultRotation: [-0.4, -0.9, -0.35],
+      min: [-1.2, -1.2, -1],
+      max: [1, 1.2, 1],
+    },
+    {
+      name: 'frontLeft',
+      label: 'Front L Leg',
+      group: rig.frontLeftLeg,
+      defaultRotation: [-0.95, 0, 0.12],
+      min: [-1.5, -0.5, -0.5],
+      max: [1.5, 0.5, 0.5],
+    },
+    {
+      name: 'frontRight',
+      label: 'Front R Leg',
+      group: rig.frontRightLeg,
+      defaultRotation: [-0.95, 0, -0.12],
+      min: [-1.5, -0.5, -0.5],
+      max: [1.5, 0.5, 0.5],
+    },
+    {
+      name: 'backLeft',
+      label: 'Back L Leg',
+      group: rig.backLeftLeg,
+      defaultRotation: [-1.35, 0.25, 0.22],
+      min: [-1.6, -0.5, -0.5],
+      max: [1.5, 0.5, 0.5],
+    },
+    {
+      name: 'backRight',
+      label: 'Back R Leg',
+      group: rig.backRightLeg,
+      defaultRotation: [-1.35, -0.25, -0.22],
+      min: [-1.6, -0.5, -0.5],
+      max: [1.5, 0.5, 0.5],
+    },
   ];
 
   const applyOverrides = () => {

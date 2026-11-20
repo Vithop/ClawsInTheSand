@@ -100,9 +100,17 @@ export class DogCharacter {
     this.torsoGroup = new THREE.Group();
     this.group.add(this.torsoGroup);
 
-    const furMat = new THREE.MeshStandardMaterial({ color: 0xc27a38, roughness: 0.82, metalness: 0.05 });
+    const furMat = new THREE.MeshStandardMaterial({
+      color: 0xc27a38,
+      roughness: 0.82,
+      metalness: 0.05,
+    });
     const creamFurMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.85 });
-    const blackMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.3, metalness: 0.1 });
+    const blackMat = new THREE.MeshStandardMaterial({
+      color: 0x18181b,
+      roughness: 0.3,
+      metalness: 0.1,
+    });
 
     // 1. Torso, Chest & Sitting Haunches
     const bodyGeo = new THREE.SphereGeometry(0.34, 16, 16);
@@ -131,7 +139,11 @@ export class DogCharacter {
     kerchief.rotation.set(Math.PI + 0.25, Math.PI, 0);
     this.torsoGroup.add(kerchief);
 
-    const tagMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.4 });
+    const tagMat = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      roughness: 0.35,
+      metalness: 0.4,
+    });
     const collarTag = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 10), tagMat);
     collarTag.position.set(0, 0.53, 0.26);
     this.torsoGroup.add(collarTag);
@@ -231,7 +243,12 @@ export class DogCharacter {
     // Soft sand shadow beneath Buster
     this.sandHollowMesh = new THREE.Mesh(
       new THREE.CircleGeometry(0.42, 16),
-      new THREE.MeshStandardMaterial({ color: 0xc89e58, roughness: 0.95, transparent: true, opacity: 0.45 })
+      new THREE.MeshStandardMaterial({
+        color: 0xc89e58,
+        roughness: 0.95,
+        transparent: true,
+        opacity: 0.45,
+      })
     );
     this.sandHollowMesh.rotation.x = -Math.PI / 2;
     this.sandHollowMesh.position.set(0, 0.005, 0.06);
@@ -757,8 +774,16 @@ export class DogCharacter {
       if (this.cursorLookTarget) {
         const targetYaw = THREE.MathUtils.clamp(-this.cursorLookTarget.x * 0.28, -0.32, 0.32);
         const targetTilt = THREE.MathUtils.clamp(this.cursorLookTarget.x * 0.14, -0.18, 0.18);
-        this.headGroup.rotation.y = THREE.MathUtils.lerp(this.headGroup.rotation.y, targetYaw, clampedDt * 8);
-        this.headGroup.rotation.z = THREE.MathUtils.lerp(this.headGroup.rotation.z, targetTilt, clampedDt * 8);
+        this.headGroup.rotation.y = THREE.MathUtils.lerp(
+          this.headGroup.rotation.y,
+          targetYaw,
+          clampedDt * 8
+        );
+        this.headGroup.rotation.z = THREE.MathUtils.lerp(
+          this.headGroup.rotation.z,
+          targetTilt,
+          clampedDt * 8
+        );
       } else {
         this.headGroup.rotation.z = Math.sin(totalTime * 1.5) * 0.08;
         this.headGroup.rotation.y = Math.sin(totalTime * 0.8) * 0.12;
@@ -782,8 +807,16 @@ export class DogCharacter {
         -0.45,
         0.45
       );
-      this.headGroup.rotation.y = THREE.MathUtils.lerp(this.headGroup.rotation.y, targetYaw, clampedDt * 8);
-      this.headGroup.rotation.x = THREE.MathUtils.lerp(this.headGroup.rotation.x, 0.18, clampedDt * 8);
+      this.headGroup.rotation.y = THREE.MathUtils.lerp(
+        this.headGroup.rotation.y,
+        targetYaw,
+        clampedDt * 8
+      );
+      this.headGroup.rotation.x = THREE.MathUtils.lerp(
+        this.headGroup.rotation.x,
+        0.18,
+        clampedDt * 8
+      );
     };
 
     switch (this.actionPhase) {
@@ -824,9 +857,21 @@ export class DogCharacter {
 
       case 'returning': {
         this.rightPaw.position.lerpVectors(this.startPawPos, this.targetPawPos, ease);
-        this.headGroup.rotation.x = THREE.MathUtils.lerp(this.headGroup.rotation.x, 0, clampedDt * 8);
-        this.headGroup.rotation.y = THREE.MathUtils.lerp(this.headGroup.rotation.y, 0, clampedDt * 8);
-        this.headGroup.rotation.z = THREE.MathUtils.lerp(this.headGroup.rotation.z, 0, clampedDt * 8);
+        this.headGroup.rotation.x = THREE.MathUtils.lerp(
+          this.headGroup.rotation.x,
+          0,
+          clampedDt * 8
+        );
+        this.headGroup.rotation.y = THREE.MathUtils.lerp(
+          this.headGroup.rotation.y,
+          0,
+          clampedDt * 8
+        );
+        this.headGroup.rotation.z = THREE.MathUtils.lerp(
+          this.headGroup.rotation.z,
+          0,
+          clampedDt * 8
+        );
 
         if (progress >= 1) {
           this.isActing = false;
@@ -874,8 +919,13 @@ export class DogCharacter {
         const liftEase = Math.min(1, progress * 3);
         const chewPos = new THREE.Vector3(this.eatTargetPos.x, 0, this.eatTargetPos.z - 0.58);
         this.group.position.lerpVectors(this.eatStartGroupPos, chewPos, liftEase);
-        this.neckGroup.position.lerpVectors(new THREE.Vector3(0, 0.34, 0.16), DOG_REST_HEAD, liftEase);
-        this.headGroup.rotation.x = THREE.MathUtils.lerp(0.65, -0.05, liftEase) + Math.sin(progress * Math.PI * 6) * 0.1;
+        this.neckGroup.position.lerpVectors(
+          new THREE.Vector3(0, 0.34, 0.16),
+          DOG_REST_HEAD,
+          liftEase
+        );
+        this.headGroup.rotation.x =
+          THREE.MathUtils.lerp(0.65, -0.05, liftEase) + Math.sin(progress * Math.PI * 6) * 0.1;
         this.jawGroup.rotation.x = Math.abs(Math.sin(progress * Math.PI * 3)) * 0.38;
 
         const targetBite = Math.floor(progress * 3);

@@ -36,22 +36,43 @@ interface SouvenirModalProps {
   stats: SouvenirStats;
 }
 
-export const SouvenirModal: React.FC<SouvenirModalProps> = ({
-  isOpen,
-  onClose,
-  stats,
-}) => {
+export const SouvenirModal: React.FC<SouvenirModalProps> = ({ isOpen, onClose, stats }) => {
   const [selectedLore, setSelectedLore] = useState<SouvenirType | null>('fish');
   const modalRef = useModalFocusTrap(isOpen, onClose);
 
   if (!isOpen) return null;
 
   const milestones = [
-    { target: 1, title: 'Beach Scout', desc: 'Collected your very first tide souvenir', icon: '🐚' },
-    { target: 3, title: 'Seashell Forager', desc: 'A growing hoard of beach treasures', icon: '⭐' },
-    { target: 7, title: 'Tide Master', desc: 'Mastered the ebb and flow of the sand board', icon: '🌊' },
-    { target: 12, title: 'Cat & Dog Besties', desc: 'Plenty of fish snacks, kittens & bones shared', icon: '🐾' },
-    { target: 20, title: 'Beach Sanctuary', desc: 'An undeniable legend of the sandy shores', icon: '👑' },
+    {
+      target: 1,
+      title: 'Beach Scout',
+      desc: 'Collected your very first tide souvenir',
+      icon: '🐚',
+    },
+    {
+      target: 3,
+      title: 'Seashell Forager',
+      desc: 'A growing hoard of beach treasures',
+      icon: '⭐',
+    },
+    {
+      target: 7,
+      title: 'Tide Master',
+      desc: 'Mastered the ebb and flow of the sand board',
+      icon: '🌊',
+    },
+    {
+      target: 12,
+      title: 'Cat & Dog Besties',
+      desc: 'Plenty of fish snacks, kittens & bones shared',
+      icon: '🐾',
+    },
+    {
+      target: 20,
+      title: 'Beach Sanctuary',
+      desc: 'An undeniable legend of the sandy shores',
+      icon: '👑',
+    },
   ];
   const activeLore = selectedLore ? SOUVENIR_LORE[selectedLore] : null;
 
@@ -74,10 +95,15 @@ export const SouvenirModal: React.FC<SouvenirModalProps> = ({
           <div className="flex items-center gap-2">
             <span className="text-2xl">🎒</span>
             <div>
-              <h2 id="souvenir-modal-title" className="text-lg font-black tracking-wide text-amber-950">
+              <h2
+                id="souvenir-modal-title"
+                className="text-lg font-black tracking-wide text-amber-950"
+              >
                 Beach Treasure Bag
               </h2>
-              <p className="text-xs text-amber-900 font-semibold">Souvenirs left by the receding tides</p>
+              <p className="text-xs text-amber-900 font-semibold">
+                Souvenirs left by the receding tides
+              </p>
             </div>
           </div>
           <button

@@ -42,31 +42,31 @@ export const CharacterAvatars: React.FC<CharacterAvatarsProps> = ({
     recentlyPetted === 'cat'
       ? '😻 Purring & wiggling beans!'
       : gameOutcome === 'cat_win'
-      ? '🐟 Feast time! Yum!'
-      : gameOutcome === 'tie'
-      ? '🐱 Snuggling kitten!'
-      : winStreak >= 2 && isCatActive
-      ? `🔥 ${winStreak}-win streak! Ready!`
-      : hasThreat && isCatActive
-      ? '👀 Careful! 2-in-a-row!'
-      : isCatActive
-      ? 'Ready to scratch! (Tap to pet)'
-      : 'Watching Buster...';
+        ? '🐟 Feast time! Yum!'
+        : gameOutcome === 'tie'
+          ? '🐱 Snuggling kitten!'
+          : winStreak >= 2 && isCatActive
+            ? `🔥 ${winStreak}-win streak! Ready!`
+            : hasThreat && isCatActive
+              ? '👀 Careful! 2-in-a-row!'
+              : isCatActive
+                ? 'Ready to scratch! (Tap to pet)'
+                : 'Watching Buster...';
 
   const dogStatusQuip =
     recentlyPetted === 'dog'
       ? '🐶 Happy tail wags! *woof*'
       : gameOutcome === 'dog_win'
-      ? '🦴 Got my bone! Woof!'
-      : gameOutcome === 'tie'
-      ? '🐾 Friendly match!'
-      : isThinking
-      ? 'Digging a move...'
-      : hasThreat
-      ? '⚡ Ears perked! Tense board!'
-      : isDogActive
-      ? "Buster's turn!"
-      : 'Wagging tail... (Tap to pet)';
+        ? '🦴 Got my bone! Woof!'
+        : gameOutcome === 'tie'
+          ? '🐾 Friendly match!'
+          : isThinking
+            ? 'Digging a move...'
+            : hasThreat
+              ? '⚡ Ears perked! Tense board!'
+              : isDogActive
+                ? "Buster's turn!"
+                : 'Wagging tail... (Tap to pet)';
 
   return (
     <div className="w-full max-w-2xl mx-auto flex items-center justify-between px-3 py-2 z-10 pointer-events-auto">
@@ -94,7 +94,14 @@ export const CharacterAvatars: React.FC<CharacterAvatarsProps> = ({
 
             <svg viewBox="0 0 40 40" className="w-10 h-10 drop-shadow-sm">
               {/* Tabby forehead M & cheek spots */}
-              <path d="M 14 11 L 17 8 L 20 11 L 23 8 L 26 11" stroke="#9a3412" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+              <path
+                d="M 14 11 L 17 8 L 20 11 L 23 8 L 26 11"
+                stroke="#9a3412"
+                strokeWidth="1.6"
+                fill="none"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
               <circle cx="9" cy="14" r="1.4" fill="#9a3412" opacity="0.7" />
               <circle cx="31" cy="14" r="1.4" fill="#9a3412" opacity="0.7" />
               <ellipse cx="14" cy="18" rx="2.5" ry="3.5" fill="#1e293b" />

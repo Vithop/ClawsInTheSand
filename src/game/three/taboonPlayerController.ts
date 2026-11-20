@@ -80,18 +80,42 @@ export class TaboonPlayerController {
     this.group.add(this.torsoGroup);
 
     // Stretchy 2-bone spotted tabby forearms in first-person foreground
-    const leftUpperArm = buildTaboonFrontLimbSegment('FpLeftUpper', UPPER_ARM_LEN, 0.11, 0.135, mats);
+    const leftUpperArm = buildTaboonFrontLimbSegment(
+      'FpLeftUpper',
+      UPPER_ARM_LEN,
+      0.11,
+      0.135,
+      mats
+    );
     const leftElbow = new THREE.Group();
     leftElbow.position.set(0, UPPER_ARM_LEN, 0);
-    const leftForearm = buildTaboonFrontLimbSegment('FpLeftForearm', FOREARM_LEN, 0.095, 0.11, mats);
+    const leftForearm = buildTaboonFrontLimbSegment(
+      'FpLeftForearm',
+      FOREARM_LEN,
+      0.095,
+      0.11,
+      mats
+    );
     leftElbow.add(leftForearm);
     leftUpperArm.add(leftElbow);
     this.group.add(leftUpperArm);
 
-    const rightUpperArm = buildTaboonFrontLimbSegment('FpRightUpper', UPPER_ARM_LEN, 0.11, 0.135, mats);
+    const rightUpperArm = buildTaboonFrontLimbSegment(
+      'FpRightUpper',
+      UPPER_ARM_LEN,
+      0.11,
+      0.135,
+      mats
+    );
     const rightElbow = new THREE.Group();
     rightElbow.position.set(0, UPPER_ARM_LEN, 0);
-    const rightForearm = buildTaboonFrontLimbSegment('FpRightForearm', FOREARM_LEN, 0.095, 0.11, mats);
+    const rightForearm = buildTaboonFrontLimbSegment(
+      'FpRightForearm',
+      FOREARM_LEN,
+      0.095,
+      0.11,
+      mats
+    );
     rightElbow.add(rightForearm);
     rightUpperArm.add(rightElbow);
     this.group.add(rightUpperArm);
@@ -145,10 +169,38 @@ export class TaboonPlayerController {
     };
 
     this.rigJoints = [
-      { name: 'torso', label: 'Torso', group: this.torsoGroup, defaultRotation: [0, Math.PI, 0], min: [-0.6, 2.4, -0.4], max: [0.6, 3.8, 0.4] },
-      { name: 'tailBase', label: 'Tail Base', group: builtTorso.tailBase, defaultRotation: [-0.85, 0, 0], min: [-1.4, -0.9, -0.9], max: [0.6, 0.9, 0.9] },
-      { name: 'rightPaw', label: 'Right Paw', group: this.rightPaw, defaultRotation: [-0.05, 0, 0], min: [-1, -1, -1], max: [1, 1, 1] },
-      { name: 'leftPaw', label: 'Left Paw', group: this.leftPaw, defaultRotation: [-0.05, 0, 0], min: [-1, -1, -1], max: [1, 1, 1] },
+      {
+        name: 'torso',
+        label: 'Torso',
+        group: this.torsoGroup,
+        defaultRotation: [0, Math.PI, 0],
+        min: [-0.6, 2.4, -0.4],
+        max: [0.6, 3.8, 0.4],
+      },
+      {
+        name: 'tailBase',
+        label: 'Tail Base',
+        group: builtTorso.tailBase,
+        defaultRotation: [-0.85, 0, 0],
+        min: [-1.4, -0.9, -0.9],
+        max: [0.6, 0.9, 0.9],
+      },
+      {
+        name: 'rightPaw',
+        label: 'Right Paw',
+        group: this.rightPaw,
+        defaultRotation: [-0.05, 0, 0],
+        min: [-1, -1, -1],
+        max: [1, 1, 1],
+      },
+      {
+        name: 'leftPaw',
+        label: 'Left Paw',
+        group: this.leftPaw,
+        defaultRotation: [-0.05, 0, 0],
+        min: [-1, -1, -1],
+        max: [1, 1, 1],
+      },
     ];
 
     this.enableShadows();

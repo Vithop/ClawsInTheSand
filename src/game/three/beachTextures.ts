@@ -3,7 +3,10 @@ import * as THREE from 'three';
 /**
  * Creates a high-fidelity procedural sand color and bump texture.
  */
-export function createSandTexture(size = 1024): { colorMap: THREE.CanvasTexture; bumpMap: THREE.CanvasTexture } {
+export function createSandTexture(size = 1024): {
+  colorMap: THREE.CanvasTexture;
+  bumpMap: THREE.CanvasTexture;
+} {
   // 1. Color Map
   const colorCanvas = document.createElement('canvas');
   colorCanvas.width = size;
@@ -44,7 +47,15 @@ export function createSandTexture(size = 1024): { colorMap: THREE.CanvasTexture;
     const sy = Math.random() * size;
     cCtx.fillStyle = ['#ffecd9', '#ffe2d4', '#fed7aa', '#fdf4ff'][Math.floor(Math.random() * 4)];
     cCtx.beginPath();
-    cCtx.ellipse(sx, sy, 1.2 + Math.random() * 2, 0.8 + Math.random() * 1.5, Math.random() * Math.PI, 0, Math.PI * 2);
+    cCtx.ellipse(
+      sx,
+      sy,
+      1.2 + Math.random() * 2,
+      0.8 + Math.random() * 1.5,
+      Math.random() * Math.PI,
+      0,
+      Math.PI * 2
+    );
     cCtx.fill();
   }
 
@@ -386,8 +397,8 @@ export class DynamicSandBoardTexture {
       offsets.forEach((off) => {
         const px = -0.707 * off;
         const py = 0.707 * off;
-        const curEndX = (startX + px) + ((endX + px) - (startX + px)) * progress;
-        const curEndY = (startY + py) + ((endY + py) - (startY + py)) * progress;
+        const curEndX = startX + px + (endX + px - (startX + px)) * progress;
+        const curEndY = startY + py + (endY + py - (startY + py)) * progress;
 
         // 1. Soft displaced sand berm shadow
         ctx.lineWidth = 14;
@@ -423,8 +434,8 @@ export class DynamicSandBoardTexture {
       offsets.forEach((off) => {
         const px = 0.707 * off;
         const py = 0.707 * off;
-        const curEndX = (startX + px) + ((endX + px) - (startX + px)) * progress;
-        const curEndY = (startY + py) + ((endY + py) - (startY + py)) * progress;
+        const curEndX = startX + px + (endX + px - (startX + px)) * progress;
+        const curEndY = startY + py + (endY + py - (startY + py)) * progress;
 
         // 1. Soft displaced sand berm shadow
         ctx.lineWidth = 14;
@@ -473,7 +484,14 @@ export class DynamicSandBoardTexture {
     const padRadius = 45 * p;
     ctx.lineWidth = 18;
     ctx.strokeStyle = 'rgba(70, 40, 14, 0.45)';
-    const padGrad = ctx.createRadialGradient(x - 5, y + 6, padRadius * 0.15, x + 3, y + 12, padRadius * 1.15);
+    const padGrad = ctx.createRadialGradient(
+      x - 5,
+      y + 6,
+      padRadius * 0.15,
+      x + 3,
+      y + 12,
+      padRadius * 1.15
+    );
     padGrad.addColorStop(0, 'rgba(34, 16, 4, 0.96)');
     padGrad.addColorStop(0.7, 'rgba(54, 26, 8, 0.9)');
     padGrad.addColorStop(1, 'rgba(84, 44, 16, 0.72)');

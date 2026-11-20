@@ -55,7 +55,10 @@ export const VersionedImprovementsModal: React.FC<VersionedImprovementsModalProp
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 id="versioned-improvements-title" className="text-lg font-black tracking-tight leading-tight">
+                <h2
+                  id="versioned-improvements-title"
+                  className="text-lg font-black tracking-tight leading-tight"
+                >
                   Versioned Improvements
                 </h2>
                 <span className="text-xs font-black uppercase px-2 py-0.5 rounded-full bg-white/25 text-amber-100">
@@ -130,9 +133,12 @@ export const VersionedImprovementsModal: React.FC<VersionedImprovementsModalProp
               <span className="block text-[10px] font-black uppercase tracking-wider text-amber-700">
                 Cat Wins
               </span>
-              <span className="text-xl font-black text-amber-950">{currentCycle.stats.catWins}</span>
+              <span className="text-xl font-black text-amber-950">
+                {currentCycle.stats.catWins}
+              </span>
               <span className="block text-[10px] text-amber-600 font-semibold">
-                {Math.round((currentCycle.stats.catWins / currentCycle.roundsPlayed) * 100)}% Win Rate
+                {Math.round((currentCycle.stats.catWins / currentCycle.roundsPlayed) * 100)}% Win
+                Rate
               </span>
             </div>
 
@@ -142,7 +148,8 @@ export const VersionedImprovementsModal: React.FC<VersionedImprovementsModalProp
               </span>
               <span className="text-xl font-black text-sky-950">{currentCycle.stats.dogWins}</span>
               <span className="block text-[10px] text-sky-600 font-semibold">
-                {Math.round((currentCycle.stats.dogWins / currentCycle.roundsPlayed) * 100)}% Dog Wins
+                {Math.round((currentCycle.stats.dogWins / currentCycle.roundsPlayed) * 100)}% Dog
+                Wins
               </span>
             </div>
 
@@ -178,7 +185,10 @@ export const VersionedImprovementsModal: React.FC<VersionedImprovementsModalProp
               </div>
               <ul className="space-y-1.5">
                 {currentCycle.reflections.animation.map((item, idx) => (
-                  <li key={idx} className="flex items-start gap-2 text-xs text-amber-900 leading-snug">
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2 text-xs text-amber-900 leading-snug"
+                  >
                     <CheckCircle2 className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
                     <span>{item}</span>
                   </li>
@@ -192,11 +202,16 @@ export const VersionedImprovementsModal: React.FC<VersionedImprovementsModalProp
                 <div className="w-7 h-7 rounded-lg bg-sky-100 flex items-center justify-center">
                   <MousePointerClick className="w-4 h-4 text-sky-700" />
                 </div>
-                <h4 className="text-sm font-black tracking-wide">Controls, Raycasting & Hitbox Precision</h4>
+                <h4 className="text-sm font-black tracking-wide">
+                  Controls, Raycasting & Hitbox Precision
+                </h4>
               </div>
               <ul className="space-y-1.5">
                 {currentCycle.reflections.controls.map((item, idx) => (
-                  <li key={idx} className="flex items-start gap-2 text-xs text-sky-950 leading-snug">
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2 text-xs text-sky-950 leading-snug"
+                  >
                     <CheckCircle2 className="w-3.5 h-3.5 text-sky-600 shrink-0 mt-0.5" />
                     <span>{item}</span>
                   </li>
@@ -214,7 +229,10 @@ export const VersionedImprovementsModal: React.FC<VersionedImprovementsModalProp
               </div>
               <ul className="space-y-1.5">
                 {currentCycle.reflections.ui.map((item, idx) => (
-                  <li key={idx} className="flex items-start gap-2 text-xs text-rose-950 leading-snug">
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2 text-xs text-rose-950 leading-snug"
+                  >
                     <CheckCircle2 className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
                     <span>{item}</span>
                   </li>
@@ -232,7 +250,10 @@ export const VersionedImprovementsModal: React.FC<VersionedImprovementsModalProp
               </div>
               <ul className="space-y-1.5">
                 {currentCycle.reflections.codebase.map((item, idx) => (
-                  <li key={idx} className="flex items-start gap-2 text-xs text-emerald-950 leading-snug">
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2 text-xs text-emerald-950 leading-snug"
+                  >
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
                     <span>{item}</span>
                   </li>

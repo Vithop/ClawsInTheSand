@@ -2,11 +2,7 @@ import * as THREE from 'three';
 import { createFoamNoiseTexture, createSandTexture } from './beachTextures';
 import { clampDeltaTime } from '../interactionGuards';
 import { populateBeachProps, updateBeachProps, type BeachPropsHandle } from './beachProps';
-import {
-  SHORELINE_GLSL,
-  createStylizedWaterMaterial,
-  type WaterUniforms,
-} from './waterShader';
+import { SHORELINE_GLSL, createStylizedWaterMaterial, type WaterUniforms } from './waterShader';
 
 export type TimeOfDay = 'sunny' | 'sunset' | 'starlight';
 
@@ -167,10 +163,7 @@ export function createBeachEnvironment(
     shader.uniforms.uStarlightFactor = swashUniforms.uStarlightFactor;
 
     shader.vertexShader = shader.vertexShader
-      .replace(
-        '#include <common>',
-        `#include <common>\nvarying vec3 vSwashWorldPos;`
-      )
+      .replace('#include <common>', `#include <common>\nvarying vec3 vSwashWorldPos;`)
       .replace(
         '#include <worldpos_vertex>',
         `#include <worldpos_vertex>\n  vSwashWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`
@@ -307,7 +300,11 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
     sunLight.position.lerp(target.sunPos, lerpAlpha);
     hemiLight.color.lerp(target.hemiSky, lerpAlpha);
     hemiLight.groundColor.lerp(target.hemiGround, lerpAlpha);
-    hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, target.hemiIntensity, lerpAlpha);
+    hemiLight.intensity = THREE.MathUtils.lerp(
+      hemiLight.intensity,
+      target.hemiIntensity,
+      lerpAlpha
+    );
 
     currentSunsetFactor = THREE.MathUtils.lerp(currentSunsetFactor, target.sunsetFactor, lerpAlpha);
     currentStarlightFactor = THREE.MathUtils.lerp(
@@ -405,7 +402,8 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
     if (crabHopTimer > 0) {
       crabHopTimer = Math.max(0, crabHopTimer - clampedDt);
     }
-    const crabHop = crabHopTimer > 0 ? Math.abs(Math.sin((crabHopTimer / 0.6) * Math.PI * 2)) * 0.16 : 0;
+    const crabHop =
+      crabHopTimer > 0 ? Math.abs(Math.sin((crabHopTimer / 0.6) * Math.PI * 2)) * 0.16 : 0;
     crabGroup.position.x = 1.28 + Math.sin(totalTime * 1.4) * 0.22;
     crabGroup.position.y = 0.04 + crabHop;
     crabGroup.rotation.z = Math.sin(totalTime * (crabHopTimer > 0 ? 18 : 9)) * 0.1;

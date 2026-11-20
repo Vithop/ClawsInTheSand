@@ -60,7 +60,11 @@ const STUDIO_BG: Record<StudioTheme, number> = {
 
 const RIG_PRESETS: AnimationPreset[] = ['idle', 'scratch', 'wave', 'eat'];
 
-function flattenSceneTree(root: THREE.Object3D, depth = 0, out: SceneTreeNode[] = []): SceneTreeNode[] {
+function flattenSceneTree(
+  root: THREE.Object3D,
+  depth = 0,
+  out: SceneTreeNode[] = []
+): SceneTreeNode[] {
   out.push({
     uuid: root.uuid,
     name: root.name || root.type,
@@ -76,7 +80,9 @@ function flattenSceneTree(root: THREE.Object3D, depth = 0, out: SceneTreeNode[] 
   return out;
 }
 
-function getMeshMaterial(obj: THREE.Object3D | null): THREE.MeshStandardMaterial | THREE.MeshBasicMaterial | null {
+function getMeshMaterial(
+  obj: THREE.Object3D | null
+): THREE.MeshStandardMaterial | THREE.MeshBasicMaterial | null {
   if (!obj || !(obj instanceof THREE.Mesh)) return null;
   const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
   if (mat instanceof THREE.MeshStandardMaterial || mat instanceof THREE.MeshBasicMaterial) {
@@ -85,10 +91,7 @@ function getMeshMaterial(obj: THREE.Object3D | null): THREE.MeshStandardMaterial
   return null;
 }
 
-export const AnimalEditor: React.FC<AnimalEditorProps> = ({
-  initialAnimal = 'dog',
-  onExit,
-}) => {
+export const AnimalEditor: React.FC<AnimalEditorProps> = ({ initialAnimal = 'dog', onExit }) => {
   const [animalId, setAnimalId] = useState<AnimalId>(initialAnimal);
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [gizmoMode, setGizmoMode] = useState<GizmoMode>('translate');
@@ -740,7 +743,9 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
                     <span className="truncate font-medium">{node.name}</span>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
-                    <span className="text-[10px] text-slate-500">{node.type === 'Mesh' ? 'M' : 'G'}</span>
+                    <span className="text-[10px] text-slate-500">
+                      {node.type === 'Mesh' ? 'M' : 'G'}
+                    </span>
                     <button
                       type="button"
                       onClick={(e) => {
@@ -750,7 +755,11 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
                       className="p-0.5 text-slate-400 hover:text-white cursor-pointer"
                       title={node.visible ? 'Hide' : 'Show'}
                     >
-                      {node.visible ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3 text-rose-400" />}
+                      {node.visible ? (
+                        <Eye className="w-3 h-3" />
+                      ) : (
+                        <EyeOff className="w-3 h-3 text-rose-400" />
+                      )}
                     </button>
                   </div>
                 </div>
@@ -758,8 +767,12 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
             })}
           </div>
           <div className="p-2.5 border-t border-slate-800 bg-slate-950/60 text-[11px] text-slate-400 space-y-1">
-            <div className="font-bold text-slate-200">{activeMeta.emoji} {activeMeta.label}</div>
-            <div className="text-[10px] text-sky-300 font-mono truncate">{activeMeta.sourceFile}</div>
+            <div className="font-bold text-slate-200">
+              {activeMeta.emoji} {activeMeta.label}
+            </div>
+            <div className="text-[10px] text-sky-300 font-mono truncate">
+              {activeMeta.sourceFile}
+            </div>
             <p className="text-[11px] leading-snug text-slate-400">{activeMeta.description}</p>
           </div>
         </aside>
@@ -1046,7 +1059,9 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
               <div className="space-y-1 bg-slate-950/60 p-2.5 rounded-lg border border-slate-800">
                 <div className="flex justify-between">
                   <span className="text-slate-400">Name</span>
-                  <span className="font-bold text-amber-200">{selectedObj.name || selectedObj.type}</span>
+                  <span className="font-bold text-amber-200">
+                    {selectedObj.name || selectedObj.type}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Type</span>
@@ -1056,7 +1071,16 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
 
               {(
                 [
-                  { label: 'Position', key: 'position', step: 0.01, values: [selectedObj.position.x, selectedObj.position.y, selectedObj.position.z] },
+                  {
+                    label: 'Position',
+                    key: 'position',
+                    step: 0.01,
+                    values: [
+                      selectedObj.position.x,
+                      selectedObj.position.y,
+                      selectedObj.position.z,
+                    ],
+                  },
                   {
                     label: 'Rotation (°)',
                     key: 'rotation',
@@ -1067,7 +1091,12 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
                       THREE.MathUtils.radToDeg(selectedObj.rotation.z),
                     ],
                   },
-                  { label: 'Scale', key: 'scale', step: 0.05, values: [selectedObj.scale.x, selectedObj.scale.y, selectedObj.scale.z] },
+                  {
+                    label: 'Scale',
+                    key: 'scale',
+                    step: 0.05,
+                    values: [selectedObj.scale.x, selectedObj.scale.y, selectedObj.scale.z],
+                  },
                 ] as const
               ).map(({ label, key, step, values }) => (
                 <div key={label} className="space-y-1.5">
@@ -1083,7 +1112,11 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
                           step={step}
                           value={Number(values[axisIdx].toFixed(3))}
                           onChange={(e) =>
-                            updateTransformField(key, axisIdx as 0 | 1 | 2, parseFloat(e.target.value))
+                            updateTransformField(
+                              key,
+                              axisIdx as 0 | 1 | 2,
+                              parseFloat(e.target.value)
+                            )
                           }
                           className="w-full px-1.5 py-1 rounded bg-slate-950 border border-slate-700 text-slate-100 font-mono text-[11px] focus:border-amber-400 focus:outline-none"
                         />
@@ -1180,7 +1213,9 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
                     <label className="flex items-center gap-1.5 cursor-pointer text-slate-300">
                       <input
                         type="checkbox"
-                        checked={Boolean((selectedMaterial as THREE.MeshStandardMaterial).flatShading)}
+                        checked={Boolean(
+                          (selectedMaterial as THREE.MeshStandardMaterial).flatShading
+                        )}
                         onChange={(e) => {
                           (selectedMaterial as THREE.MeshStandardMaterial).flatShading =
                             e.target.checked;

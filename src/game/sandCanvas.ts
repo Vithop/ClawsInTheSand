@@ -152,7 +152,9 @@ export class SandCanvasEngine {
     for (let s = 0; s < 70; s++) {
       const sx = Math.random() * this.width;
       const sy = Math.random() * this.height;
-      const shellColor = ['#ffecd9', '#ffe2d4', '#fce7f3', '#fffbeb'][Math.floor(Math.random() * 4)];
+      const shellColor = ['#ffecd9', '#ffe2d4', '#fce7f3', '#fffbeb'][
+        Math.floor(Math.random() * 4)
+      ];
       sCtx.fillStyle = shellColor;
       sCtx.beginPath();
       sCtx.ellipse(
@@ -348,9 +350,11 @@ export class SandCanvasEngine {
 
       if (this.pawAnim.progress > 0.15 && this.pawAnim.progress < 0.85) {
         const currentX =
-          this.pawAnim.startX + (this.pawAnim.targetX - this.pawAnim.startX) * this.pawAnim.progress;
+          this.pawAnim.startX +
+          (this.pawAnim.targetX - this.pawAnim.startX) * this.pawAnim.progress;
         const currentY =
-          this.pawAnim.startY + (this.pawAnim.targetY - this.pawAnim.startY) * this.pawAnim.progress;
+          this.pawAnim.startY +
+          (this.pawAnim.targetY - this.pawAnim.startY) * this.pawAnim.progress;
         this.emitSandParticles(
           currentX,
           currentY,

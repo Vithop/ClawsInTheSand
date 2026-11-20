@@ -58,7 +58,10 @@ export function buildSpiralConchMesh(color = 0xfde68a): THREE.Group {
   });
   for (let i = 1; i <= 3; i++) {
     const r = 0.052 - i * 0.012;
-    const whorl = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), i % 2 === 0 ? spireMat : shellMat);
+    const whorl = new THREE.Mesh(
+      new THREE.SphereGeometry(r, 10, 8),
+      i % 2 === 0 ? spireMat : shellMat
+    );
     whorl.name = `Whorl_${i}`;
     whorl.position.set(0.04 + i * 0.028, 0.005 * i, 0);
     whorl.scale.set(1.1, 0.8, 0.8);
@@ -78,13 +81,7 @@ export function buildBeachBallMesh(): THREE.Group {
 
   const stripeColors = [0xef4444, 0xfacc15, 0x0ea5e9];
   stripeColors.forEach((col, idx) => {
-    const bandGeo = new THREE.SphereGeometry(
-      0.243,
-      14,
-      12,
-      (idx / 3) * Math.PI * 2,
-      Math.PI / 3
-    );
+    const bandGeo = new THREE.SphereGeometry(0.243, 14, 12, (idx / 3) * Math.PI * 2, Math.PI / 3);
     const bandMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.25 });
     const band = new THREE.Mesh(bandGeo, bandMat);
     band.name = `Stripe_${idx + 1}`;

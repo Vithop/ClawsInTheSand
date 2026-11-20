@@ -1,9 +1,5 @@
 import * as THREE from 'three';
-import {
-  buildOctopusMesh,
-  buildSharkMesh,
-  buildVolleyballNetMesh,
-} from './beachSeaCreatures';
+import { buildOctopusMesh, buildSharkMesh, buildVolleyballNetMesh } from './beachSeaCreatures';
 import {
   buildBeachBallMesh,
   buildPalmTreeMesh,
@@ -150,8 +146,7 @@ export function updateBeachProps(
 
   props.beachBall.rotation.z = Math.sin(totalTime * 1.1) * 0.12 + spinBoost;
   props.beachBall.rotation.x = Math.cos(totalTime * 0.9) * 0.08 + spinBoost * 0.5;
-  props.beachBall.position.y =
-    0.22 + Math.abs(Math.sin(totalTime * 1.4)) * 0.025 + bounceHop;
+  props.beachBall.position.y = 0.22 + Math.abs(Math.sin(totalTime * 1.4)) * 0.025 + bounceHop;
 
   props.sandcastleFlag.rotation.y = Math.sin(totalTime * 4.5) * 0.22;
   props.updateSandcastleMoat(moatFillLevel, totalTime);
@@ -195,13 +190,7 @@ function addStarfish(scene: THREE.Scene, x: number, z: number, color: number, ro
   scene.add(star);
 }
 
-function addSpiralConch(
-  scene: THREE.Scene,
-  x: number,
-  z: number,
-  color: number,
-  rotY: number
-) {
+function addSpiralConch(scene: THREE.Scene, x: number, z: number, color: number, rotY: number) {
   const conch = buildSpiralConchMesh(color);
   conch.position.set(x, 0.032, z);
   conch.rotation.y = rotY;

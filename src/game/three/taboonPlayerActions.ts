@@ -219,7 +219,11 @@ export function updateTaboonFpIdle(
     rig.rightPaw.position.lerp(REST_PAW_RIGHT, t);
     s.prevTrackPos.copy(rig.rightPaw.position);
     rig.rightPaw.position.y = REST_PAW_RIGHT.y + breath + waveLift * 0.6;
-    rig.rightPaw.rotation.x = THREE.MathUtils.lerp(rig.rightPaw.rotation.x, -0.05 + beanPeekPitch, t);
+    rig.rightPaw.rotation.x = THREE.MathUtils.lerp(
+      rig.rightPaw.rotation.x,
+      -0.05 + beanPeekPitch,
+      t
+    );
     rig.rightPaw.rotation.y = THREE.MathUtils.lerp(rig.rightPaw.rotation.y, 0, t);
     rig.rightPaw.rotation.z = THREE.MathUtils.lerp(rig.rightPaw.rotation.z, waveOffset * 1.8, t);
 
@@ -343,12 +347,28 @@ export function stepTaboonFpAction(
     }
 
     case 'eating_reach': {
-      const grabL = new THREE.Vector3(s.eatTargetPos.x - 0.19, s.eatTargetPos.y + 0.02, s.eatTargetPos.z + 0.04);
-      const grabR = new THREE.Vector3(s.eatTargetPos.x + 0.19, s.eatTargetPos.y + 0.02, s.eatTargetPos.z + 0.04);
+      const grabL = new THREE.Vector3(
+        s.eatTargetPos.x - 0.19,
+        s.eatTargetPos.y + 0.02,
+        s.eatTargetPos.z + 0.04
+      );
+      const grabR = new THREE.Vector3(
+        s.eatTargetPos.x + 0.19,
+        s.eatTargetPos.y + 0.02,
+        s.eatTargetPos.z + 0.04
+      );
       rig.leftPaw.position.lerpVectors(REST_PAW_LEFT, grabL, ease);
       rig.rightPaw.position.lerpVectors(REST_PAW_RIGHT, grabR, ease);
-      rig.leftPaw.rotation.set(THREE.MathUtils.lerp(0, 0.2, ease), 0, THREE.MathUtils.lerp(0, -0.25, ease));
-      rig.rightPaw.rotation.set(THREE.MathUtils.lerp(0, 0.2, ease), 0, THREE.MathUtils.lerp(0, 0.25, ease));
+      rig.leftPaw.rotation.set(
+        THREE.MathUtils.lerp(0, 0.2, ease),
+        0,
+        THREE.MathUtils.lerp(0, -0.25, ease)
+      );
+      rig.rightPaw.rotation.set(
+        THREE.MathUtils.lerp(0, 0.2, ease),
+        0,
+        THREE.MathUtils.lerp(0, 0.25, ease)
+      );
       rig.setClawExtension(ease * 0.35);
       if (progress >= 1) {
         s.phase = 'eating_pickup';
@@ -359,14 +379,30 @@ export function stepTaboonFpAction(
     }
 
     case 'eating_pickup': {
-      const grabL = new THREE.Vector3(s.eatTargetPos.x - 0.19, s.eatTargetPos.y + 0.02, s.eatTargetPos.z + 0.04);
-      const grabR = new THREE.Vector3(s.eatTargetPos.x + 0.19, s.eatTargetPos.y + 0.02, s.eatTargetPos.z + 0.04);
+      const grabL = new THREE.Vector3(
+        s.eatTargetPos.x - 0.19,
+        s.eatTargetPos.y + 0.02,
+        s.eatTargetPos.z + 0.04
+      );
+      const grabR = new THREE.Vector3(
+        s.eatTargetPos.x + 0.19,
+        s.eatTargetPos.y + 0.02,
+        s.eatTargetPos.z + 0.04
+      );
       const mouthL = new THREE.Vector3(-0.21, 0.54, 0.68);
       const mouthR = new THREE.Vector3(0.21, 0.54, 0.68);
       rig.leftPaw.position.lerpVectors(grabL, mouthL, ease);
       rig.rightPaw.position.lerpVectors(grabR, mouthR, ease);
-      rig.leftPaw.rotation.set(THREE.MathUtils.lerp(0.2, -0.35, ease), 0, THREE.MathUtils.lerp(-0.25, -0.38, ease));
-      rig.rightPaw.rotation.set(THREE.MathUtils.lerp(0.2, -0.35, ease), 0, THREE.MathUtils.lerp(0.25, 0.38, ease));
+      rig.leftPaw.rotation.set(
+        THREE.MathUtils.lerp(0.2, -0.35, ease),
+        0,
+        THREE.MathUtils.lerp(-0.25, -0.38, ease)
+      );
+      rig.rightPaw.rotation.set(
+        THREE.MathUtils.lerp(0.2, -0.35, ease),
+        0,
+        THREE.MathUtils.lerp(0.25, 0.38, ease)
+      );
       if (!s.eatPickupFired && progress >= 0.15) {
         s.eatPickupFired = true;
         rig.rightPaw.updateMatrixWorld(true);
@@ -410,8 +446,16 @@ export function stepTaboonFpAction(
       const mouthR = new THREE.Vector3(0.21, 0.54, 0.68);
       rig.leftPaw.position.lerpVectors(mouthL, REST_PAW_LEFT, ease);
       rig.rightPaw.position.lerpVectors(mouthR, REST_PAW_RIGHT, ease);
-      rig.leftPaw.rotation.set(THREE.MathUtils.lerp(-0.35, 0, ease), 0, THREE.MathUtils.lerp(-0.38, 0, ease));
-      rig.rightPaw.rotation.set(THREE.MathUtils.lerp(-0.35, 0, ease), 0, THREE.MathUtils.lerp(0.38, 0, ease));
+      rig.leftPaw.rotation.set(
+        THREE.MathUtils.lerp(-0.35, 0, ease),
+        0,
+        THREE.MathUtils.lerp(-0.38, 0, ease)
+      );
+      rig.rightPaw.rotation.set(
+        THREE.MathUtils.lerp(-0.35, 0, ease),
+        0,
+        THREE.MathUtils.lerp(0.38, 0, ease)
+      );
       rig.setClawExtension(0);
       if (progress >= 1) {
         return { done: true, resetAfterEat: true };
@@ -420,7 +464,11 @@ export function stepTaboonFpAction(
     }
 
     case 'kitten_reach': {
-      const nudgeR = new THREE.Vector3(s.eatTargetPos.x + 0.14, s.eatTargetPos.y + 0.06, s.eatTargetPos.z + 0.06);
+      const nudgeR = new THREE.Vector3(
+        s.eatTargetPos.x + 0.14,
+        s.eatTargetPos.y + 0.06,
+        s.eatTargetPos.z + 0.06
+      );
       rig.rightPaw.position.lerpVectors(REST_PAW_RIGHT, nudgeR, ease);
       rig.rightPaw.rotation.set(THREE.MathUtils.lerp(-0.05, 0.18, ease), 0, 0);
       rig.setClawExtension(0);
@@ -437,7 +485,11 @@ export function stepTaboonFpAction(
     }
 
     case 'kitten_watch': {
-      const nudgeR = new THREE.Vector3(s.eatTargetPos.x + 0.14, s.eatTargetPos.y + 0.06, s.eatTargetPos.z + 0.06);
+      const nudgeR = new THREE.Vector3(
+        s.eatTargetPos.x + 0.14,
+        s.eatTargetPos.y + 0.06,
+        s.eatTargetPos.z + 0.06
+      );
       const returnT = Math.min(1, progress / 0.35);
       const returnEase = returnT * returnT * (3 - 2 * returnT);
       rig.rightPaw.position.lerpVectors(nudgeR, REST_PAW_RIGHT, returnEase);

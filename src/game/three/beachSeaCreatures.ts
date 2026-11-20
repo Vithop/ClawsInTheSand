@@ -312,10 +312,7 @@ export function buildSharkMesh(): THREE.Group {
     new THREE.Vector3(-0.492, 0.15, 0.138),
     new THREE.Vector3(-0.365, 0.184, 0.205),
   ]);
-  const mouth = new THREE.Mesh(
-    new THREE.TubeGeometry(smileCurve, 22, 0.011, 8, false),
-    mouthMat
-  );
+  const mouth = new THREE.Mesh(new THREE.TubeGeometry(smileCurve, 22, 0.011, 8, false), mouthMat);
   mouth.name = 'CartoonySmile';
   group.add(mouth);
 

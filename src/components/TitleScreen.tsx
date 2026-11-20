@@ -133,7 +133,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             Carve the board and scratch your moves directly into the sand with your claws.
           </p>
           <p className="text-xs text-amber-900 font-medium">
-            After each game, the tide washes the sand clean, leaving fresh <span className="font-bold text-cyan-800">Fish 🐟</span> on wins, a souvenir <span className="font-bold text-rose-800">Kitten 🐱</span> on ties, or Buster&apos;s <span className="font-bold text-amber-800">Bone 🦴</span>!
+            After each game, the tide washes the sand clean, leaving fresh{' '}
+            <span className="font-bold text-cyan-800">Fish 🐟</span> on wins, a souvenir{' '}
+            <span className="font-bold text-rose-800">Kitten 🐱</span> on ties, or Buster&apos;s{' '}
+            <span className="font-bold text-amber-800">Bone 🦴</span>!
           </p>
         </div>
 
@@ -145,7 +148,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               data-testid="title-mode-1p"
               onClick={() => twoPlayerMode && onToggleTwoPlayerMode()}
               className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer touch-manipulation focus-visible:ring-4 focus-visible:ring-amber-500 focus-visible:outline-none ${
-                !twoPlayerMode ? 'bg-amber-500 text-stone-950 shadow-xs' : 'text-amber-950 hover:bg-white/50'
+                !twoPlayerMode
+                  ? 'bg-amber-500 text-stone-950 shadow-xs'
+                  : 'text-amber-950 hover:bg-white/50'
               }`}
             >
               🐱 1P vs Buster AI
@@ -155,7 +160,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               data-testid="title-mode-2p"
               onClick={() => !twoPlayerMode && onToggleTwoPlayerMode()}
               className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer touch-manipulation focus-visible:ring-4 focus-visible:ring-amber-500 focus-visible:outline-none ${
-                twoPlayerMode ? 'bg-amber-500 text-stone-950 shadow-xs' : 'text-amber-950 hover:bg-white/50'
+                twoPlayerMode
+                  ? 'bg-amber-500 text-stone-950 shadow-xs'
+                  : 'text-amber-950 hover:bg-white/50'
               }`}
             >
               🐾 2-Player Local
@@ -210,7 +217,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
         {/* Key controls hint */}
         <p className="text-xs font-semibold text-amber-900/80 mt-1.5 sm:mt-2">
-          Press <span className="font-black text-amber-950">Enter</span> or <span className="font-black text-amber-950">Space</span> to start
+          Press <span className="font-black text-amber-950">Enter</span> or{' '}
+          <span className="font-black text-amber-950">Space</span> to start
         </p>
       </div>
 
@@ -222,10 +230,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       </div>
 
       {/* How to Play Modal */}
-      <HowToPlayModal
-        isOpen={isHowToPlayOpen}
-        onClose={() => setIsHowToPlayOpen(false)}
-      />
+      <HowToPlayModal isOpen={isHowToPlayOpen} onClose={() => setIsHowToPlayOpen(false)} />
 
       {/* Versioned Improvements Modal */}
       <VersionedImprovementsModal

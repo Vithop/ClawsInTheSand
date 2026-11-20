@@ -1,9 +1,6 @@
 import * as THREE from 'three';
 import { clampDeltaTime } from '../interactionGuards';
-import {
-  type AnimationPreset,
-  type RigJointInfo,
-} from './rigTypes';
+import { type AnimationPreset, type RigJointInfo } from './rigTypes';
 import {
   applyTaboonRunGait,
   applyTaboonScrubPose,

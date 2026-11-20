@@ -118,8 +118,8 @@ export const BeachBoard: React.FC<BeachBoardProps> = ({
           isInteractive && hoveredCell !== null
             ? 'cursor-pointer'
             : isInteractive
-            ? 'cursor-crosshair'
-            : 'cursor-default'
+              ? 'cursor-crosshair'
+              : 'cursor-default'
         }`}
         style={{ touchAction: 'none' }}
       />

@@ -5,17 +5,32 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import {
-  type BoardState, type Player, type WinningLine,
-  createEmptyBoard, checkGameResult, getBoardThreatState,
-  getDogMove, getBestMoveForPlayer, getAiThinkingDelay, isValidCellMove,
+  type BoardState,
+  type Player,
+  type WinningLine,
+  createEmptyBoard,
+  checkGameResult,
+  getBoardThreatState,
+  getDogMove,
+  getBestMoveForPlayer,
+  getAiThinkingDelay,
+  isValidCellMove,
 } from './game/ticTacToe';
 import {
-  type SouvenirType, type SouvenirStats, type GameScoreStats,
-  loadSouvenirs, saveSouvenirs, loadScoreStats, saveScoreStats, resetScoreStats,
+  type SouvenirType,
+  type SouvenirStats,
+  type GameScoreStats,
+  loadSouvenirs,
+  saveSouvenirs,
+  loadScoreStats,
+  saveScoreStats,
+  resetScoreStats,
 } from './game/souvenirs';
 import {
-  KEY_HINTS_NOTICES, SOUVENIR_COLLECT_NOTICES,
-  SOUVENIR_DROP_NOTICES, TIME_MODE_NOTICES,
+  KEY_HINTS_NOTICES,
+  SOUVENIR_COLLECT_NOTICES,
+  SOUVENIR_DROP_NOTICES,
+  TIME_MODE_NOTICES,
 } from './game/bannerCopy';
 import { soundManager } from './audio/soundEffects';
 import { BeachScene3D, type CameraMode } from './game/three/beachScene3D';
@@ -58,20 +73,33 @@ export default function App() {
   });
 
   const {
-    difficulty, setDifficulty, timeOfDay, setTimeOfDay, isMuted,
-    toggleMute: handleToggleMute, showKeyHints, setShowKeyHints,
-    firstMover, toggleFirstMover,
-    reducedMotion, toggleReducedMotion,
-    turboMode, toggleTurboMode,
-    twoPlayerMode, toggleTwoPlayerMode,
-    isFullscreen, toggleFullscreen,
+    difficulty,
+    setDifficulty,
+    timeOfDay,
+    setTimeOfDay,
+    isMuted,
+    toggleMute: handleToggleMute,
+    showKeyHints,
+    setShowKeyHints,
+    firstMover,
+    toggleFirstMover,
+    reducedMotion,
+    toggleReducedMotion,
+    turboMode,
+    toggleTurboMode,
+    twoPlayerMode,
+    toggleTwoPlayerMode,
+    isFullscreen,
+    toggleFullscreen,
   } = useBeachSettings();
 
   const difficultyRef = useRef(difficulty);
-  useEffect(() => { difficultyRef.current = difficulty; }, [difficulty]);
+  useEffect(() => {
+    difficultyRef.current = difficulty;
+  }, [difficulty]);
 
   const boardRef = useRef<BoardState>(createEmptyBoard());
-  const [board, setBoard] = useState<BoardState>(boardRef.current);
+  const [board, setBoard] = useState<BoardState>(() => createEmptyBoard());
   const [currentTurn, setCurrentTurn] = useState<Player>(firstMover);
   const [isDogThinking, setIsDogThinking] = useState(false);
   const [isAnimatingMove, setIsAnimatingMove] = useState(false);
@@ -79,7 +107,9 @@ export default function App() {
   const [hintCell, setHintCell] = useState<number | null>(null);
   const [photoMode, setPhotoMode] = useState(false);
 
-  const [gameOutcome, setGameOutcome] = useState<'playing' | 'cat_win' | 'dog_win' | 'tie'>('playing');
+  const [gameOutcome, setGameOutcome] = useState<'playing' | 'cat_win' | 'dog_win' | 'tie'>(
+    'playing'
+  );
   const [souvenir, setSouvenir] = useState<SouvenirType | null>(null);
   const [souvenirCollected, setSouvenirCollected] = useState(false);
   const souvenirCollectedRef = useRef(false);
@@ -106,7 +136,9 @@ export default function App() {
 
   const sceneRef = useRef<BeachScene3D | null>(null);
   const { bondCount, recentlyPetted, handlePetCharacter } = useCompanionBond({
-    sceneRef, spawnEmotes, setBannerNotice,
+    sceneRef,
+    spawnEmotes,
+    setBannerNotice,
   });
 
   useEffect(() => {
@@ -123,13 +155,18 @@ export default function App() {
   const cycleTimeOfDay = useCallback(() => {
     setTimeOfDay((prev) => {
       const next = TIME_MODES[(TIME_MODES.indexOf(prev) + 1) % TIME_MODES.length];
-      if (gameOutcome === 'playing' && !souvenirRef.current) setBannerNotice(TIME_MODE_NOTICES[next]);
+      if (gameOutcome === 'playing' && !souvenirRef.current)
+        setBannerNotice(TIME_MODE_NOTICES[next]);
       return next;
     });
   }, [gameOutcome, setTimeOfDay]);
 
   useEffect(() => {
-    document.body.dataset.state = inTitleScreen ? 'title' : gameOutcome !== 'playing' ? 'gameover' : 'playing';
+    document.body.dataset.state = inTitleScreen
+      ? 'title'
+      : gameOutcome !== 'playing'
+        ? 'gameover'
+        : 'playing';
   }, [inTitleScreen, gameOutcome]);
 
   useEffect(() => {
@@ -315,7 +352,8 @@ export default function App() {
         if (roundIdRef.current !== activeRound || !sceneRef.current) return;
         sceneRef.current.triggerTideWash(() => {
           if (roundIdRef.current !== activeRound) return;
-          const dropped: SouvenirType = outcome === 'cat_win' ? 'fish' : outcome === 'tie' ? 'kitten' : 'bone';
+          const dropped: SouvenirType =
+            outcome === 'cat_win' ? 'fish' : outcome === 'tie' ? 'kitten' : 'bone';
           souvenirRef.current = dropped;
           setSouvenir(dropped);
           sceneRef.current?.revealSouvenir(dropped);
@@ -351,9 +389,7 @@ export default function App() {
       setBoard([...boardRef.current]);
       setIsAnimatingMove(true);
       setBannerNotice(
-        mover === 'cat'
-          ? 'Taboon is lifting paw to scratch...'
-          : 'Buster is placing a paw print...'
+        mover === 'cat' ? 'Taboon is lifting paw to scratch...' : 'Buster is placing a paw print...'
       );
 
       const finishMove = () => {
@@ -362,7 +398,8 @@ export default function App() {
         setIsAnimatingMove(false);
         const result = checkGameResult(boardRef.current);
         if (result.winner === 'cat') handleMatchEnd('cat_win', result.winningLine, activeRound);
-        else if (result.winner === 'dog') handleMatchEnd('dog_win', result.winningLine, activeRound);
+        else if (result.winner === 'dog')
+          handleMatchEnd('dog_win', result.winningLine, activeRound);
         else if (result.isTie) handleMatchEnd('tie', null, activeRound);
         else {
           const nextTurn: Player = mover === 'cat' ? 'dog' : 'cat';
@@ -394,9 +431,11 @@ export default function App() {
   );
 
   useEffect(() => {
-    if (twoPlayerMode || gameOutcome !== 'playing' || currentTurn !== 'dog' || isAnimatingMove) return;
+    if (twoPlayerMode || gameOutcome !== 'playing' || currentTurn !== 'dog' || isAnimatingMove)
+      return;
 
     const activeRound = roundIdRef.current;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsDogThinking(true);
     const thinkingDelay = turboMode ? 50 : getAiThinkingDelay(difficultyRef.current);
 
@@ -428,7 +467,9 @@ export default function App() {
             const buffered = inputBufferRef.current;
             inputBufferRef.current = null;
             if (isValidCellMove(currentBoard, buffered)) {
-              setTimeout(() => { if (roundIdRef.current === activeRound) handleCellClick(buffered); }, 20);
+              setTimeout(() => {
+                if (roundIdRef.current === activeRound) handleCellClick(buffered);
+              }, 20);
             }
           }
         }
@@ -439,7 +480,15 @@ export default function App() {
     }, thinkingDelay);
 
     return () => clearTimeout(timer);
-  }, [twoPlayerMode, turboMode, currentTurn, gameOutcome, isAnimatingMove, handleCellClick, handleMatchEnd]);
+  }, [
+    twoPlayerMode,
+    turboMode,
+    currentTurn,
+    gameOutcome,
+    isAnimatingMove,
+    handleCellClick,
+    handleMatchEnd,
+  ]);
 
   const handleResetScore = useCallback(() => {
     setScoreStats(resetScoreStats());
@@ -447,7 +496,14 @@ export default function App() {
   }, []);
 
   const handleRequestHint = useCallback(() => {
-    if (twoPlayerMode || gameOutcome !== 'playing' || currentTurn !== 'cat' || isDogThinking || isAnimatingMove) return;
+    if (
+      twoPlayerMode ||
+      gameOutcome !== 'playing' ||
+      currentTurn !== 'cat' ||
+      isDogThinking ||
+      isAnimatingMove
+    )
+      return;
     const best = getBestMoveForPlayer(boardRef.current, 'cat');
     if (best >= 0) {
       setHintCell(best);
@@ -489,19 +545,37 @@ export default function App() {
 
   const hasModalOpen = isBagModalOpen || isImprovementsOpen || showInfoBanner;
   const closeOverlays = useCallback(() => {
-    setIsBagModalOpen(false); setIsImprovementsOpen(false); setShowInfoBanner(false); setPhotoMode(false);
+    setIsBagModalOpen(false);
+    setIsImprovementsOpen(false);
+    setShowInfoBanner(false);
+    setPhotoMode(false);
   }, []);
 
   useBeachGameControls({
-    inTitleScreen, hasModalOpen, isBagModalOpen, isImprovementsOpen, isAnimatingMove, gameOutcome,
-    cameraMode, currentTurn, souvenir, souvenirCollected, onCellSelect: handleCellClick,
+    inTitleScreen,
+    hasModalOpen,
+    isBagModalOpen,
+    isImprovementsOpen,
+    isAnimatingMove,
+    gameOutcome,
+    cameraMode,
+    currentTurn,
+    souvenir,
+    souvenirCollected,
+    onCellSelect: handleCellClick,
     onCollectSouvenir: handleTriggerSouvenirEat,
     onPreBufferSouvenirCollect: () => {
-      if (gameOutcome !== 'playing' && !souvenirRef.current) pendingSouvenirCollectRef.current = true;
+      if (gameOutcome !== 'playing' && !souvenirRef.current)
+        pendingSouvenirCollectRef.current = true;
     },
-    onNextRound: startNewRound, onToggleMute: handleToggleMute, onToggleFullscreen: toggleFullscreen,
-    onCycleTimeOfDay: cycleTimeOfDay, onPetCharacter: handlePetCharacter, onToggleKeyHints: toggleKeyHints,
-    onToggleBag: () => setIsBagModalOpen((prev) => !prev), onToggleCameraMode: toggleCameraMode,
+    onNextRound: startNewRound,
+    onToggleMute: handleToggleMute,
+    onToggleFullscreen: toggleFullscreen,
+    onCycleTimeOfDay: cycleTimeOfDay,
+    onPetCharacter: handlePetCharacter,
+    onToggleKeyHints: toggleKeyHints,
+    onToggleBag: () => setIsBagModalOpen((prev) => !prev),
+    onToggleCameraMode: toggleCameraMode,
     onCloseOverlays: closeOverlays,
   });
 
@@ -524,9 +598,14 @@ export default function App() {
   if (inTitleScreen) {
     return (
       <TitleScreen
-        onStart={handleStartGame} difficulty={difficulty} onSetDifficulty={setDifficulty}
-        isMuted={isMuted} onToggleMute={handleToggleMute} totalSouvenirs={souvenirStats.total}
-        twoPlayerMode={twoPlayerMode} onToggleTwoPlayerMode={toggleTwoPlayerMode}
+        onStart={handleStartGame}
+        difficulty={difficulty}
+        onSetDifficulty={setDifficulty}
+        isMuted={isMuted}
+        onToggleMute={handleToggleMute}
+        totalSouvenirs={souvenirStats.total}
+        twoPlayerMode={twoPlayerMode}
+        onToggleTwoPlayerMode={toggleTwoPlayerMode}
         onOpenAnimalEditor={() => setIsAnimalEditorOpen(true)}
       />
     );
@@ -545,30 +624,59 @@ export default function App() {
   return (
     <div className="fixed inset-0 w-screen h-screen overflow-hidden font-sans select-none bg-sky-300">
       <BeachBoard3D
-        board={board} turn={currentTurn} isInteractive={isInteractive}
-        isMatchOver={gameOutcome !== 'playing'} showKeyHints={showKeyHints}
-        winningLine={winningLine} hintCell={hintCell} souvenir={souvenir} souvenirCollected={souvenirCollected}
-        timeOfDay={timeOfDay} cameraMode={cameraMode} onToggleCameraMode={toggleCameraMode}
-        onCellClick={handleCellClick} onCollectSouvenir={handleTriggerSouvenirEat}
-        onNextRound={startNewRound} onPetCharacter={handlePetCharacter} sceneRef={sceneRef}
+        board={board}
+        turn={currentTurn}
+        isInteractive={isInteractive}
+        isMatchOver={gameOutcome !== 'playing'}
+        showKeyHints={showKeyHints}
+        winningLine={winningLine}
+        hintCell={hintCell}
+        souvenir={souvenir}
+        souvenirCollected={souvenirCollected}
+        timeOfDay={timeOfDay}
+        cameraMode={cameraMode}
+        onToggleCameraMode={toggleCameraMode}
+        onCellClick={handleCellClick}
+        onCollectSouvenir={handleTriggerSouvenirEat}
+        onNextRound={startNewRound}
+        onPetCharacter={handlePetCharacter}
+        sceneRef={sceneRef}
       />
 
       {!photoMode && (
         <>
           <TopHudBar
-            bannerNotice={bannerNotice} difficulty={difficulty} onSetDifficulty={setDifficulty}
-            timeOfDay={timeOfDay} onCycleTimeOfDay={cycleTimeOfDay} onRestartRound={startNewRound}
-            isMuted={isMuted} onToggleMute={handleToggleMute} showKeyHints={showKeyHints}
-            onToggleKeyHints={toggleKeyHints} isFullscreen={isFullscreen} onToggleFullscreen={toggleFullscreen}
-            onOpenImprovements={() => setIsImprovementsOpen(true)} showInfoBanner={showInfoBanner}
-            onToggleInfo={() => setShowInfoBanner((prev) => !prev)} souvenirTotal={souvenirStats.total}
-            roundsPlayed={scoreStats.roundsPlayed} ties={scoreStats.ties} onOpenBag={() => setIsBagModalOpen(true)}
-            firstMover={firstMover} onToggleFirstMover={toggleFirstMover}
-            reducedMotion={reducedMotion} onToggleReducedMotion={toggleReducedMotion}
-            turboMode={turboMode} onToggleTurboMode={toggleTurboMode}
-            twoPlayerMode={twoPlayerMode} onToggleTwoPlayerMode={toggleTwoPlayerMode}
-            onResetScore={handleResetScore} onRequestHint={handleRequestHint}
-            canRequestHint={isInteractive && !twoPlayerMode} onTogglePhotoMode={() => setPhotoMode(true)}
+            bannerNotice={bannerNotice}
+            difficulty={difficulty}
+            onSetDifficulty={setDifficulty}
+            timeOfDay={timeOfDay}
+            onCycleTimeOfDay={cycleTimeOfDay}
+            onRestartRound={startNewRound}
+            isMuted={isMuted}
+            onToggleMute={handleToggleMute}
+            showKeyHints={showKeyHints}
+            onToggleKeyHints={toggleKeyHints}
+            isFullscreen={isFullscreen}
+            onToggleFullscreen={toggleFullscreen}
+            onOpenImprovements={() => setIsImprovementsOpen(true)}
+            showInfoBanner={showInfoBanner}
+            onToggleInfo={() => setShowInfoBanner((prev) => !prev)}
+            souvenirTotal={souvenirStats.total}
+            roundsPlayed={scoreStats.roundsPlayed}
+            ties={scoreStats.ties}
+            onOpenBag={() => setIsBagModalOpen(true)}
+            firstMover={firstMover}
+            onToggleFirstMover={toggleFirstMover}
+            reducedMotion={reducedMotion}
+            onToggleReducedMotion={toggleReducedMotion}
+            turboMode={turboMode}
+            onToggleTurboMode={toggleTurboMode}
+            twoPlayerMode={twoPlayerMode}
+            onToggleTwoPlayerMode={toggleTwoPlayerMode}
+            onResetScore={handleResetScore}
+            onRequestHint={handleRequestHint}
+            canRequestHint={isInteractive && !twoPlayerMode}
+            onTogglePhotoMode={() => setPhotoMode(true)}
             onOpenAnimalEditor={() => setIsAnimalEditorOpen(true)}
             onReturnHome={handleReturnHome}
           />
@@ -582,9 +690,15 @@ export default function App() {
             </div>
             <div className="w-full max-w-2xl pointer-events-none">
               <CharacterAvatars
-                currentTurn={currentTurn} isThinking={isDogThinking} gameOutcome={gameOutcome}
-                catScore={scoreStats.catWins} dogScore={scoreStats.dogWins} winStreak={scoreStats.winStreak}
-                bondCount={bondCount} hasThreat={hasThreat} recentlyPetted={recentlyPetted}
+                currentTurn={currentTurn}
+                isThinking={isDogThinking}
+                gameOutcome={gameOutcome}
+                catScore={scoreStats.catWins}
+                dogScore={scoreStats.dogWins}
+                winStreak={scoreStats.winStreak}
+                bondCount={bondCount}
+                hasThreat={hasThreat}
+                recentlyPetted={recentlyPetted}
                 onPetCharacter={handlePetCharacter}
               />
             </div>
@@ -617,8 +731,15 @@ export default function App() {
         </div>
       )}
 
-      <SouvenirModal isOpen={isBagModalOpen} onClose={() => setIsBagModalOpen(false)} stats={souvenirStats} />
-      <VersionedImprovementsModal isOpen={isImprovementsOpen} onClose={() => setIsImprovementsOpen(false)} />
+      <SouvenirModal
+        isOpen={isBagModalOpen}
+        onClose={() => setIsBagModalOpen(false)}
+        stats={souvenirStats}
+      />
+      <VersionedImprovementsModal
+        isOpen={isImprovementsOpen}
+        onClose={() => setIsImprovementsOpen(false)}
+      />
     </div>
   );
 }

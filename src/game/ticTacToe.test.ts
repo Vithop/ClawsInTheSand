@@ -12,11 +12,7 @@ import {
   resolveBufferedMove,
   type BoardState,
 } from './ticTacToe';
-import {
-  loadScoreStats,
-  saveScoreStats,
-  resetScoreStats,
-} from './souvenirs';
+import { loadScoreStats, saveScoreStats, resetScoreStats } from './souvenirs';
 import {
   canTriggerPetReaction,
   clampDeltaTime,
@@ -24,11 +20,7 @@ import {
   computeTideWaveZ,
   shouldTriggerBuddyCombo,
 } from './interactionGuards';
-import {
-  formatVersionLabel,
-  LATEST_VERSION_ID,
-  LATEST_VERSION_LABEL,
-} from './versionHistory';
+import { formatVersionLabel, LATEST_VERSION_ID, LATEST_VERSION_LABEL } from './versionHistory';
 import {
   loadBeachSettings,
   saveBeachSettings,
@@ -43,11 +35,7 @@ test('createEmptyBoard initializes with 9 null values', () => {
 });
 
 test('detects row win for cat', () => {
-  const board: BoardState = [
-    'cat', 'cat', 'cat',
-    'dog', 'dog', null,
-    null, null, null,
-  ];
+  const board: BoardState = ['cat', 'cat', 'cat', 'dog', 'dog', null, null, null, null];
   const result = checkGameResult(board);
   assert.equal(result.winner, 'cat');
   assert.equal(result.isTie, false);
@@ -55,11 +43,7 @@ test('detects row win for cat', () => {
 });
 
 test('detects column win for dog', () => {
-  const board: BoardState = [
-    'dog', 'cat', null,
-    'dog', 'cat', null,
-    'dog', null, 'cat',
-  ];
+  const board: BoardState = ['dog', 'cat', null, 'dog', 'cat', null, 'dog', null, 'cat'];
   const result = checkGameResult(board);
   assert.equal(result.winner, 'dog');
   assert.equal(result.isTie, false);
@@ -67,22 +51,14 @@ test('detects column win for dog', () => {
 });
 
 test('detects diagonal win', () => {
-  const board: BoardState = [
-    'cat', 'dog', null,
-    'dog', 'cat', null,
-    null, 'dog', 'cat',
-  ];
+  const board: BoardState = ['cat', 'dog', null, 'dog', 'cat', null, null, 'dog', 'cat'];
   const result = checkGameResult(board);
   assert.equal(result.winner, 'cat');
   assert.deepEqual(result.winningLine, [0, 4, 8]);
 });
 
 test('detects tie when board is full with no winner', () => {
-  const board: BoardState = [
-    'cat', 'dog', 'cat',
-    'cat', 'dog', 'dog',
-    'dog', 'cat', 'cat',
-  ];
+  const board: BoardState = ['cat', 'dog', 'cat', 'cat', 'dog', 'dog', 'dog', 'cat', 'cat'];
   const result = checkGameResult(board);
   assert.equal(result.winner, null);
   assert.equal(result.isTie, true);
@@ -90,73 +66,63 @@ test('detects tie when board is full with no winner', () => {
 });
 
 test('detects ongoing game', () => {
-  const board: BoardState = [
-    'cat', 'dog', null,
-    null, 'cat', null,
-    null, null, null,
-  ];
+  const board: BoardState = ['cat', 'dog', null, null, 'cat', null, null, null, null];
   const result = checkGameResult(board);
   assert.equal(result.winner, null);
   assert.equal(result.isTie, false);
 });
 
 test('getAvailableMoves lists all empty indices', () => {
-  const board: BoardState = [
-    'cat', null, 'dog',
-    null, 'cat', null,
-    null, null, 'dog',
-  ];
+  const board: BoardState = ['cat', null, 'dog', null, 'cat', null, null, null, 'dog'];
   assert.deepEqual(getAvailableMoves(board), [1, 3, 5, 6, 7]);
 });
 
 test('Dog AI on hard blocks cat winning move', () => {
   // Cat is about to win on index 2
-  const board: BoardState = [
-    'cat', 'cat', null,
-    'dog', null, null,
-    null, null, null,
-  ];
+  const board: BoardState = ['cat', 'cat', null, 'dog', null, null, null, null, null];
   const move = getDogMove(board, 'hard');
   assert.equal(move, 2, 'Dog should block index 2');
 });
 
 test('Dog AI takes immediate winning move on medium', () => {
   // Dog can win on index 2
-  const board: BoardState = [
-    'dog', 'dog', null,
-    'cat', 'cat', null,
-    null, null, null,
-  ];
+  const board: BoardState = ['dog', 'dog', null, 'cat', 'cat', null, null, null, null];
   const move = getDogMove(board, 'medium');
   assert.equal(move, 2, 'Dog should win on index 2');
 });
 
 test('Dog AI never chooses an already occupied cell regardless of difficulty', () => {
-  const partiallyFilled: BoardState = [
-    'cat', 'dog', 'cat',
-    'dog', 'cat', null,
-    'dog', null, null,
-  ];
+  const partiallyFilled: BoardState = ['cat', 'dog', 'cat', 'dog', 'cat', null, 'dog', null, null];
   const emptyIndices = [5, 7, 8];
 
   for (const diff of ['easy', 'medium', 'hard'] as const) {
     for (let i = 0; i < 20; i++) {
       const move = getDogMove(partiallyFilled, diff);
-      assert.ok(move !== null && emptyIndices.includes(move), `Move ${move} must be one of emptyIndices for ${diff}`);
+      assert.ok(
+        move !== null && emptyIndices.includes(move),
+        `Move ${move} must be one of emptyIndices for ${diff}`
+      );
     }
   }
 });
 
 test('detects all 8 possible 3-in-a-row winning combinations', () => {
   const winningCombos = [
-    [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
-    [0, 3, 6], [1, 4, 7], [2, 5, 8], // cols
-    [0, 4, 8], [2, 4, 6],             // diags
+    [0, 1, 2],
+    [3, 4, 5],
+    [6, 7, 8], // rows
+    [0, 3, 6],
+    [1, 4, 7],
+    [2, 5, 8], // cols
+    [0, 4, 8],
+    [2, 4, 6], // diags
   ];
 
   for (const combo of winningCombos) {
     const board = createEmptyBoard();
-    combo.forEach(idx => { board[idx] = 'cat'; });
+    combo.forEach((idx) => {
+      board[idx] = 'cat';
+    });
     const res = checkGameResult(board);
     assert.equal(res.winner, 'cat', `Should recognize win on combo ${combo}`);
     assert.deepEqual(res.winningLine, combo);
@@ -265,9 +231,15 @@ test('settings persistence serialization restores defaults and handles localStor
   const store = new Map<string, string>();
   const mockStorage: Storage = {
     getItem: (key: string) => store.get(key) ?? null,
-    setItem: (key: string, val: string) => { store.set(key, String(val)); },
-    removeItem: (key: string) => { store.delete(key); },
-    clear: () => { store.clear(); },
+    setItem: (key: string, val: string) => {
+      store.set(key, String(val));
+    },
+    removeItem: (key: string) => {
+      store.delete(key);
+    },
+    clear: () => {
+      store.clear();
+    },
     key: (i: number) => Array.from(store.keys())[i] ?? null,
     length: 0,
   };
@@ -311,11 +283,7 @@ test('settings persistence serialization restores defaults and handles localStor
 });
 
 test('fast AI turn transitions never stall across rapid difficulty switches', () => {
-  const board: BoardState = [
-    'cat', null, null,
-    null, 'cat', null,
-    null, null, 'dog',
-  ];
+  const board: BoardState = ['cat', null, null, null, 'cat', null, null, null, 'dog'];
 
   const difficulties = ['easy', 'medium', 'hard'] as const;
   for (let round = 0; round < 30; round++) {
@@ -367,9 +335,15 @@ test('scoreStats persistence saves, loads, and resets winStreak and counts', () 
   const store = new Map<string, string>();
   const mockStorage: Storage = {
     getItem: (key: string) => store.get(key) ?? null,
-    setItem: (key: string, val: string) => { store.set(key, String(val)); },
-    removeItem: (key: string) => { store.delete(key); },
-    clear: () => { store.clear(); },
+    setItem: (key: string, val: string) => {
+      store.set(key, String(val));
+    },
+    removeItem: (key: string) => {
+      store.delete(key);
+    },
+    clear: () => {
+      store.clear();
+    },
     key: (i: number) => Array.from(store.keys())[i] ?? null,
     length: 0,
   };
@@ -387,10 +361,15 @@ test('scoreStats persistence saves, loads, and resets winStreak and counts', () 
 
     const reset = resetScoreStats();
     assert.deepEqual(reset, { catWins: 0, dogWins: 0, ties: 0, roundsPlayed: 0, winStreak: 0 });
-    assert.deepEqual(loadScoreStats(), { catWins: 0, dogWins: 0, ties: 0, roundsPlayed: 0, winStreak: 0 });
+    assert.deepEqual(loadScoreStats(), {
+      catWins: 0,
+      dogWins: 0,
+      ties: 0,
+      roundsPlayed: 0,
+      winStreak: 0,
+    });
   } finally {
     globalThis.window = originalWindow;
     globalThis.localStorage = originalLocalStorage;
   }
 });
-

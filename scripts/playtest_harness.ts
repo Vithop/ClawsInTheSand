@@ -79,7 +79,7 @@ function createCatPlayerStrategy(seed: number): (board: BoardState) => number {
       }
     }
     // 3. Center preference if open
-    if (board[4] === null && (seed % 3 !== 0)) return 4;
+    if (board[4] === null && seed % 3 !== 0) return 4;
 
     // 4. Corners or sides
     const preferredOrder = [0, 2, 6, 8, 4, 1, 3, 5, 7];
@@ -98,7 +98,9 @@ export function runFullPlaythroughs() {
     hard: [],
   };
 
-  console.log('🐾 Commencing 63 Total Matches (21 per difficulty) with 3-match Reflection Cycles...\n');
+  console.log(
+    '🐾 Commencing 63 Total Matches (21 per difficulty) with 3-match Reflection Cycles...\n'
+  );
 
   for (const diff of difficulties) {
     console.log(`========================================`);
@@ -106,7 +108,9 @@ export function runFullPlaythroughs() {
     console.log(`========================================`);
 
     for (let i = 1; i <= 21; i++) {
-      const strategy = createCatPlayerStrategy(i + (diff === 'easy' ? 0 : diff === 'medium' ? 10 : 20));
+      const strategy = createCatPlayerStrategy(
+        i + (diff === 'easy' ? 0 : diff === 'medium' ? 10 : 20)
+      );
       const res = simulateGame(diff, i, strategy);
       resultsByDifficulty[diff].push(res);
 

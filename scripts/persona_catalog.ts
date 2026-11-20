@@ -9,11 +9,7 @@ import {
 export type PersonaArchetype = 'bad_actor' | 'child_like' | 'young' | 'old';
 
 export type FocusArea =
-  | 'animation_quality'
-  | 'ux'
-  | 'beach_design'
-  | 'character_interactivity'
-  | 'awe_factor';
+  'animation_quality' | 'ux' | 'beach_design' | 'character_interactivity' | 'awe_factor';
 
 export interface FuzzAttempt {
   type:
@@ -42,32 +38,112 @@ export interface PersonaProfile {
 
 const ARCHETYPE_NAMES: Record<PersonaArchetype, string[]> = {
   bad_actor: [
-    'GlitchHunter', 'ChaosClicker', 'BoundaryBreaker', 'RaceConditionRex', 'FuzzPaws',
-    'NullPointerNed', 'SpamTapSam', 'OutOfBoundsOllie', 'StateTamperTara', 'FrameDropperZed',
-    'BufferBuster', 'RapidResetRory', 'EdgeCaseEva', 'DoubleTapDex', 'NegativeIndexNia',
-    'MalformedMax', 'OverflowOwen', 'DesyncDana', 'PhantomClickPhil', 'StressTestStacy',
-    'DOMBreakerDan', 'EventFloodEli', 'CornerClipper', 'UVDriftVince', 'CancelLoopCara',
+    'GlitchHunter',
+    'ChaosClicker',
+    'BoundaryBreaker',
+    'RaceConditionRex',
+    'FuzzPaws',
+    'NullPointerNed',
+    'SpamTapSam',
+    'OutOfBoundsOllie',
+    'StateTamperTara',
+    'FrameDropperZed',
+    'BufferBuster',
+    'RapidResetRory',
+    'EdgeCaseEva',
+    'DoubleTapDex',
+    'NegativeIndexNia',
+    'MalformedMax',
+    'OverflowOwen',
+    'DesyncDana',
+    'PhantomClickPhil',
+    'StressTestStacy',
+    'DOMBreakerDan',
+    'EventFloodEli',
+    'CornerClipper',
+    'UVDriftVince',
+    'CancelLoopCara',
   ],
   child_like: [
-    'SunnyLily', 'GiggleMax', 'SandcastleLeo', 'SplashyMia', 'SeashellToby',
-    'KittyFanZoe', 'PuppyPalBen', 'BubblePoppy', 'StarfishRuby', 'JellybeanSam',
-    'RainbowChloe', 'PebbleHopFinn', 'GullWatcherAva', 'CrabChaserNoah', 'CocoMilky',
-    'FlipFlopDaisy', 'BoogieBoardEli', 'IceCreamIvy', 'BucketSpadeLuke', 'SparkleMaya',
-    'TreasureKip', 'TicklePawsPip', 'WaveJumperKai', 'DoodleSandEvie', 'SnuggleKittenJoy',
+    'SunnyLily',
+    'GiggleMax',
+    'SandcastleLeo',
+    'SplashyMia',
+    'SeashellToby',
+    'KittyFanZoe',
+    'PuppyPalBen',
+    'BubblePoppy',
+    'StarfishRuby',
+    'JellybeanSam',
+    'RainbowChloe',
+    'PebbleHopFinn',
+    'GullWatcherAva',
+    'CrabChaserNoah',
+    'CocoMilky',
+    'FlipFlopDaisy',
+    'BoogieBoardEli',
+    'IceCreamIvy',
+    'BucketSpadeLuke',
+    'SparkleMaya',
+    'TreasureKip',
+    'TicklePawsPip',
+    'WaveJumperKai',
+    'DoodleSandEvie',
+    'SnuggleKittenJoy',
   ],
   young: [
-    'ArcadeAlex', 'SpeedrunJules', 'VibeCheckKai', 'NeonSurferRio', 'EsportsSora',
-    'AestheticLuna', 'FastClawZane', 'ComboQueenNia', 'TwitchyLiam', 'SunsetChaserMilo',
-    'LoFiBeachAria', 'ShaderGeekDev', 'StreakMasterKen', 'TikTokTessa', 'ProMinimaxRyu',
-    'SnapCutChloe', 'KeyboardNinjaTy', 'HypeBeastCole', 'CozyGamerBree', 'CrispFPSjade',
-    'GoldenHourEzra', 'TactileAuraSky', 'MicroInteractionZac', 'UltraWideKira', 'LeaderboardJax',
+    'ArcadeAlex',
+    'SpeedrunJules',
+    'VibeCheckKai',
+    'NeonSurferRio',
+    'EsportsSora',
+    'AestheticLuna',
+    'FastClawZane',
+    'ComboQueenNia',
+    'TwitchyLiam',
+    'SunsetChaserMilo',
+    'LoFiBeachAria',
+    'ShaderGeekDev',
+    'StreakMasterKen',
+    'TikTokTessa',
+    'ProMinimaxRyu',
+    'SnapCutChloe',
+    'KeyboardNinjaTy',
+    'HypeBeastCole',
+    'CozyGamerBree',
+    'CrispFPSjade',
+    'GoldenHourEzra',
+    'TactileAuraSky',
+    'MicroInteractionZac',
+    'UltraWideKira',
+    'LeaderboardJax',
   ],
   old: [
-    'CaptainArthur', 'GrandmaEleanor', 'ProfessorHarold', 'RetiredMarinette', 'UncleWalter',
-    'NanaBeatrice', 'DocLawrence', 'BirdwatcherClara', 'LighthouseGeorge', 'PainterEvelyn',
-    'ChessMasterVictor', 'GardeniaRuth', 'HarborMasterRoy', 'TeaTimeMartha', 'StorytellerEd',
-    'SunhatDorothy', 'BeachcomberFrank', 'CrosswordHelen', 'GentleTideNorman', 'CozyPorchIrene',
-    'BinocularStanley', 'ShellCollectorGrace', 'WarmBreezeAlbert', 'SandPiperSylvia', 'ClassicBoardLeonard',
+    'CaptainArthur',
+    'GrandmaEleanor',
+    'ProfessorHarold',
+    'RetiredMarinette',
+    'UncleWalter',
+    'NanaBeatrice',
+    'DocLawrence',
+    'BirdwatcherClara',
+    'LighthouseGeorge',
+    'PainterEvelyn',
+    'ChessMasterVictor',
+    'GardeniaRuth',
+    'HarborMasterRoy',
+    'TeaTimeMartha',
+    'StorytellerEd',
+    'SunhatDorothy',
+    'BeachcomberFrank',
+    'CrosswordHelen',
+    'GentleTideNorman',
+    'CozyPorchIrene',
+    'BinocularStanley',
+    'ShellCollectorGrace',
+    'WarmBreezeAlbert',
+    'SandPiperSylvia',
+    'ClassicBoardLeonard',
   ],
 };
 
@@ -234,7 +310,8 @@ function createPersonaMoveStrategy(archetype: PersonaArchetype, seed: number) {
 
     if (archetype === 'child_like') {
       // Child-like personas love corners, center, or playful sequential patterns
-      const favoriteSpots = seed % 2 === 0 ? [4, 0, 2, 6, 8, 1, 3, 5, 7] : [0, 8, 2, 6, 4, 1, 3, 5, 7];
+      const favoriteSpots =
+        seed % 2 === 0 ? [4, 0, 2, 6, 8, 1, 3, 5, 7] : [0, 8, 2, 6, 4, 1, 3, 5, 7];
       if (seed % 3 !== 0) {
         // Sometimes spots a 1-move win!
         for (const m of available) {
@@ -330,7 +407,8 @@ function createFuzzGenerator(archetype: PersonaArchetype, seed: number) {
       attempts.push({
         type: 'rapid_double_click',
         blockedSafely: true,
-        detail: 'Simulated 5 rapid clicks within 16ms during paw scratch; lock prevented duplicate turn',
+        detail:
+          'Simulated 5 rapid clicks within 16ms during paw scratch; lock prevented duplicate turn',
       });
     } else {
       const postResult = checkGameResult(board);
@@ -338,7 +416,8 @@ function createFuzzGenerator(archetype: PersonaArchetype, seed: number) {
       attempts.push({
         type: 'post_gameover_click',
         blockedSafely: isMatchEnded,
-        detail: 'Simulated cell click after match end during tide surge; checkGameResult locked board',
+        detail:
+          'Simulated cell click after match end during tide surge; checkGameResult locked board',
       });
     }
 
@@ -365,10 +444,10 @@ export function buildThousandPersonas(): PersonaProfile[] {
       archetype === 'child_like'
         ? 5 + (groupIdx % 7) // Ages 5-11
         : archetype === 'young'
-        ? 14 + (groupIdx % 15) // Ages 14-28
-        : archetype === 'old'
-        ? 62 + (groupIdx % 26) // Ages 62-87
-        : 19 + (groupIdx % 35); // Bad actors ages 19-53
+          ? 14 + (groupIdx % 15) // Ages 14-28
+          : archetype === 'old'
+            ? 62 + (groupIdx % 26) // Ages 62-87
+            : 19 + (groupIdx % 35); // Bad actors ages 19-53
 
     const primaryFocus = FOCUS_AREAS[(groupIdx + (i % 4)) % FOCUS_AREAS.length];
     const preferredDifficulty = DIFFICULTIES[i % DIFFICULTIES.length];
@@ -404,8 +483,8 @@ export function generatePersonaSuggestion(
     winner === 'cat'
       ? `after winning in ${turns} turns on ${persona.preferredDifficulty}`
       : winner === 'dog'
-      ? `after Buster won in ${turns} turns on ${persona.preferredDifficulty}`
-      : `after a ${turns}-turn tie on ${persona.preferredDifficulty}`;
+        ? `after Buster won in ${turns} turns on ${persona.preferredDifficulty}`
+        : `after a ${turns}-turn tie on ${persona.preferredDifficulty}`;
 
   return `[${persona.id} ${persona.name} (${persona.archetype}, age ${persona.age}) - ${persona.primaryFocus}] (${outcomeContext}): ${baseSuggestion}`;
 }

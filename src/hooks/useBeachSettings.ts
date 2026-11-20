@@ -34,11 +34,15 @@ export function loadBeachSettings(): BeachSettings {
       if (raw) {
         const parsed = JSON.parse(raw);
         const difficulty: Difficulty =
-          parsed.difficulty === 'easy' || parsed.difficulty === 'medium' || parsed.difficulty === 'hard'
+          parsed.difficulty === 'easy' ||
+          parsed.difficulty === 'medium' ||
+          parsed.difficulty === 'hard'
             ? parsed.difficulty
             : DEFAULT_BEACH_SETTINGS.difficulty;
         const timeOfDay: TimeOfDay =
-          parsed.timeOfDay === 'sunny' || parsed.timeOfDay === 'sunset' || parsed.timeOfDay === 'starlight'
+          parsed.timeOfDay === 'sunny' ||
+          parsed.timeOfDay === 'sunset' ||
+          parsed.timeOfDay === 'starlight'
             ? parsed.timeOfDay
             : DEFAULT_BEACH_SETTINGS.timeOfDay;
         const isMuted =
@@ -162,18 +166,15 @@ export function useBeachSettings() {
     return nextValue;
   }, []);
 
-  const setShowKeyHints = useCallback(
-    (valOrUpdater: boolean | ((prev: boolean) => boolean)) => {
-      setSettings((prev) => {
-        const next =
-          typeof valOrUpdater === 'function' ? valOrUpdater(prev.showKeyHints) : valOrUpdater;
-        const updated: BeachSettings = { ...prev, showKeyHints: next };
-        saveBeachSettings(updated);
-        return updated;
-      });
-    },
-    []
-  );
+  const setShowKeyHints = useCallback((valOrUpdater: boolean | ((prev: boolean) => boolean)) => {
+    setSettings((prev) => {
+      const next =
+        typeof valOrUpdater === 'function' ? valOrUpdater(prev.showKeyHints) : valOrUpdater;
+      const updated: BeachSettings = { ...prev, showKeyHints: next };
+      saveBeachSettings(updated);
+      return updated;
+    });
+  }, []);
 
   const [isFullscreen, setIsFullscreen] = useState(false);
   useEffect(() => {

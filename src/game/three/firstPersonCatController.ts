@@ -414,7 +414,9 @@ export class FirstPersonCatController {
     }
 
     // 2. Eye-level walk bob + camera sync
-    const walkBob = isMoving ? Math.sin(this.walkCycle * 2) * 0.018 : Math.sin(totalTime * 2.2) * 0.004;
+    const walkBob = isMoving
+      ? Math.sin(this.walkCycle * 2) * 0.018
+      : Math.sin(totalTime * 2.2) * 0.004;
     this.position.y = CAT_EYE_HEIGHT + walkBob;
     this.syncCamera();
 
@@ -423,21 +425,33 @@ export class FirstPersonCatController {
     const leftSwing = isMoving ? Math.sin(this.walkCycle) * 0.035 : 0;
     const rightSwing = isMoving ? -Math.sin(this.walkCycle) * 0.035 : 0;
 
-    this.leftFpPaw.position.set(-0.14, -0.16 + idleBreath + Math.max(0, leftSwing) * 0.5, -0.28 - leftSwing);
+    this.leftFpPaw.position.set(
+      -0.14,
+      -0.16 + idleBreath + Math.max(0, leftSwing) * 0.5,
+      -0.28 - leftSwing
+    );
     this.leftFpArm.position.set(-0.16, -0.24 + idleBreath, -0.16 - leftSwing * 0.6);
 
     if (this.scratchTimer > 0) {
       this.scratchTimer = Math.max(0, this.scratchTimer - clampedDt);
       const p = 1 - this.scratchTimer / this.scratchDuration;
       const thrust = Math.sin(p * Math.PI);
-      this.rightFpPaw.position.set(0.12 - thrust * 0.05, -0.14 - thrust * 0.04, -0.28 - thrust * 0.18);
+      this.rightFpPaw.position.set(
+        0.12 - thrust * 0.05,
+        -0.14 - thrust * 0.04,
+        -0.28 - thrust * 0.18
+      );
       this.rightFpPaw.rotation.set(-0.18 + thrust * 0.45, Math.PI + 0.08, -0.08 - thrust * 0.25);
       const clawScale = 0.2 + thrust * 0.8;
       for (const c of this.rightFpClaws) {
         c.scale.setScalar(clawScale);
       }
     } else {
-      this.rightFpPaw.position.set(0.14, -0.16 + idleBreath + Math.max(0, rightSwing) * 0.5, -0.28 - rightSwing);
+      this.rightFpPaw.position.set(
+        0.14,
+        -0.16 + idleBreath + Math.max(0, rightSwing) * 0.5,
+        -0.28 - rightSwing
+      );
       this.rightFpPaw.rotation.set(-0.18, Math.PI + 0.08, -0.08);
       for (const c of this.rightFpClaws) {
         c.scale.setScalar(0.2);

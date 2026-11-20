@@ -220,10 +220,7 @@ export function getBestMoveForPlayer(board: BoardState, player: Player): number 
  * Resolves a buffered player move against the given board.
  * Returns the cell index if it remains empty and legal; otherwise null.
  */
-export function resolveBufferedMove(
-  bufferedCell: number | null,
-  board: BoardState
-): number | null {
+export function resolveBufferedMove(bufferedCell: number | null, board: BoardState): number | null {
   if (bufferedCell === null) return null;
   return isValidCellMove(board, bufferedCell) ? bufferedCell : null;
 }
@@ -236,4 +233,3 @@ export function resolveBufferedMove(
 export function getAiThinkingDelay(difficulty: Difficulty): number {
   return difficulty === 'hard' ? 280 : 450;
 }
-

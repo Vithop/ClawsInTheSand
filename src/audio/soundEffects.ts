@@ -29,7 +29,9 @@ class SoundManager {
   private initContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
     if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
       }
@@ -305,10 +307,7 @@ class SoundManager {
 
       const filter = ctx.createBiquadFilter();
       filter.type = species === 'cat' ? 'bandpass' : 'highpass';
-      filter.frequency.setValueAtTime(
-        (species === 'cat' ? 1250 : 2100) * pitchJitter,
-        now
-      );
+      filter.frequency.setValueAtTime((species === 'cat' ? 1250 : 2100) * pitchJitter, now);
       if (species === 'cat') {
         filter.Q.setValueAtTime(2.2, now);
       }
