@@ -11,3 +11,6 @@ test-results/
 .playwright-mcp/
 tester_*.png
 .agents/
+playwright-report/
+metrics/.tmp-*.json
+metrics/latest.json
