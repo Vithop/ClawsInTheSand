@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { type Player } from '../game/ticTacToe';
 import { type SouvenirType } from '../game/souvenirs';
+import { type GameOutcome } from '../game/roundStateMachine';
+import { resolveKeyboardAction } from '../game/keyboardActions';
 
 interface BeachGameControlsOptions {
   inTitleScreen: boolean;
@@ -8,7 +10,7 @@ interface BeachGameControlsOptions {
   isBagModalOpen?: boolean;
   isImprovementsOpen?: boolean;
   isAnimatingMove?: boolean;
-  gameOutcome?: 'playing' | 'cat_win' | 'dog_win' | 'tie';
+  gameOutcome?: GameOutcome;
   cameraMode?: 'board' | 'firstPersonCat';
   currentTurn: Player;
   souvenir: SouvenirType | null;
@@ -57,90 +59,73 @@ export function useBeachGameControls({
 }: BeachGameControlsOptions) {
   useEffect(() => {
     const handleGlobalKeys = (e: KeyboardEvent) => {
-      if (inTitleScreen) return;
-
-      // Ignore repeating keys to prevent runaway audio/lighting oscillation
-      if (e.repeat) return;
-
-      // Ignore global shortcut triggers when focused on form controls
       const target = e.target as HTMLElement | null;
-      if (
+      const isFormTarget = Boolean(
         target &&
         (target.tagName === 'INPUT' ||
           target.tagName === 'SELECT' ||
           target.tagName === 'TEXTAREA' ||
           target.isContentEditable)
-      ) {
-        return;
-      }
+      );
 
-      if (e.key === 'Escape') {
-        onCloseOverlays();
-        return;
-      }
+      const action = resolveKeyboardAction({
+        key: e.key,
+        isRepeat: e.repeat,
+        isFormTarget,
+        inTitleScreen,
+        hasModalOpen,
+        isBagModalOpen,
+        isImprovementsOpen,
+        isAnimatingMove,
+        gameOutcome,
+        cameraMode,
+        currentTurn,
+        souvenir,
+        souvenirCollected,
+      });
+      if (!action) return;
 
-      // Prevent modal stacking: [B] cannot open Bag if Improvements modal is open
-      if (hasModalOpen) {
-        if (isImprovementsOpen) return;
-        if (isBagModalOpen && (e.key === 'b' || e.key === 'B')) {
-          onToggleBag();
-        }
-        return;
-      }
-
-      if (e.key === 'v' || e.key === 'V') {
-        onToggleCameraMode?.();
-        return;
-      }
-
-      // In First-Person Cat mode, Space is reserved for sand scratching
-      if (cameraMode === 'firstPersonCat') {
-        if (e.key === 'm' || e.key === 'M') {
-          onToggleMute();
-        } else if (e.key === 't' || e.key === 'T') {
-          onCycleTimeOfDay();
-        } else if (e.key === 'f' || e.key === 'F') {
-          onToggleFullscreen();
-        }
-        return;
-      }
-
-      // Space / Enter for souvenir eat trigger and round restart
-      if (e.key === ' ' || e.key === 'Enter') {
+      if ('preventDefault' in action && action.preventDefault) {
         e.preventDefault();
-        if (souvenir) {
-          if (!souvenirCollected) {
-            onCollectSouvenir(souvenir);
-          } else {
-            onNextRound();
-          }
-          return;
-        } else if (gameOutcome !== 'playing') {
-          // Pre-buffer immediate eat during post-game tide sequence
-          onPreBufferSouvenirCollect?.();
-          return;
-        }
       }
 
-      if (e.key >= '1' && e.key <= '9') {
-        onCellSelect(Number(e.key) - 1);
-      } else if (e.key === 'm' || e.key === 'M') {
-        onToggleMute();
-      } else if (e.key === 'r' || e.key === 'R') {
-        // Guard against destructive resets during active move animations or match-end tide/eat
-        if (!isAnimatingMove && (gameOutcome === 'playing' || souvenirCollected)) {
+      switch (action.type) {
+        case 'CLOSE_OVERLAYS':
+          onCloseOverlays();
+          break;
+        case 'TOGGLE_BAG':
+          onToggleBag();
+          break;
+        case 'TOGGLE_CAMERA_MODE':
+          onToggleCameraMode?.();
+          break;
+        case 'TOGGLE_MUTE':
+          onToggleMute();
+          break;
+        case 'CYCLE_TIME_OF_DAY':
+          onCycleTimeOfDay();
+          break;
+        case 'TOGGLE_FULLSCREEN':
+          onToggleFullscreen();
+          break;
+        case 'COLLECT_SOUVENIR':
+          onCollectSouvenir(action.souvenir);
+          break;
+        case 'PRE_BUFFER_SOUVENIR_COLLECT':
+          onPreBufferSouvenirCollect?.();
+          break;
+        case 'NEXT_ROUND':
           onNextRound();
-        }
-      } else if (e.key === 'b' || e.key === 'B') {
-        onToggleBag();
-      } else if (e.key === 'h' || e.key === 'H') {
-        onToggleKeyHints();
-      } else if (e.key === 'f' || e.key === 'F') {
-        onToggleFullscreen();
-      } else if (e.key === 't' || e.key === 'T') {
-        onCycleTimeOfDay();
-      } else if (e.key === 'p' || e.key === 'P') {
-        onPetCharacter(currentTurn);
+          break;
+        case 'SELECT_CELL':
+          onCellSelect(action.index);
+          break;
+        case 'TOGGLE_KEY_HINTS':
+          onToggleKeyHints();
+          break;
+        case 'PET_CHARACTER':
+          onPetCharacter(action.who);
+          break;
       }
     };
 

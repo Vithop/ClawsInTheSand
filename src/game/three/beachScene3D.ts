@@ -21,6 +21,11 @@ import { createCellHoverIndicator, type CellHoverIndicator } from './hoverIndica
 import { disposeThreeScene } from './sceneResourceDisposer';
 import { bindBeachScenePointerEvents } from './scenePointerEvents';
 import { FirstPersonCatController } from './firstPersonCatController';
+import {
+  SceneTelemetryTracker,
+  type ClawsTelemetryHandle,
+  type SceneTelemetrySnapshot,
+} from './sceneTelemetry';
 import { soundManager } from '../../audio/soundEffects';
 import { type SouvenirType } from '../souvenirs';
 import { type BoardState, type WinningLine } from '../ticTacToe';
@@ -92,6 +97,8 @@ export class BeachScene3D {
   private isKittenEscaping = false;
   private kittenEscapeTimer = 0;
   private souvenirEatCompleteCallback?: () => void;
+  private telemetry: SceneTelemetryTracker;
+  private telemetryHandle?: ClawsTelemetryHandle;
 
   // Bounded orbit: Yaw ±18° (±0.314 rad), Pitch 28°–58° (0.4886–1.0123 rad) (HIGH-10)
   private static readonly NEUTRAL_PITCH = 0.5984; // ~34.3° neutral tilt atan2(1.20, 1.76)
@@ -158,8 +165,10 @@ export class BeachScene3D {
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     container.appendChild(this.renderer.domElement);
 
+    const roomEnv = new RoomEnvironment();
     const pmremGenerator = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environment = pmremGenerator.fromScene(roomEnv, 0.04).texture;
+    roomEnv.dispose();
     pmremGenerator.dispose();
 
     this.env = createBeachEnvironment(this.scene, this.isSoftwareGl);
@@ -172,8 +181,9 @@ export class BeachScene3D {
     this.boardPlane = boardPlane;
     this.cellBoxes = cellBoxes;
 
-    // Apply sand bump map relief to boardPlane (MED-8)
-    const { bumpMap } = createSandTexture(512);
+    // Apply sand bump map relief to boardPlane (MED-8); dispose unused colorMap
+    const { colorMap, bumpMap } = createSandTexture(512);
+    colorMap.dispose();
     const boardMat = this.boardPlane.material as THREE.MeshStandardMaterial;
     boardMat.bumpMap = bumpMap;
     boardMat.bumpScale = 0.04;
@@ -252,7 +262,21 @@ export class BeachScene3D {
       emitPropParticles: (pos) => this.emitSandParticles(pos, new THREE.Vector3(0, 1, 0), 6),
     });
 
+    this.telemetry = new SceneTelemetryTracker(this.isSoftwareGl);
+    if (typeof window !== 'undefined') {
+      const handle: ClawsTelemetryHandle = {
+        getSnapshot: () => this.getTelemetrySnapshot(),
+        resetSamples: () => this.telemetry.resetSamples(),
+      };
+      this.telemetryHandle = handle;
+      window.__CLAWS_TELEMETRY__ = handle;
+    }
+
     this.startLoop();
+  }
+
+  public getTelemetrySnapshot(): SceneTelemetrySnapshot {
+    return this.telemetry.getSnapshot();
   }
 
   public getCameraMode(): CameraMode {
@@ -640,7 +664,8 @@ export class BeachScene3D {
     const tick = () => {
       if (this.isDestroyed) return;
       const now = performance.now();
-      const dt = clampDeltaTime((now - this.lastTimeMs) / 1000, 0.05);
+      const rawDtMs = now - this.lastTimeMs;
+      const dt = clampDeltaTime(rawDtMs / 1000, 0.05);
       this.lastTimeMs = now;
       this.totalElapsedTime += dt;
       const totalTime = this.totalElapsedTime;
@@ -786,6 +811,7 @@ export class BeachScene3D {
       }
 
       this.renderer.render(this.scene, this.camera);
+      this.telemetry.recordFrame(rawDtMs, this.renderer, this.cameraMode);
       this.animFrameId = requestAnimationFrame(tick);
     };
 
@@ -795,6 +821,9 @@ export class BeachScene3D {
   public destroy() {
     this.isDestroyed = true;
     if (this.animFrameId) cancelAnimationFrame(this.animFrameId);
+    if (typeof window !== 'undefined' && window.__CLAWS_TELEMETRY__ === this.telemetryHandle) {
+      delete window.__CLAWS_TELEMETRY__;
+    }
     this.cleanupOrbitControls?.();
     this.cleanupEvents?.();
     this.fpCat.dispose();
