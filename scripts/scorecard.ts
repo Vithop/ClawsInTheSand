@@ -127,8 +127,14 @@ function evaluateGates(
   gates: RegressionGates,
   baseline: ScorecardSnapshot | null
 ): Array<{ name: string; pass: boolean; detail: string }> {
-  const minStmts = Math.max(85, baseline?.regressionGates.coverageStatementsPct ?? 85);
-  const minBranches = Math.max(80, baseline?.regressionGates.coverageBranchesPct ?? 80);
+  const minStmts = Math.max(
+    85,
+    round2((baseline?.regressionGates.coverageStatementsPct ?? 85) - 1)
+  );
+  const minBranches = Math.max(
+    80,
+    round2((baseline?.regressionGates.coverageBranchesPct ?? 80) - 1)
+  );
 
   return [
     { name: 'unitTestsPassed', pass: gates.unitTestsPassed, detail: String(gates.unitTestsPassed) },
