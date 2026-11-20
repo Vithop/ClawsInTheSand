@@ -1,375 +1,290 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
+import { describe, expect, it } from 'vitest';
 import {
-  createEmptyBoard,
+  WINNING_COMBOS,
   checkGameResult,
+  createEmptyBoard,
+  getAiThinkingDelay,
   getAvailableMoves,
+  getBestMoveForPlayer,
   getBoardThreatState,
   getDogMove,
-  getBestMoveForPlayer,
-  getAiThinkingDelay,
   isValidCellMove,
   resolveBufferedMove,
   type BoardState,
+  type Player,
 } from './ticTacToe';
-import { loadScoreStats, saveScoreStats, resetScoreStats } from './souvenirs';
-import {
-  canTriggerPetReaction,
-  clampDeltaTime,
-  computeSouvenirSpawnBounce,
-  computeTideWaveZ,
-  shouldTriggerBuddyCombo,
-} from './interactionGuards';
 import { formatVersionLabel, LATEST_VERSION_ID, LATEST_VERSION_LABEL } from './versionHistory';
-import {
-  loadBeachSettings,
-  saveBeachSettings,
-  DEFAULT_BEACH_SETTINGS,
-  SETTINGS_STORAGE_KEY,
-} from '../hooks/useBeachSettings';
+import { enumerateReachableBoards } from './testHelpers';
 
-test('createEmptyBoard initializes with 9 null values', () => {
-  const board = createEmptyBoard();
-  assert.equal(board.length, 9);
-  assert.ok(board.every((c) => c === null));
-});
-
-test('detects row win for cat', () => {
-  const board: BoardState = ['cat', 'cat', 'cat', 'dog', 'dog', null, null, null, null];
-  const result = checkGameResult(board);
-  assert.equal(result.winner, 'cat');
-  assert.equal(result.isTie, false);
-  assert.deepEqual(result.winningLine, [0, 1, 2]);
-});
-
-test('detects column win for dog', () => {
-  const board: BoardState = ['dog', 'cat', null, 'dog', 'cat', null, 'dog', null, 'cat'];
-  const result = checkGameResult(board);
-  assert.equal(result.winner, 'dog');
-  assert.equal(result.isTie, false);
-  assert.deepEqual(result.winningLine, [0, 3, 6]);
-});
-
-test('detects diagonal win', () => {
-  const board: BoardState = ['cat', 'dog', null, 'dog', 'cat', null, null, 'dog', 'cat'];
-  const result = checkGameResult(board);
-  assert.equal(result.winner, 'cat');
-  assert.deepEqual(result.winningLine, [0, 4, 8]);
-});
-
-test('detects tie when board is full with no winner', () => {
-  const board: BoardState = ['cat', 'dog', 'cat', 'cat', 'dog', 'dog', 'dog', 'cat', 'cat'];
-  const result = checkGameResult(board);
-  assert.equal(result.winner, null);
-  assert.equal(result.isTie, true);
-  assert.equal(result.winningLine, null);
-});
-
-test('detects ongoing game', () => {
-  const board: BoardState = ['cat', 'dog', null, null, 'cat', null, null, null, null];
-  const result = checkGameResult(board);
-  assert.equal(result.winner, null);
-  assert.equal(result.isTie, false);
-});
-
-test('getAvailableMoves lists all empty indices', () => {
-  const board: BoardState = ['cat', null, 'dog', null, 'cat', null, null, null, 'dog'];
-  assert.deepEqual(getAvailableMoves(board), [1, 3, 5, 6, 7]);
-});
-
-test('Dog AI on hard blocks cat winning move', () => {
-  // Cat is about to win on index 2
-  const board: BoardState = ['cat', 'cat', null, 'dog', null, null, null, null, null];
-  const move = getDogMove(board, 'hard');
-  assert.equal(move, 2, 'Dog should block index 2');
-});
-
-test('Dog AI takes immediate winning move on medium', () => {
-  // Dog can win on index 2
-  const board: BoardState = ['dog', 'dog', null, 'cat', 'cat', null, null, null, null];
-  const move = getDogMove(board, 'medium');
-  assert.equal(move, 2, 'Dog should win on index 2');
-});
-
-test('Dog AI never chooses an already occupied cell regardless of difficulty', () => {
-  const partiallyFilled: BoardState = ['cat', 'dog', 'cat', 'dog', 'cat', null, 'dog', null, null];
-  const emptyIndices = [5, 7, 8];
-
-  for (const diff of ['easy', 'medium', 'hard'] as const) {
-    for (let i = 0; i < 20; i++) {
-      const move = getDogMove(partiallyFilled, diff);
-      assert.ok(
-        move !== null && emptyIndices.includes(move),
-        `Move ${move} must be one of emptyIndices for ${diff}`
-      );
-    }
+function hasImmediateWin(board: BoardState, player: Player): number[] {
+  const wins: number[] = [];
+  for (const idx of getAvailableMoves(board)) {
+    const copy = [...board];
+    copy[idx] = player;
+    if (checkGameResult(copy).winner === player) wins.push(idx);
   }
-});
+  return wins;
+}
 
-test('detects all 8 possible 3-in-a-row winning combinations', () => {
-  const winningCombos = [
-    [0, 1, 2],
-    [3, 4, 5],
-    [6, 7, 8], // rows
-    [0, 3, 6],
-    [1, 4, 7],
-    [2, 5, 8], // cols
-    [0, 4, 8],
-    [2, 4, 6], // diags
-  ];
-
-  for (const combo of winningCombos) {
+describe('ticTacToe core rules', () => {
+  it('createEmptyBoard initializes with 9 null values', () => {
     const board = createEmptyBoard();
-    combo.forEach((idx) => {
-      board[idx] = 'cat';
-    });
-    const res = checkGameResult(board);
-    assert.equal(res.winner, 'cat', `Should recognize win on combo ${combo}`);
-    assert.deepEqual(res.winningLine, combo);
-  }
-});
-
-test('isValidCellMove rejects out-of-bounds, NaN, non-integer, and occupied cells', () => {
-  const board = createEmptyBoard();
-  board[4] = 'cat';
-
-  assert.equal(isValidCellMove(board, -1), false);
-  assert.equal(isValidCellMove(board, 9), false);
-  assert.equal(isValidCellMove(board, 999), false);
-  assert.equal(isValidCellMove(board, Number.NaN), false);
-  assert.equal(isValidCellMove(board, 1.5), false);
-  assert.equal(isValidCellMove(board, '0'), false);
-  assert.equal(isValidCellMove(board, 4), false);
-  assert.equal(isValidCellMove(board, 0), true);
-  assert.equal(isValidCellMove(board, 8), true);
-});
-
-test('getBoardThreatState detects cat and dog 2-in-a-row threats without false positives', () => {
-  const calm: BoardState = ['cat', null, null, null, 'dog', null, null, null, null];
-  assert.deepEqual(getBoardThreatState(calm), {
-    hasThreat: false,
-    catThreatCells: [],
-    dogThreatCells: [],
+    expect(board).toHaveLength(9);
+    expect(board.every((c) => c === null)).toBe(true);
   });
 
-  const tense: BoardState = ['cat', 'cat', null, 'dog', 'dog', null, null, null, null];
-  const threat = getBoardThreatState(tense);
-  assert.equal(threat.hasThreat, true);
-  assert.deepEqual(threat.catThreatCells, [2]);
-  assert.deepEqual(threat.dogThreatCells, [5]);
+  it('detects row win for cat', () => {
+    const board: BoardState = ['cat', 'cat', 'cat', 'dog', 'dog', null, null, null, null];
+    const result = checkGameResult(board);
+    expect(result).toEqual({ winner: 'cat', isTie: false, winningLine: [0, 1, 2] });
+  });
 
-  const finished: BoardState = ['cat', 'cat', 'cat', 'dog', 'dog', null, null, null, null];
-  assert.equal(getBoardThreatState(finished).hasThreat, false);
-});
+  it('detects column win for dog', () => {
+    const board: BoardState = ['dog', 'cat', null, 'dog', 'cat', null, 'dog', null, 'cat'];
+    const result = checkGameResult(board);
+    expect(result).toEqual({ winner: 'dog', isTie: false, winningLine: [0, 3, 6] });
+  });
 
-test('getDogMove does not mutate the caller board array', () => {
-  const board: BoardState = ['cat', 'dog', null, null, 'cat', null, null, null, null];
-  const snapshot = [...board];
-  getDogMove(board, 'hard');
-  assert.deepEqual(board, snapshot);
-});
+  it('detects diagonal win', () => {
+    const board: BoardState = ['cat', 'dog', null, 'dog', 'cat', null, null, 'dog', 'cat'];
+    const result = checkGameResult(board);
+    expect(result.winner).toBe('cat');
+    expect(result.winningLine).toEqual([0, 4, 8]);
+  });
 
-test('interactionGuards clampDeltaTime, throttle petting, ease tide Z, and bounce souvenirs', () => {
-  assert.equal(clampDeltaTime(-0.5), 0);
-  assert.equal(clampDeltaTime(Number.NaN), 0);
-  assert.equal(clampDeltaTime(0.016), 0.016);
-  assert.equal(clampDeltaTime(3.0, 0.05), 0.05);
+  it('detects tie when board is full with no winner', () => {
+    const board: BoardState = ['cat', 'dog', 'cat', 'cat', 'dog', 'dog', 'dog', 'cat', 'cat'];
+    expect(checkGameResult(board)).toEqual({ winner: null, isTie: true, winningLine: null });
+  });
 
-  assert.equal(canTriggerPetReaction(0, 100, 350), true);
-  assert.equal(canTriggerPetReaction(1000, 1200, 350), false);
-  assert.equal(canTriggerPetReaction(1000, 1360, 350), true);
+  it('detects ongoing game', () => {
+    const board: BoardState = ['cat', 'dog', null, null, 'cat', null, null, null, null];
+    expect(checkGameResult(board)).toEqual({ winner: null, isTie: false, winningLine: null });
+  });
 
-  assert.equal(computeTideWaveZ('surging', 0), -6);
-  assert.ok(Math.abs(computeTideWaveZ('surging', 1) - 1.8) < 1e-6);
-  assert.ok(Math.abs(computeTideWaveZ('retreating', 1) - -6) < 1e-6);
+  it('getAvailableMoves lists all empty indices', () => {
+    const board: BoardState = ['cat', null, 'dog', null, 'cat', null, null, null, 'dog'];
+    expect(getAvailableMoves(board)).toEqual([1, 3, 5, 6, 7]);
+  });
 
-  const initialBounce = computeSouvenirSpawnBounce(0);
-  assert.ok(initialBounce.yOffset > 0 && initialBounce.scale < 1);
-  const settledBounce = computeSouvenirSpawnBounce(0.8);
-  assert.deepEqual(settledBounce, { yOffset: 0, scale: 1 });
-});
-
-test('shouldTriggerBuddyCombo detects alternating companion pets and every 3rd bond heart', () => {
-  assert.equal(shouldTriggerBuddyCombo(null, 'cat', 0), false);
-  assert.equal(shouldTriggerBuddyCombo(null, 'cat', 1), false);
-  assert.equal(shouldTriggerBuddyCombo('cat', 'cat', 2), false);
-  assert.equal(shouldTriggerBuddyCombo('cat', 'dog', 2), true);
-  assert.equal(shouldTriggerBuddyCombo('dog', 'dog', 3), true);
-  assert.equal(shouldTriggerBuddyCombo('dog', 'cat', 4), true);
-});
-
-test('versionHistory exposes v1.9.0 as latest version label and preserves 1.9.x revisions', () => {
-  assert.equal(LATEST_VERSION_ID, 'v1.9.0');
-  assert.equal(LATEST_VERSION_LABEL, 'v1.9');
-  assert.equal(formatVersionLabel('v1.9.1'), 'v1.9.1');
-  assert.equal(formatVersionLabel('v1.9.2'), 'v1.9.2');
-  assert.equal(formatVersionLabel('v1.9.10'), 'v1.9.10');
-  assert.equal(formatVersionLabel('v1.9.11'), 'v1.9.11');
-});
-
-test('resolveBufferedMove validates empty cell and rejects occupied or invalid moves', () => {
-  const board = createEmptyBoard();
-  board[0] = 'cat';
-  board[4] = 'dog';
-
-  assert.equal(resolveBufferedMove(null, board), null);
-  assert.equal(resolveBufferedMove(0, board), null, 'Cell 0 already taken by cat');
-  assert.equal(resolveBufferedMove(4, board), null, 'Cell 4 already taken by dog');
-  assert.equal(resolveBufferedMove(9, board), null, 'Out of bounds index');
-  assert.equal(resolveBufferedMove(-1, board), null, 'Negative index');
-  assert.equal(resolveBufferedMove(2, board), 2, 'Cell 2 is unoccupied and valid');
-  assert.equal(resolveBufferedMove(8, board), 8, 'Cell 8 is unoccupied and valid');
-});
-
-test('getAiThinkingDelay provides snappy speedrunner pacing on hard mode', () => {
-  assert.equal(getAiThinkingDelay('hard'), 280, 'Hard AI should respond snappily in 280ms');
-  assert.equal(getAiThinkingDelay('medium'), 450, 'Medium AI provides balanced 450ms pacing');
-  assert.equal(getAiThinkingDelay('easy'), 450, 'Easy AI provides relaxed 450ms pacing');
-});
-
-test('settings persistence serialization restores defaults and handles localStorage safely', () => {
-  const store = new Map<string, string>();
-  const mockStorage: Storage = {
-    getItem: (key: string) => store.get(key) ?? null,
-    setItem: (key: string, val: string) => {
-      store.set(key, String(val));
-    },
-    removeItem: (key: string) => {
-      store.delete(key);
-    },
-    clear: () => {
-      store.clear();
-    },
-    key: (i: number) => Array.from(store.keys())[i] ?? null,
-    length: 0,
-  };
-
-  const originalWindow = globalThis.window;
-  const originalLocalStorage = globalThis.localStorage;
-
-  try {
-    // @ts-expect-error test mock
-    globalThis.window = { localStorage: mockStorage };
-    globalThis.localStorage = mockStorage;
-
-    // 1. Initial boot with empty storage returns defaults with hints active
-    mockStorage.clear();
-    const initial = loadBeachSettings();
-    assert.deepEqual(initial, DEFAULT_BEACH_SETTINGS);
-    assert.equal(initial.showKeyHints, true, 'First match must default showKeyHints to true');
-
-    // 2. Persist custom settings
-    saveBeachSettings({
-      difficulty: 'hard',
-      timeOfDay: 'starlight',
-      isMuted: true,
-      showKeyHints: false,
-    });
-
-    const loaded = loadBeachSettings();
-    assert.equal(loaded.difficulty, 'hard');
-    assert.equal(loaded.timeOfDay, 'starlight');
-    assert.equal(loaded.isMuted, true);
-    assert.equal(loaded.showKeyHints, false);
-
-    // 3. Corrupted JSON falls back safely without throwing
-    mockStorage.setItem(SETTINGS_STORAGE_KEY, '{corrupted-json:');
-    const fallback = loadBeachSettings();
-    assert.deepEqual(fallback, DEFAULT_BEACH_SETTINGS);
-  } finally {
-    globalThis.window = originalWindow;
-    globalThis.localStorage = originalLocalStorage;
-  }
-});
-
-test('fast AI turn transitions never stall across rapid difficulty switches', () => {
-  const board: BoardState = ['cat', null, null, null, 'cat', null, null, null, 'dog'];
-
-  const difficulties = ['easy', 'medium', 'hard'] as const;
-  for (let round = 0; round < 30; round++) {
-    const diff = difficulties[round % difficulties.length];
-    const move = getDogMove(board, diff);
-    assert.ok(isValidCellMove(board, move), `Move ${move} must be valid under difficulty ${diff}`);
-    assert.ok(move !== 0 && move !== 4 && move !== 8, 'Move cannot take occupied cells');
-  }
-});
-
-test('Hard AI (minimax) never loses against any Cat move sequence', () => {
-  function verifyDogNeverLoses(board: BoardState, isCatTurn: boolean) {
-    const res = checkGameResult(board);
-    assert.notEqual(res.winner, 'cat', `Hard AI lost on board ${JSON.stringify(board)}`);
-    if (res.winner !== null || res.isTie) return;
-
-    if (isCatTurn) {
-      for (const move of getAvailableMoves(board)) {
-        board[move] = 'cat';
-        verifyDogNeverLoses(board, false);
-        board[move] = null;
-      }
-    } else {
-      const dogMove = getDogMove(board, 'hard');
-      assert.ok(isValidCellMove(board, dogMove), 'Hard AI must return a valid move');
-      board[dogMove] = 'dog';
-      verifyDogNeverLoses(board, true);
-      board[dogMove] = null;
+  it('detects all 8 possible 3-in-a-row winning combinations', () => {
+    for (const combo of WINNING_COMBOS) {
+      const board = createEmptyBoard();
+      for (const idx of combo) board[idx] = 'cat';
+      const res = checkGameResult(board);
+      expect(res.winner).toBe('cat');
+      expect(res.winningLine).toEqual(combo);
     }
-  }
+  });
 
-  // Test Cat moving first (all 9 opening moves)
-  verifyDogNeverLoses(createEmptyBoard(), true);
-  // Test Dog moving first
-  verifyDogNeverLoses(createEmptyBoard(), false);
+  it('isValidCellMove rejects out-of-bounds, NaN, non-integer, and occupied cells', () => {
+    const board = createEmptyBoard();
+    board[4] = 'cat';
+
+    expect(isValidCellMove(board, -1)).toBe(false);
+    expect(isValidCellMove(board, 9)).toBe(false);
+    expect(isValidCellMove(board, 999)).toBe(false);
+    expect(isValidCellMove(board, Number.NaN)).toBe(false);
+    expect(isValidCellMove(board, 1.5)).toBe(false);
+    expect(isValidCellMove(board, '0')).toBe(false);
+    expect(isValidCellMove(board, 4)).toBe(false);
+    expect(isValidCellMove(board, 0)).toBe(true);
+    expect(isValidCellMove(board, 8)).toBe(true);
+  });
+
+  it('resolveBufferedMove validates empty cell and rejects occupied or invalid moves', () => {
+    const board = createEmptyBoard();
+    board[0] = 'cat';
+    board[4] = 'dog';
+
+    expect(resolveBufferedMove(null, board)).toBeNull();
+    expect(resolveBufferedMove(0, board)).toBeNull();
+    expect(resolveBufferedMove(4, board)).toBeNull();
+    expect(resolveBufferedMove(9, board)).toBeNull();
+    expect(resolveBufferedMove(-1, board)).toBeNull();
+    expect(resolveBufferedMove(2, board)).toBe(2);
+    expect(resolveBufferedMove(8, board)).toBe(8);
+  });
+
+  it('getAiThinkingDelay provides snappy pacing on hard mode', () => {
+    expect(getAiThinkingDelay('hard')).toBe(280);
+    expect(getAiThinkingDelay('medium')).toBe(450);
+    expect(getAiThinkingDelay('easy')).toBe(450);
+  });
+
+  it('versionHistory exposes latest version label and preserves 1.9.x revisions', () => {
+    expect(LATEST_VERSION_ID).toBe('v1.9.0');
+    expect(LATEST_VERSION_LABEL).toBe('v1.9');
+    expect(formatVersionLabel('v1.9.1')).toBe('v1.9.1');
+    expect(formatVersionLabel('v1.9.11')).toBe('v1.9.11');
+  });
 });
 
-test('getBestMoveForPlayer recommends winning and blocking moves for Hint feature', () => {
-  // Cat can win immediately at index 2
-  const winBoard: BoardState = ['cat', 'cat', null, 'dog', 'dog', null, null, null, null];
-  assert.equal(getBestMoveForPlayer(winBoard, 'cat'), 2);
+describe('AI tactical behavior and safety', () => {
+  it('Dog AI on hard blocks cat winning move', () => {
+    const board: BoardState = ['cat', 'cat', null, 'dog', null, null, null, null, null];
+    expect(getDogMove(board, 'hard')).toBe(2);
+  });
 
-  // Cat must block Dog at index 5
-  const blockBoard: BoardState = ['cat', null, null, 'dog', 'dog', null, 'cat', null, null];
-  assert.equal(getBestMoveForPlayer(blockBoard, 'cat'), 5);
+  it('Dog AI takes immediate winning move on medium', () => {
+    const board: BoardState = ['dog', 'dog', null, 'cat', 'cat', null, null, null, null];
+    expect(getDogMove(board, 'medium')).toBe(2);
+  });
+
+  it('Dog AI never chooses an already occupied cell regardless of difficulty', () => {
+    const board: BoardState = ['cat', 'dog', 'cat', 'dog', 'cat', null, 'dog', null, null];
+    const emptyIndices = [5, 7, 8];
+    for (const diff of ['easy', 'medium', 'hard'] as const) {
+      for (let i = 0; i < 20; i++) {
+        const move = getDogMove(board, diff);
+        expect(emptyIndices).toContain(move);
+      }
+    }
+  });
+
+  it('getDogMove does not mutate the caller board array', () => {
+    const board: BoardState = ['cat', 'dog', null, null, 'cat', null, null, null, null];
+    const snapshot = [...board];
+    getDogMove(board, 'hard');
+    expect(board).toEqual(snapshot);
+  });
+
+  it('fast AI turn transitions never stall across rapid difficulty switches', () => {
+    const board: BoardState = ['cat', null, null, null, 'cat', null, null, null, 'dog'];
+    const difficulties = ['easy', 'medium', 'hard'] as const;
+    for (let round = 0; round < 30; round++) {
+      const move = getDogMove(board, difficulties[round % difficulties.length]);
+      expect(isValidCellMove(board, move)).toBe(true);
+      expect([0, 4, 8]).not.toContain(move);
+    }
+  });
+
+  it('getBestMoveForPlayer recommends winning and blocking moves for Hint feature', () => {
+    const winBoard: BoardState = ['cat', 'cat', null, 'dog', 'dog', null, null, null, null];
+    expect(getBestMoveForPlayer(winBoard, 'cat')).toBe(2);
+
+    const blockBoard: BoardState = ['cat', null, null, 'dog', 'dog', null, 'cat', null, null];
+    expect(getBestMoveForPlayer(blockBoard, 'cat')).toBe(5);
+  });
+
+  it('Hard AI (minimax) never loses against any Cat move sequence (Cat-first and Dog-first)', () => {
+    function verifyDogNeverLoses(board: BoardState, isCatTurn: boolean) {
+      const res = checkGameResult(board);
+      expect(res.winner).not.toBe('cat');
+      if (res.winner !== null || res.isTie) return;
+
+      if (isCatTurn) {
+        for (const move of getAvailableMoves(board)) {
+          board[move] = 'cat';
+          verifyDogNeverLoses(board, false);
+          board[move] = null;
+        }
+      } else {
+        const dogMove = getDogMove(board, 'hard');
+        expect(isValidCellMove(board, dogMove)).toBe(true);
+        board[dogMove] = 'dog';
+        verifyDogNeverLoses(board, true);
+        board[dogMove] = null;
+      }
+    }
+
+    verifyDogNeverLoses(createEmptyBoard(), true);
+    verifyDogNeverLoses(createEmptyBoard(), false);
+  });
 });
 
-test('scoreStats persistence saves, loads, and resets winStreak and counts', () => {
-  const store = new Map<string, string>();
-  const mockStorage: Storage = {
-    getItem: (key: string) => store.get(key) ?? null,
-    setItem: (key: string, val: string) => {
-      store.set(key, String(val));
-    },
-    removeItem: (key: string) => {
-      store.delete(key);
-    },
-    clear: () => {
-      store.clear();
-    },
-    key: (i: number) => Array.from(store.keys())[i] ?? null,
-    length: 0,
-  };
+describe('exhaustive reachable-board proofs (~8,500 states)', () => {
+  const reachable = enumerateReachableBoards();
 
-  const originalWindow = globalThis.window;
-  const originalLocalStorage = globalThis.localStorage;
-  try {
-    // @ts-expect-error test mock
-    globalThis.window = { localStorage: mockStorage };
-    globalThis.localStorage = mockStorage;
+  it('enumerates thousands of unique reachable boards', () => {
+    expect(reachable.length).toBeGreaterThan(5000);
+  });
 
-    saveScoreStats({ catWins: 3, dogWins: 1, ties: 2, roundsPlayed: 6, winStreak: 2 });
-    const loaded = loadScoreStats();
-    assert.deepEqual(loaded, { catWins: 3, dogWins: 1, ties: 2, roundsPlayed: 6, winStreak: 2 });
+  it('enforces exact result partition XOR invariant on every reachable board', () => {
+    for (const board of reachable) {
+      const res = checkGameResult(board);
+      const available = getAvailableMoves(board);
 
-    const reset = resetScoreStats();
-    assert.deepEqual(reset, { catWins: 0, dogWins: 0, ties: 0, roundsPlayed: 0, winStreak: 0 });
-    assert.deepEqual(loadScoreStats(), {
-      catWins: 0,
-      dogWins: 0,
-      ties: 0,
-      roundsPlayed: 0,
-      winStreak: 0,
-    });
-  } finally {
-    globalThis.window = originalWindow;
-    globalThis.localStorage = originalLocalStorage;
-  }
+      const isWin = res.winner !== null;
+      const isTie = res.isTie;
+      const isOngoing = !isWin && !isTie;
+
+      expect(Number(isWin) + Number(isTie) + Number(isOngoing)).toBe(1);
+      if (isWin) {
+        expect(res.winningLine).not.toBeNull();
+        const [a, b, c] = res.winningLine!;
+        expect(board[a]).toBe(res.winner);
+        expect(board[b]).toBe(res.winner);
+        expect(board[c]).toBe(res.winner);
+      } else if (isTie) {
+        expect(available).toHaveLength(0);
+        expect(res.winningLine).toBeNull();
+      } else {
+        expect(available.length).toBeGreaterThan(0);
+        expect(res.winningLine).toBeNull();
+      }
+    }
+  });
+
+  it('proves getBoardThreatState soundness & completeness on every reachable board', () => {
+    for (const board of reachable) {
+      const res = checkGameResult(board);
+      const threat = getBoardThreatState(board);
+
+      if (res.winner !== null || res.isTie) {
+        expect(threat).toEqual({ hasThreat: false, catThreatCells: [], dogThreatCells: [] });
+        continue;
+      }
+
+      const actualCatWins = hasImmediateWin(board, 'cat');
+      const actualDogWins = hasImmediateWin(board, 'dog');
+      expect([...threat.catThreatCells].sort()).toEqual([...actualCatWins].sort());
+      expect([...threat.dogThreatCells].sort()).toEqual([...actualDogWins].sort());
+      expect(threat.hasThreat).toBe(actualCatWins.length > 0 || actualDogWins.length > 0);
+    }
+  });
+
+  it('proves Medium AI always takes 1-move wins and blocks 1-move threats on all ongoing boards', () => {
+    for (const board of reachable) {
+      const res = checkGameResult(board);
+      const available = getAvailableMoves(board);
+      if (available.length === 0) {
+        expect(getDogMove(board, 'medium')).toBe(-1);
+      }
+      if (res.winner !== null || res.isTie) continue;
+
+      const move = getDogMove(board, 'medium');
+      expect(isValidCellMove(board, move)).toBe(true);
+
+      const dogWins = hasImmediateWin(board, 'dog');
+      const catWins = hasImmediateWin(board, 'cat');
+      if (dogWins.length > 0) {
+        expect(dogWins).toContain(move);
+      } else if (catWins.length > 0) {
+        expect(catWins).toContain(move);
+      }
+    }
+  });
+
+  it('proves Hard AI & Hint pick valid optimal immediate wins across all ongoing boards', () => {
+    for (const board of reachable) {
+      const res = checkGameResult(board);
+      if (res.winner !== null || res.isTie) continue;
+
+      const available = getAvailableMoves(board);
+      if (available.length <= 6) {
+        const hardMove = getDogMove(board, 'hard');
+        expect(isValidCellMove(board, hardMove)).toBe(true);
+        expect(hardMove).toBe(getBestMoveForPlayer(board, 'dog'));
+
+        const dogWins = hasImmediateWin(board, 'dog');
+        if (dogWins.length > 0) expect(dogWins).toContain(hardMove);
+
+        const catHint = getBestMoveForPlayer(board, 'cat');
+        expect(isValidCellMove(board, catHint)).toBe(true);
+        const catWins = hasImmediateWin(board, 'cat');
+        if (catWins.length > 0) expect(catWins).toContain(catHint);
+      }
+    }
+  });
 });

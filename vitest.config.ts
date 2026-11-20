@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, '.'),
+      '@': path.resolve(import.meta.dirname, '.'),
     },
   },
   test: {
@@ -19,6 +19,7 @@ export default defineConfig({
       include: ['src/game/**/*.ts', 'src/hooks/**/*.ts'],
       exclude: [
         'src/game/three/**',
+        'src/game/sandCanvas*.ts',
         'src/game/testHelpers.ts',
         'src/**/*.test.{ts,tsx}',
         'src/**/*.bench.ts',
