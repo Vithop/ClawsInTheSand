@@ -11,7 +11,7 @@ export interface KittenRigController {
   frontRightLeg: THREE.Group;
   backLeftLeg: THREE.Group;
   backRightLeg: THREE.Group;
-  setPose: (mode: 'shell' | 'stand' | 'run', t?: number) => void;
+  setPose: (mode: 'shell' | 'stand' | 'run', t?: number, preservePos?: boolean) => void;
 }
 
 function buildKittenLeg(
@@ -246,10 +246,12 @@ export function buildKittenSouvenirGroup(group: THREE.Group): KittenRigControlle
     });
   });
 
-  const setPose = (mode: 'shell' | 'stand' | 'run', t = 0) => {
+  const setPose = (mode: 'shell' | 'stand' | 'run', t = 0, preservePos = false) => {
     if (mode === 'shell') {
-      kittenGroup.position.set(0, 0.01, -0.01);
-      kittenGroup.rotation.set(0, 0, 0);
+      if (!preservePos) {
+        kittenGroup.position.set(0, 0.01, -0.01);
+        kittenGroup.rotation.set(0, 0, 0);
+      }
       torsoGroup.position.set(0, 0, 0);
       torsoGroup.rotation.set(0, 0, 0);
       headGroup.position.set(0, 0.195, 0.075);
@@ -267,12 +269,16 @@ export function buildKittenSouvenirGroup(group: THREE.Group): KittenRigControlle
     if (mode === 'stand') {
       const p = THREE.MathUtils.clamp(t, 0, 1);
       const ease = p * p * (3 - 2 * p);
-      kittenGroup.position.set(
-        0,
-        THREE.MathUtils.lerp(0.01, 0.035, ease),
-        THREE.MathUtils.lerp(-0.01, 0.24, ease)
-      );
-      torsoGroup.position.set(0, Math.sin(ease * Math.PI) * 0.075, 0);
+      if (!preservePos) {
+        kittenGroup.position.set(
+          0,
+          THREE.MathUtils.lerp(0.01, 0.035, ease),
+          THREE.MathUtils.lerp(-0.01, 0.24, ease)
+        );
+        torsoGroup.position.set(0, Math.sin(ease * Math.PI) * 0.075, 0);
+      } else {
+        torsoGroup.position.set(0, 0, 0);
+      }
       torsoGroup.rotation.set(0, 0, 0);
       headGroup.position.set(0, 0.195, 0.075);
       headGroup.rotation.set(-0.05, 0, 0);
@@ -309,7 +315,9 @@ export function buildKittenSouvenirGroup(group: THREE.Group): KittenRigControlle
     const gallop = t * 14;
     const boundY = Math.max(0, Math.sin(gallop)) * 0.095;
     const pitch = Math.cos(gallop) * 0.22;
-    kittenGroup.position.set(0, 0.035, 0.26);
+    if (!preservePos) {
+      kittenGroup.position.set(0, 0.035, 0.26);
+    }
     torsoGroup.position.set(0, boundY, 0);
     torsoGroup.rotation.set(pitch, 0, 0);
     headGroup.position.set(0, 0.195, 0.075);

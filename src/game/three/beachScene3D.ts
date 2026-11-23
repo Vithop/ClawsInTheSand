@@ -17,6 +17,7 @@ import {
   updateParticlePool3D,
 } from './souvenirMeshBuilder';
 import { type KittenRigController } from './kittenSouvenirBuilder';
+import { KittenEscapeController } from './kittenEscapeController';
 import { createCellHoverIndicator, type CellHoverIndicator } from './hoverIndicator';
 import { disposeThreeScene } from './sceneResourceDisposer';
 import { bindBeachScenePointerEvents } from './scenePointerEvents';
@@ -94,8 +95,7 @@ export class BeachScene3D {
   private fpCat: FirstPersonCatController;
   private souvenirAttachedToMouth = false;
   private isEatingSouvenir = false;
-  private isKittenEscaping = false;
-  private kittenEscapeTimer = 0;
+  private readonly kittenEscape = new KittenEscapeController();
   private souvenirEatCompleteCallback?: () => void;
   private telemetry: SceneTelemetryTracker;
   private telemetryHandle?: ClawsTelemetryHandle;
@@ -337,8 +337,7 @@ export class BeachScene3D {
     this.onTideDone = undefined;
     this.env.setTideSurge?.(0);
     this.isEatingSouvenir = false;
-    this.isKittenEscaping = false;
-    this.kittenEscapeTimer = 0;
+    this.kittenEscape.reset();
     this.souvenirEatCompleteCallback = undefined;
     this.detachSouvenirFromMouth();
     this.catPaws.resetToIdle();
@@ -479,8 +478,7 @@ export class BeachScene3D {
   public hideSouvenir() {
     this.detachSouvenirFromMouth();
     this.isEatingSouvenir = false;
-    this.isKittenEscaping = false;
-    this.kittenEscapeTimer = 0;
+    this.kittenEscape.reset();
     this.souvenirEatCompleteCallback = undefined;
     this.souvenirActive = false;
     this.currentSouvenirType = null;
@@ -488,6 +486,16 @@ export class BeachScene3D {
     disposeObject3DResources(this.souvenirGroup);
     this.souvenirGroup.clear();
     this.souvenirGroup.scale.setScalar(1);
+  }
+
+  private finishKittenEscape() {
+    if (this.isDestroyed) return;
+    const cb = this.souvenirEatCompleteCallback;
+    this.souvenirEatCompleteCallback = undefined;
+    this.isEatingSouvenir = false;
+    this.kittenEscape.reset();
+    this.hideSouvenir();
+    cb?.();
   }
 
   public triggerSouvenirEatSequence(type: SouvenirType, onComplete?: () => void) {
@@ -507,8 +515,7 @@ export class BeachScene3D {
       onPickup: () => {
         if (this.isDestroyed || !this.isEatingSouvenir) return;
         if (isKitten) {
-          this.isKittenEscaping = true;
-          this.kittenEscapeTimer = 0;
+          this.kittenEscape.begin(this.souvenirGroup);
           this.souvenirAttachedToMouth = true;
           return;
         }
@@ -532,14 +539,18 @@ export class BeachScene3D {
       },
       onComplete: () => {
         if (this.isDestroyed) return;
+        if (isKitten) {
+          // Kitten keeps escaping until it exits the camera FOV; finishKittenEscape completes the round
+          if (!this.kittenEscape.active) {
+            this.finishKittenEscape();
+          }
+          return;
+        }
         const cb = this.souvenirEatCompleteCallback;
         this.souvenirEatCompleteCallback = undefined;
         this.isEatingSouvenir = false;
-        this.isKittenEscaping = false;
         this.hideSouvenir();
-        if (!isKitten) {
-          soundManager.playEatFinish(species);
-        }
+        soundManager.playEatFinish(species);
         cb?.();
       },
     };
@@ -775,32 +786,13 @@ export class BeachScene3D {
         }
       }
 
-      if (this.isKittenEscaping) {
-        this.kittenEscapeTimer += dt;
+      if (this.kittenEscape.active) {
         const rig = this.souvenirGroup.userData.kittenRig as KittenRigController | undefined;
-        if (rig) {
-          // Shell remains on the sand while the kitten stands up and gallops away independently
-          this.souvenirGroup.position.set(0, 0.08, -0.2);
-          this.souvenirGroup.rotation.set(0, 0, 0);
-          const standDuration = 0.36;
-          if (this.kittenEscapeTimer < standDuration) {
-            const p = this.kittenEscapeTimer / standDuration;
-            rig.setPose('stand', p);
-            rig.kittenGroup.rotation.y = THREE.MathUtils.lerp(0, Math.PI * 0.42, p);
-          } else {
-            const runT = this.kittenEscapeTimer - standDuration;
-            rig.setPose('run', runT);
-            rig.kittenGroup.rotation.y = Math.PI * 0.42;
-            rig.kittenGroup.position.x += dt * 2.5;
-            rig.kittenGroup.position.z += dt * 0.65;
-            rig.kittenGroup.position.y = Math.abs(Math.sin(runT * 11)) * 0.08;
-          }
-        } else {
-          const hop = Math.abs(Math.sin(this.kittenEscapeTimer * 12)) * 0.45;
-          this.souvenirGroup.position.x += dt * 4.5;
-          this.souvenirGroup.position.z += dt * 1.2;
-          this.souvenirGroup.position.y = 0.14 + hop;
-          this.souvenirGroup.rotation.y = Math.PI * 0.4;
+        const finished = this.kittenEscape.step(dt, this.souvenirGroup, rig, this.camera, (pos) => {
+          this.emitSandParticles(pos, new THREE.Vector3(0, 1, 0), 4);
+        });
+        if (finished) {
+          this.finishKittenEscape();
         }
       } else if (this.souvenirActive && !this.souvenirAttachedToMouth) {
         this.souvenirAppearTimer += dt;
