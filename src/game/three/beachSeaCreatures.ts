@@ -207,6 +207,66 @@ function buildClassicDorsalShape(width: number, height: number, sweep: number): 
   return shape;
 }
 
+/**
+ * Builds a flat, thick ribbon tube with elliptical cross-section oriented vertically
+ * along world +Y so handlebar curves stay flat and never corkscrew-twist.
+ */
+function createFlatMoustacheGeometry(curve: THREE.Curve<THREE.Vector3>): THREE.BufferGeometry {
+  const tubularSegments = 24;
+  const radialSegments = 12;
+  const worldUp = new THREE.Vector3(0, 1, 0);
+  const positions: number[] = [];
+  const indices: number[] = [];
+
+  const P = new THREE.Vector3();
+  const T = new THREE.Vector3();
+  const outFace = new THREE.Vector3();
+  const upBlade = new THREE.Vector3();
+
+  for (let i = 0; i <= tubularSegments; i++) {
+    const u = i / tubularSegments;
+    curve.getPointAt(u, P);
+    curve.getTangentAt(u, T).normalize();
+
+    outFace.crossVectors(T, worldUp);
+    if (outFace.lengthSq() < 1e-4) outFace.set(-1, 0, 0);
+    outFace.normalize();
+    upBlade.crossVectors(outFace, T).normalize();
+
+    // Thick flat blade silhouette: broad vertically in the belly, tapering to curled handlebar tip
+    const fullness = Math.sin(Math.min(1, u * 1.15) * Math.PI);
+    const tipFade = Math.max(0.14, 1 - Math.pow(u, 2.2));
+    const halfHeight = (0.026 + fullness * 0.022) * tipFade;
+    const halfDepth = (0.012 + fullness * 0.005) * Math.max(0.25, tipFade);
+
+    for (let j = 0; j <= radialSegments; j++) {
+      const v = (j / radialSegments) * Math.PI * 2;
+      const c = Math.cos(v);
+      const s = Math.sin(v);
+      const x = P.x + outFace.x * (halfDepth * c) + upBlade.x * (halfHeight * s);
+      const y = P.y + outFace.y * (halfDepth * c) + upBlade.y * (halfHeight * s);
+      const z = P.z + outFace.z * (halfDepth * c) + upBlade.z * (halfHeight * s);
+      positions.push(x, y, z);
+    }
+  }
+
+  for (let i = 0; i < tubularSegments; i++) {
+    for (let j = 0; j < radialSegments; j++) {
+      const a = i * (radialSegments + 1) + j;
+      const b = (i + 1) * (radialSegments + 1) + j;
+      const c = (i + 1) * (radialSegments + 1) + (j + 1);
+      const d = i * (radialSegments + 1) + (j + 1);
+      indices.push(a, b, d, b, c, d);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setIndex(indices);
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
 export function buildSharkMesh(): THREE.Group {
   const group = new THREE.Group();
   group.name = 'Shark';
@@ -325,21 +385,26 @@ export function buildSharkMesh(): THREE.Group {
     group.add(fang);
   }
 
-  // Wild West style handlebar moustache
+  // Thick, flat Wild West handlebar moustache standing proudly off the snout & cheeks
   for (const side of [-1, 1]) {
     const label = side < 0 ? 'Left' : 'Right';
     const stacheCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.545, 0.205, side * 0.004),
-      new THREE.Vector3(-0.535, 0.195, side * 0.075),
-      new THREE.Vector3(-0.49, 0.165, side * 0.155),
-      new THREE.Vector3(-0.445, 0.175, side * 0.215),
-      new THREE.Vector3(-0.425, 0.215, side * 0.235),
-      new THREE.Vector3(-0.435, 0.242, side * 0.205),
+      new THREE.Vector3(-0.588, 0.204, side * 0.002),
+      new THREE.Vector3(-0.582, 0.194, side * 0.088),
+      new THREE.Vector3(-0.542, 0.172, side * 0.178),
+      new THREE.Vector3(-0.494, 0.184, side * 0.258),
+      new THREE.Vector3(-0.468, 0.226, side * 0.295),
+      new THREE.Vector3(-0.48, 0.264, side * 0.268),
     ]);
-    const stacheGeo = createTaperedTubeGeometry(stacheCurve, 18, 8, 0.026, 0.006);
+    const stacheGeo = createFlatMoustacheGeometry(stacheCurve);
     const stache = new THREE.Mesh(stacheGeo, moustacheMat);
     stache.name = `WildWestMoustache_${label}`;
     group.add(stache);
+
+    const tipCap = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), moustacheMat);
+    tipCap.name = `WildWestMoustacheTip_${label}`;
+    tipCap.position.set(-0.48, 0.264, side * 0.268);
+    group.add(tipCap);
   }
 
   // 5 curved gill slits per side + glossy eyes
