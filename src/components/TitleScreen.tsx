@@ -15,6 +15,7 @@ interface TitleScreenProps {
   twoPlayerMode?: boolean;
   onToggleTwoPlayerMode?: () => void;
   onOpenAnimalEditor?: () => void;
+  onOpenDebugDump?: () => void;
 }
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({
@@ -27,6 +28,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   twoPlayerMode = false,
   onToggleTwoPlayerMode,
   onOpenAnimalEditor,
+  onOpenDebugDump,
 }) => {
   const [isImprovementsOpen, setIsImprovementsOpen] = useState(false);
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false);
@@ -105,6 +107,20 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           >
             {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
           </button>
+
+          {onOpenDebugDump && (
+            <button
+              type="button"
+              data-testid="title-debug-dump-btn"
+              aria-label="Capture Playtest Debug Dump [Shift+D]"
+              title="Capture Debug Dump + Screenshot [Shift+D / F9]"
+              onClick={onOpenDebugDump}
+              className="flex items-center gap-1 bg-white/85 hover:bg-white border border-amber-300 px-2.5 py-1 rounded-full text-xs font-bold text-amber-950 shadow-xs cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
+            >
+              <span aria-hidden="true">🐞</span>
+              <span className="hidden sm:inline">Dump</span>
+            </button>
+          )}
         </div>
       </div>
 

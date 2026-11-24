@@ -55,6 +55,7 @@ interface TopHudBarProps {
   onTogglePhotoMode?: () => void;
   onOpenAnimalEditor?: () => void;
   onReturnHome?: () => void;
+  onOpenDebugDump?: () => void;
 }
 
 export const TopHudBar: React.FC<TopHudBarProps> = ({
@@ -91,6 +92,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
   onTogglePhotoMode,
   onOpenAnimalEditor,
   onReturnHome,
+  onOpenDebugDump,
 }) => {
   const timeLabels: Record<TimeOfDay, string> = {
     sunny: 'Sunny',
@@ -252,6 +254,21 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
               className="hidden sm:inline-flex p-1.5 rounded-xl bg-stone-800/85 hover:bg-stone-700 text-white transition-colors cursor-pointer touch-manipulation focus-visible:ring-4 focus-visible:ring-amber-400 focus-visible:outline-none"
             >
               <Camera className="w-4 h-4" />
+            </button>
+          )}
+
+          {/* Debug Dump Trigger Button */}
+          {onOpenDebugDump && (
+            <button
+              type="button"
+              data-testid="debug-dump-btn"
+              aria-label="Capture Playtest Debug Dump [Shift+D]"
+              title="Capture Debug Dump + Screenshot [Shift+D / F9]"
+              onClick={onOpenDebugDump}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-stone-800/90 hover:bg-amber-700 text-amber-200 border border-amber-400/35 text-xs font-bold transition-colors cursor-pointer touch-manipulation focus-visible:ring-4 focus-visible:ring-amber-400 focus-visible:outline-none"
+            >
+              <span aria-hidden="true">🐞</span>
+              <span className="hidden xl:inline">Dump</span>
             </button>
           )}
 

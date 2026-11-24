@@ -36,6 +36,7 @@ import {
 interface AnimalEditorProps {
   initialAnimal?: AnimalId;
   onExit: () => void;
+  onRegisterCapture?: (captureFn: (() => string | null) | null) => void;
 }
 
 interface SceneTreeNode {
@@ -91,7 +92,11 @@ function getMeshMaterial(
   return null;
 }
 
-export const AnimalEditor: React.FC<AnimalEditorProps> = ({ initialAnimal = 'dog', onExit }) => {
+export const AnimalEditor: React.FC<AnimalEditorProps> = ({
+  initialAnimal = 'dog',
+  onExit,
+  onRegisterCapture,
+}) => {
   const [animalId, setAnimalId] = useState<AnimalId>(initialAnimal);
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [gizmoMode, setGizmoMode] = useState<GizmoMode>('translate');
@@ -356,6 +361,23 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({ initialAnimal = 'dog
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!onRegisterCapture) return;
+    onRegisterCapture(() => {
+      const renderer = rendererRef.current;
+      const scene = sceneRef.current;
+      const camera = cameraRef.current;
+      if (!renderer || !scene || !camera) return null;
+      try {
+        renderer.render(scene, camera);
+        return renderer.domElement.toDataURL('image/png');
+      } catch {
+        return null;
+      }
+    });
+    return () => onRegisterCapture(null);
+  }, [onRegisterCapture]);
 
   // Load / swap active asset whenever animalId or resetNonce changes
   useEffect(() => {
