@@ -10,7 +10,9 @@ screenshots/
 test-results/
 .playwright-mcp/
 tester_*.png
-.agents/
+.agents/*
+!.agents/plugins/
+.agents/plugins/*/node_modules/
 playwright-report/
 metrics/.tmp-*.json
 metrics/latest.json

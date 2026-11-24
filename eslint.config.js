@@ -13,6 +13,8 @@ export default tseslint.config(
       'test-results/**',
       'metrics/**',
       'node_modules/**',
+      '.agents/**/dist/**',
+      '.agents/**/node_modules/**',
     ],
   },
   js.configs.recommended,
@@ -49,6 +51,16 @@ export default tseslint.config(
       'react-hooks/refs': 'off',
       'react-hooks/immutability': 'off',
       'react-hooks/set-state-in-effect': 'off',
+    },
+  },
+  {
+    files: ['.agents/plugins/**/*.mjs'],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: 'module',
+      globals: {
+        ...globals.node,
+      },
     },
   },
   eslintConfigPrettier
