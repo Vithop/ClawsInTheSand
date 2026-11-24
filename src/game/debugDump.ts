@@ -127,6 +127,10 @@ export interface PlaytestUploadSuccess {
   ok: true;
   dumpId: string;
   savedAt: string;
+  captureSequence?: number;
+  sendSequence?: number;
+  sentForThisDump?: boolean;
+  sendRequestedAt?: string | null;
   jsonPath: string;
   pngPath: string | null;
   latestJsonPath: string;
@@ -397,7 +401,8 @@ export function collectPlaytestDump(input: PlaytestDumpInput): PlaytestDumpPaylo
  */
 export async function sendPlaytestDumpToServer(
   dump: PlaytestDumpPayload,
-  screenshotDataUrl: string | null
+  screenshotDataUrl: string | null,
+  sendRequested = false
 ): Promise<PlaytestUploadResponse> {
   try {
     const response = await fetch('/__debug/dump', {
@@ -408,6 +413,7 @@ export async function sendPlaytestDumpToServer(
       body: JSON.stringify({
         dump,
         screenshotDataUrl,
+        sendRequested,
       }),
     });
 

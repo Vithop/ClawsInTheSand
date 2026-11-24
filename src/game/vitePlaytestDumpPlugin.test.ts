@@ -58,4 +58,39 @@ describe('vitePlaytestDumpPlugin persistence', () => {
       await fs.rm(tmpRoot, { recursive: true, force: true });
     }
   });
+
+  it('tracks captureSequence and only increments sendSequence when sendRequested is true', async () => {
+    const tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'claws-dump-seq-'));
+    try {
+      const preview = await savePlaytestDumpToDisk(tmpRoot, {
+        dump: { dumpId: 'preview_01' },
+        screenshotDataUrl: null,
+        sendRequested: false,
+      });
+      expect(preview.captureSequence).toBe(1);
+      expect(preview.sendSequence).toBe(0);
+      expect(preview.sentForThisDump).toBe(false);
+
+      const sent = await savePlaytestDumpToDisk(tmpRoot, {
+        dump: { dumpId: 'preview_01', playtesterNote: 'Bug note' },
+        screenshotDataUrl: null,
+        sendRequested: true,
+      });
+      expect(sent.captureSequence).toBe(2);
+      expect(sent.sendSequence).toBe(1);
+      expect(sent.sentForThisDump).toBe(true);
+      expect(sent.sendRequestedAt).toBeTruthy();
+
+      const nextPreview = await savePlaytestDumpToDisk(tmpRoot, {
+        dump: { dumpId: 'preview_02' },
+        screenshotDataUrl: null,
+        sendRequested: false,
+      });
+      expect(nextPreview.captureSequence).toBe(3);
+      expect(nextPreview.sendSequence).toBe(1);
+      expect(nextPreview.sentForThisDump).toBe(false);
+    } finally {
+      await fs.rm(tmpRoot, { recursive: true, force: true });
+    }
+  });
 });

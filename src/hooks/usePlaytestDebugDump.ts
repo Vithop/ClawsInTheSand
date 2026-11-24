@@ -113,7 +113,7 @@ export function usePlaytestDebugDump({
         }
 
         setIsUploading(true);
-        const upload = await sendPlaytestDumpToServer(payload, shot.dataUrl);
+        const upload = await sendPlaytestDumpToServer(payload, shot.dataUrl, false);
         setUploadResult(upload);
         if (upload.ok && !currentUi.inTitleScreen && !inEditor) {
           setBannerNotice(`Debug dump saved (${upload.latestJsonPath}) 🐞`);
@@ -148,13 +148,16 @@ export function usePlaytestDebugDump({
       setDump(updatedDump);
       setIsUploading(true);
       try {
-        const upload = await sendPlaytestDumpToServer(updatedDump, screenshotDataUrl);
+        const upload = await sendPlaytestDumpToServer(updatedDump, screenshotDataUrl, true);
         setUploadResult(upload);
+        if (upload.ok && !uiRef.current.inTitleScreen && !uiRef.current.isAnimalEditorOpen) {
+          setBannerNotice(`Sent dump #${upload.sendSequence ?? 1} to Antigravity companion! 🐞`);
+        }
       } finally {
         setIsUploading(false);
       }
     },
-    [dump, screenshotDataUrl]
+    [dump, screenshotDataUrl, setBannerNotice]
   );
 
   const closeDebugDump = useCallback(() => {

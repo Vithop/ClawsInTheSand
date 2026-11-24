@@ -13,6 +13,10 @@ export interface PlaytestDumpSaveResult {
   ok: true;
   dumpId: string;
   savedAt: string;
+  captureSequence: number;
+  sendSequence: number;
+  sentForThisDump: boolean;
+  sendRequestedAt: string | null;
   jsonPath: string;
   pngPath: string | null;
   latestJsonPath: string;
@@ -26,6 +30,7 @@ export interface PlaytestDumpSaveResult {
 interface IncomingDumpBody {
   dump?: Record<string, unknown>;
   screenshotDataUrl?: string | null;
+  sendRequested?: boolean;
 }
 
 function sendJson(res: ServerResponse, statusCode: number, body: unknown): void {
@@ -80,6 +85,34 @@ function decodePngDataUrl(dataUrl: string | null | undefined): Buffer | null {
   return buffer.length > 0 ? buffer : null;
 }
 
+async function readSequenceState(dumpDir: string): Promise<{
+  captureSequence: number;
+  sendSequence: number;
+  sendRequestedAt: string | null;
+}> {
+  try {
+    const raw = await fs.readFile(path.join(dumpDir, 'latest.json'), 'utf8');
+    const parsed = JSON.parse(raw) as {
+      captureSequence?: unknown;
+      sendSequence?: unknown;
+      sendRequestedAt?: unknown;
+    };
+    return {
+      captureSequence:
+        typeof parsed.captureSequence === 'number' && Number.isFinite(parsed.captureSequence)
+          ? parsed.captureSequence
+          : 0,
+      sendSequence:
+        typeof parsed.sendSequence === 'number' && Number.isFinite(parsed.sendSequence)
+          ? parsed.sendSequence
+          : 0,
+      sendRequestedAt: typeof parsed.sendRequestedAt === 'string' ? parsed.sendRequestedAt : null,
+    };
+  } catch {
+    return { captureSequence: 0, sendSequence: 0, sendRequestedAt: null };
+  }
+}
+
 /**
  * Persists a playtest dump JSON payload and optional PNG screenshot under
  * `<rootDir>/playtest-dumps/` along with rolling `latest.json` / `latest.png` copies.
@@ -95,8 +128,14 @@ export async function savePlaytestDumpToDisk(
   const dumpDir = path.resolve(rootDir, DUMP_DIR_NAME);
   await fs.mkdir(dumpDir, { recursive: true });
 
-  const dumpId = sanitizeDumpId(payload.dump.dumpId);
+  const prevSeq = await readSequenceState(dumpDir);
   const savedAt = new Date().toISOString();
+  const captureSequence = prevSeq.captureSequence + 1;
+  const sendRequested = payload.sendRequested === true;
+  const sendSequence = sendRequested ? prevSeq.sendSequence + 1 : prevSeq.sendSequence;
+  const sendRequestedAt = sendRequested ? savedAt : prevSeq.sendRequestedAt;
+
+  const dumpId = sanitizeDumpId(payload.dump.dumpId);
   const jsonRelPath = `${DUMP_DIR_NAME}/${dumpId}-dump.json`;
   const latestJsonRelPath = `${DUMP_DIR_NAME}/latest.json`;
 
@@ -108,6 +147,10 @@ export async function savePlaytestDumpToDisk(
     ...payload.dump,
     dumpId,
     serverSavedAt: savedAt,
+    captureSequence,
+    sendSequence,
+    sentForThisDump: sendRequested,
+    sendRequestedAt,
     savedFiles: {
       json: jsonRelPath,
       png: pngRelPath,
@@ -131,6 +174,10 @@ export async function savePlaytestDumpToDisk(
     ok: true,
     dumpId,
     savedAt,
+    captureSequence,
+    sendSequence,
+    sentForThisDump: sendRequested,
+    sendRequestedAt,
     jsonPath: jsonRelPath,
     pngPath: pngRelPath,
     latestJsonPath: latestJsonRelPath,

@@ -132,7 +132,9 @@ export const DebugDumpModal: React.FC<DebugDumpModalProps> = ({
                 data-testid="debug-dump-saved-badge"
                 className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/35"
               >
-                Saved: {uploadResult.latestJsonPath}
+                {uploadResult.sentForThisDump
+                  ? `Saved & Sent (#${uploadResult.sendSequence ?? 1}): ${uploadResult.latestJsonPath}`
+                  : `Saved: ${uploadResult.latestJsonPath}`}
               </span>
             ) : (
               <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/35">
