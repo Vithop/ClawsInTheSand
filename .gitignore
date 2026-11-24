@@ -14,3 +14,4 @@ tester_*.png
 playwright-report/
 metrics/.tmp-*.json
 metrics/latest.json
+playtest-dumps/
