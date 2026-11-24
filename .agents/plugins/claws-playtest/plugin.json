@@ -1,0 +1,12 @@
+{
+  "name": "claws-playtest",
+  "displayName": "Claws Playtest Companion",
+  "description": "Side-pane playtest dump viewer and chat bridge for Claws in the Sand. Inspects playtest-dumps/, previews WebGL+HUD screenshots, and sends dumps to the active conversation.",
+  "version": "1.0.0",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Open the Playtest Companion side pane",
+    "Check the latest playtest dump and screenshot",
+    "List recent saved playtest dumps"
+  ]
+}
