@@ -81,7 +81,9 @@ export class FirstPersonCatController {
 
   private readonly onKeyDown = (e: KeyboardEvent) => {
     if (!this.active) return;
+    if ((e.target as HTMLElement | null)?.closest?.('input, textarea, select')) return;
     const code = e.code;
+    if (e.shiftKey && code === 'KeyD') return;
     if (
       code === 'KeyW' ||
       code === 'KeyA' ||

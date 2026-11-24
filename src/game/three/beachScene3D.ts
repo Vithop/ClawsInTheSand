@@ -39,6 +39,29 @@ import {
 
 export type CameraMode = 'board' | 'firstPersonCat';
 
+export interface BeachSceneDebugState {
+  isDestroyed: boolean;
+  isSoftwareGl: boolean;
+  cameraMode: CameraMode;
+  timeOfDay: TimeOfDay;
+  isInteractive: boolean;
+  hoveredCell: number | null;
+  waveActive: boolean;
+  wavePhase: 'idle' | 'surging' | 'retreating' | 'done';
+  waveY: number;
+  currentSouvenirType: SouvenirType | null;
+  souvenirActive: boolean;
+  souvenirAttachedToMouth: boolean;
+  isEatingSouvenir: boolean;
+  kittenEscapeActive: boolean;
+  totalElapsedTime: number;
+  cameraPosition: [number, number, number];
+  cameraFov: number;
+  souvenirPosition: [number, number, number];
+  souvenirVisible: boolean;
+  rendererSize: { width: number; height: number };
+}
+
 export interface SandParticle3D {
   mesh: THREE.Mesh;
   vx: number;
@@ -281,6 +304,53 @@ export class BeachScene3D {
 
   public getCameraMode(): CameraMode {
     return this.cameraMode;
+  }
+
+  public captureCanvasDataUrl(): string | null {
+    if (this.isDestroyed) return null;
+    try {
+      this.renderer.render(this.scene, this.camera);
+      return this.renderer.domElement.toDataURL('image/png');
+    } catch {
+      return null;
+    }
+  }
+
+  public getDebugState(): BeachSceneDebugState {
+    const round3 = (n: number) => Math.round(n * 1000) / 1000;
+    return {
+      isDestroyed: this.isDestroyed,
+      isSoftwareGl: this.isSoftwareGl,
+      cameraMode: this.cameraMode,
+      timeOfDay: this.currentTimeOfDay,
+      isInteractive: this._isInteractive,
+      hoveredCell: this.hoveredCell,
+      waveActive: this.waveActive,
+      wavePhase: this.wavePhase,
+      waveY: round3(this.waveY),
+      currentSouvenirType: this.currentSouvenirType,
+      souvenirActive: this.souvenirActive,
+      souvenirAttachedToMouth: this.souvenirAttachedToMouth,
+      isEatingSouvenir: this.isEatingSouvenir,
+      kittenEscapeActive: this.kittenEscape.active,
+      totalElapsedTime: round3(this.totalElapsedTime),
+      cameraPosition: [
+        round3(this.camera.position.x),
+        round3(this.camera.position.y),
+        round3(this.camera.position.z),
+      ],
+      cameraFov: round3(this.camera.fov),
+      souvenirPosition: [
+        round3(this.souvenirGroup.position.x),
+        round3(this.souvenirGroup.position.y),
+        round3(this.souvenirGroup.position.z),
+      ],
+      souvenirVisible: this.souvenirGroup.visible,
+      rendererSize: {
+        width: this.renderer.domElement.width,
+        height: this.renderer.domElement.height,
+      },
+    };
   }
 
   public setCameraMode(mode: CameraMode) {
