@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { type Player } from '../game/ticTacToe';
 import { type SouvenirType } from '../game/souvenirs';
 import { type GameOutcome } from '../game/roundStateMachine';
-import { resolveKeyboardAction } from '../game/keyboardActions';
+import { isEditableEventTarget, resolveKeyboardAction } from '../game/keyboardActions';
 
 interface BeachGameControlsOptions {
   inTitleScreen: boolean;
@@ -59,14 +59,7 @@ export function useBeachGameControls({
 }: BeachGameControlsOptions) {
   useEffect(() => {
     const handleGlobalKeys = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      const isFormTarget = Boolean(
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'SELECT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable)
-      );
+      const isFormTarget = isEditableEventTarget(e.target);
 
       const action = resolveKeyboardAction({
         key: e.key,

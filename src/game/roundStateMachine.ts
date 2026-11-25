@@ -128,6 +128,15 @@ function unchanged(state: RoundState): RoundTransitionResult {
   return { state, effects: [] };
 }
 
+function isAwaitingDogTurn(state: RoundState, roundId: number): boolean {
+  return (
+    roundId === state.roundId &&
+    state.gameOutcome === 'playing' &&
+    state.currentTurn === 'dog' &&
+    !state.isAnimatingMove
+  );
+}
+
 function handleFinishMove(
   state: RoundState,
   roundId: number,
@@ -274,12 +283,7 @@ export function reduceRoundState(state: RoundState, action: RoundAction): RoundT
     }
 
     case 'DOG_AI_THINK_START': {
-      if (
-        action.roundId !== state.roundId ||
-        state.gameOutcome !== 'playing' ||
-        state.currentTurn !== 'dog' ||
-        state.isAnimatingMove
-      ) {
+      if (!isAwaitingDogTurn(state, action.roundId)) {
         return unchanged(state);
       }
       if (state.isDogThinking) return unchanged(state);
@@ -287,12 +291,7 @@ export function reduceRoundState(state: RoundState, action: RoundAction): RoundT
     }
 
     case 'DOG_AI_MOVE_READY': {
-      if (
-        action.roundId !== state.roundId ||
-        state.gameOutcome !== 'playing' ||
-        state.currentTurn !== 'dog' ||
-        state.isAnimatingMove
-      ) {
+      if (!isAwaitingDogTurn(state, action.roundId)) {
         return unchanged(state);
       }
       if (!isValidCellMove(state.board, action.cellIndex)) {

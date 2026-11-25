@@ -33,6 +33,16 @@ export type KeyboardAction =
   | { type: 'PET_CHARACTER'; who: 'cat' | 'dog' };
 
 /**
+ * Returns true when a keyboard event originated inside an editable form field
+ * or contenteditable region where global game shortcuts must yield to typing.
+ */
+export function isEditableEventTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+}
+
+/**
  * Pure keyboard shortcut precedence resolver for Claws in the Sand.
  */
 export function resolveKeyboardAction(input: KeyboardGuardInput): KeyboardAction | null {

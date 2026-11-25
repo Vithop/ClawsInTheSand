@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { soundManager } from '../../audio/soundEffects';
 import { clampDeltaTime } from '../interactionGuards';
+import { isEditableEventTarget } from '../keyboardActions';
 import { buildTaboonFrontLimbSegment, buildTaboonPawMesh } from './taboonLimbBuilder';
 import { createTaboonMaterials } from './taboonMeshBuilder';
 
@@ -80,8 +81,7 @@ export class FirstPersonCatController {
   private readonly _euler = new THREE.Euler(0, 0, 0, 'YXZ');
 
   private readonly onKeyDown = (e: KeyboardEvent) => {
-    if (!this.active) return;
-    if ((e.target as HTMLElement | null)?.closest?.('input, textarea, select')) return;
+    if (!this.active || isEditableEventTarget(e.target)) return;
     const code = e.code;
     if (e.shiftKey && code === 'KeyD') return;
     if (

@@ -8,6 +8,7 @@ import {
   type PlaytestUploadResponse,
 } from '../game/debugDump';
 import { captureGameScreenshotDataUrl } from '../game/debugScreenshot';
+import { isEditableEventTarget } from '../game/keyboardActions';
 import { type RoundState } from '../game/roundStateMachine';
 import { type BeachScene3D } from '../game/three/beachScene3D';
 
@@ -18,12 +19,6 @@ interface UsePlaytestDebugDumpOptions {
   settings: PlaytestSettingsSnapshot;
   ui: PlaytestUiSnapshot;
   setBannerNotice: (msg: string | null) => void;
-}
-
-function isEditableElement(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  const tag = target.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
 }
 
 function waitTwoFrames(): Promise<void> {
@@ -166,7 +161,7 @@ export function usePlaytestDebugDump({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isEditableElement(e.target)) return;
+      if (isEditableEventTarget(e.target)) return;
       const isShiftD =
         e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'd';
       const isF9 = !e.ctrlKey && !e.metaKey && !e.altKey && e.key === 'F9';
