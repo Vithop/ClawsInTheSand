@@ -6,8 +6,8 @@ import { isEditableEventTarget } from '../keyboardActions';
 import {
   buildTaboonFrontLimbSegment,
   buildTaboonPawMesh,
-} from '../../threeJSAssets/characters/taboonLimbBuilder';
-import { createTaboonMaterials } from '../../threeJSAssets/characters/taboonMeshBuilder';
+} from '../../threeJSAssets/characters/taboon/taboonLimbBuilder';
+import { createTaboonMaterials } from '../../threeJSAssets/characters/taboon/taboonMeshBuilder';
 
 export interface ObstacleCollider {
   id: string;

@@ -6,7 +6,7 @@ import {
   createParticlePool3D,
   type SandParticlePool3D,
   updateParticlePool3D,
-} from '../../threeJSAssets/souvenirs/souvenirMeshBuilder';
+} from '../../threeJSAssets/environment/sandBoardMeshes';
 import { type DynamicSandBoardTexture } from '../../threeJSAssets/textures/beachTextures';
 import { computeTideWaveZ } from '../interactionGuards';
 

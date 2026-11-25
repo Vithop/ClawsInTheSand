@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { soundManager } from '../../audio/soundEffects';
-import { clampDeltaTime } from '../../game/interactionGuards';
+import { soundManager } from '../../../audio/soundEffects';
+import { clampDeltaTime } from '../../../game/interactionGuards';
 import {
   applyRigJointOverrides,
   setRigJointOverride,
@@ -8,7 +8,7 @@ import {
   type EatAnimCallback,
   type RigJointInfo,
   solveTwoBoneIK,
-} from '../shared/rigTypes';
+} from '../../shared/rigTypes';
 import {
   DOG_REST_HEAD,
   DOG_REST_POS,

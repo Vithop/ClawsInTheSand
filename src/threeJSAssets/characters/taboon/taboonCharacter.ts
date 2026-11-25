@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { clampDeltaTime } from '../../game/interactionGuards';
+import { clampDeltaTime } from '../../../game/interactionGuards';
 import {
   applyRigJointOverrides,
   setRigJointOverride,
   type AnimationPreset,
   type RigJointInfo,
-} from '../shared/rigTypes';
+} from '../../shared/rigTypes';
 import {
   applyTaboonRunGait,
   applyTaboonScrubPose,

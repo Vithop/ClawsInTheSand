@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { soundManager } from '../../audio/soundEffects';
-import { type DogCharacter } from '../../threeJSAssets/characters/dogCharacter';
-import { type TaboonPlayerController } from '../../threeJSAssets/characters/taboonPlayerController';
+import { type DogCharacter } from '../../threeJSAssets/characters/dog/dogCharacter';
+import { KittenEscapeController } from '../../threeJSAssets/characters/kitten/kittenEscapeController';
+import { type KittenRigController } from '../../threeJSAssets/characters/kitten/kittenSouvenirBuilder';
+import { type TaboonPlayerController } from '../../threeJSAssets/characters/taboon/taboonPlayerController';
 import { disposeObject3DResources } from '../../threeJSAssets/shared/resourceDisposer';
-import { KittenEscapeController } from '../../threeJSAssets/souvenirs/kittenEscapeController';
-import { type KittenRigController } from '../../threeJSAssets/souvenirs/kittenSouvenirBuilder';
 import { populateSouvenirGroup } from '../../threeJSAssets/souvenirs/souvenirMeshBuilder';
 import { computeSouvenirSpawnBounce } from '../interactionGuards';
 import { type SouvenirType } from '../souvenirs';

@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import { soundManager } from '../../audio/soundEffects';
-import { clampDeltaTime } from '../../game/interactionGuards';
+import { soundManager } from '../../../audio/soundEffects';
+import { clampDeltaTime } from '../../../game/interactionGuards';
 import {
   applyRigJointOverrides,
   setRigJointOverride,
   type AnimationPreset,
   type EatAnimCallback,
   type RigJointInfo,
-} from '../shared/rigTypes';
+} from '../../shared/rigTypes';
 import { buildTaboonFrontLimbSegment, buildTaboonPawMesh } from './taboonLimbBuilder';
 import { buildTaboonTorsoMesh, createTaboonMaterials } from './taboonMeshBuilder';
 import {

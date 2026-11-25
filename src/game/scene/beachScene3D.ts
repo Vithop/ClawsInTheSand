@@ -1,17 +1,17 @@
 import * as THREE from 'three';
 import { soundManager } from '../../audio/soundEffects';
-import { DogCharacter } from '../../threeJSAssets/characters/dogCharacter';
-import { TaboonPlayerController } from '../../threeJSAssets/characters/taboonPlayerController';
+import { DogCharacter } from '../../threeJSAssets/characters/dog/dogCharacter';
+import { TaboonPlayerController } from '../../threeJSAssets/characters/taboon/taboonPlayerController';
 import {
   createBeachEnvironment,
   type BeachEnvironmentController,
   type TimeOfDay,
 } from '../../threeJSAssets/environment/beachEnvironment';
-import { disposeThreeScene } from '../../threeJSAssets/shared/resourceDisposer';
 import {
   buildSandBoardMeshes,
   type SandParticle3D,
-} from '../../threeJSAssets/souvenirs/souvenirMeshBuilder';
+} from '../../threeJSAssets/environment/sandBoardMeshes';
+import { disposeThreeScene } from '../../threeJSAssets/shared/resourceDisposer';
 import {
   DynamicSandBoardTexture,
   createSandTexture,

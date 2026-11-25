@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import { createFoamNoiseTexture, createSandTexture } from '../textures/beachTextures';
 import { clampDeltaTime } from '../../game/interactionGuards';
-import { GeometryBatchCollector } from '../shared/geometryBatcher';
+import { buildCrabMesh } from '../characters/crab/crabMeshBuilder';
+import { buildSeagullMesh } from '../characters/seagull/seagullMeshBuilder';
 import { populateBeachProps, updateBeachProps, type BeachPropsHandle } from './beachProps';
 import { SHORELINE_GLSL, createStylizedWaterMaterial, type WaterUniforms } from './waterShader';
+
+export { buildCrabMesh, buildSeagullMesh };
 
 export type TimeOfDay = 'sunny' | 'sunset' | 'starlight';
 
@@ -434,50 +437,4 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
     triggerBallBounce,
     update,
   };
-}
-
-export function buildCrabMesh(): THREE.Group {
-  const crab = new THREE.Group();
-  crab.name = 'BeachCrab';
-  const batch = new GeometryBatchCollector();
-  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.55 });
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
-
-  batch.add(new THREE.SphereGeometry(0.09, 12, 10), bodyMat, 'CrabShellAndPincers', {
-    scale: [1.35, 0.55, 1.0],
-  });
-
-  const eyeGeo = new THREE.SphereGeometry(0.018, 6, 6);
-  const pincerGeo = new THREE.SphereGeometry(0.04, 8, 8);
-  for (const side of [-1, 1]) {
-    batch.add(eyeGeo, eyeMat, 'CrabEyes', { position: [side * 0.045, 0.06, 0.06] }, false);
-    batch.add(
-      pincerGeo,
-      bodyMat,
-      'CrabShellAndPincers',
-      { position: [side * 0.12, 0.02, 0.09], scale: [0.8, 0.5, 1.3] },
-      false
-    );
-  }
-  eyeGeo.dispose();
-  pincerGeo.dispose();
-
-  batch.flushInto(crab);
-  return crab;
-}
-
-export function buildSeagullMesh(): THREE.Group {
-  const gull = new THREE.Group();
-  gull.name = 'Seagull';
-  const wingMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
-  [-1, 1].forEach((side) => {
-    const wingGeo = new THREE.PlaneGeometry(0.38, 0.12);
-    const wing = new THREE.Mesh(wingGeo, wingMat);
-    wing.name = side < 0 ? 'Wing_Left' : 'Wing_Right';
-    wing.position.set(side * 0.18, 0, 0);
-    wing.rotation.x = Math.PI / 2;
-    wing.rotation.y = side * 0.25;
-    gull.add(wing);
-  });
-  return gull;
 }

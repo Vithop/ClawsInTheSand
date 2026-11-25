@@ -243,3 +243,50 @@ export function buildSandcastleMesh(): BuiltSandcastle {
 
   return { castle, flagMesh, moatWaterMesh, updateMoatFill };
 }
+
+export function buildVolleyballNetMesh(): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'VolleyballNet';
+  const batch = new GeometryBatchCollector();
+
+  const postMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.6 });
+  const tapeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55 });
+  const cordMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 });
+
+  const postGeo = new THREE.CylinderGeometry(0.035, 0.035, 1.12, 10);
+  const capGeo = new THREE.SphereGeometry(0.04, 10, 8);
+  for (const side of [-1, 1]) {
+    batch.add(postGeo, postMat, 'NetPosts', { position: [0, 0.56, side * 0.68] }, false);
+    batch.add(capGeo, postMat, 'NetPosts', { position: [0, 1.12, side * 0.68] }, false);
+  }
+  postGeo.dispose();
+  capGeo.dispose();
+
+  batch.add(new THREE.BoxGeometry(0.026, 0.038, 1.36), tapeMat, 'NetTapes', {
+    position: [0, 1.06, 0],
+  });
+  batch.add(new THREE.BoxGeometry(0.016, 0.02, 1.36), tapeMat, 'NetTapes', {
+    position: [0, 0.62, 0],
+  });
+
+  // All 20 horizontal & vertical grid cords merged into 1 draw call
+  const hCordGeo = new THREE.CylinderGeometry(0.0045, 0.0045, 1.34, 6);
+  hCordGeo.rotateX(Math.PI / 2);
+  const hRows = 6;
+  for (let r = 1; r < hRows; r++) {
+    const y = THREE.MathUtils.lerp(0.62, 1.06, r / hRows);
+    batch.add(hCordGeo, cordMat, 'NetGridCords', { position: [0, y, 0] }, false);
+  }
+  hCordGeo.dispose();
+
+  const vCordGeo = new THREE.CylinderGeometry(0.0045, 0.0045, 0.44, 6);
+  const vCols = 16;
+  for (let c = 1; c < vCols; c++) {
+    const z = THREE.MathUtils.lerp(-0.66, 0.66, c / vCols);
+    batch.add(vCordGeo, cordMat, 'NetGridCords', { position: [0, 0.84, z] }, false);
+  }
+  vCordGeo.dispose();
+
+  batch.flushInto(group);
+  return group;
+}

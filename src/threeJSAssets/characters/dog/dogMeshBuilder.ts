@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { GeometryBatchCollector } from '../shared/geometryBatcher';
-import { type RigJointInfo } from '../shared/rigTypes';
+import { GeometryBatchCollector } from '../../shared/geometryBatcher';
+import { type RigJointInfo } from '../../shared/rigTypes';
 
 export interface DogMeshParts {
   torsoGroup: THREE.Group;

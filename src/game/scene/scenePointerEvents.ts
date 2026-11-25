@@ -3,8 +3,8 @@ import { soundManager } from '../../audio/soundEffects';
 import { type SouvenirType } from '../souvenirs';
 import { type DynamicSandBoardTexture } from '../../threeJSAssets/textures/beachTextures';
 import { type BeachEnvironmentController } from '../../threeJSAssets/environment/beachEnvironment';
-import { type TaboonPlayerController } from '../../threeJSAssets/characters/taboonPlayerController';
-import { type DogCharacter } from '../../threeJSAssets/characters/dogCharacter';
+import { type TaboonPlayerController } from '../../threeJSAssets/characters/taboon/taboonPlayerController';
+import { type DogCharacter } from '../../threeJSAssets/characters/dog/dogCharacter';
 
 export interface ScenePointerContext {
   dom: HTMLElement;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { soundManager } from '../../audio/soundEffects';
-import { type EatAnimCallback, solveTwoBoneIK } from '../shared/rigTypes';
+import { soundManager } from '../../../audio/soundEffects';
+import { type EatAnimCallback, solveTwoBoneIK } from '../../shared/rigTypes';
 
 export interface DrawAnimCallback {
   onStroke1Progress?: (progress: number) => void;

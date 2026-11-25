@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { soundManager } from '../../audio/soundEffects';
-import { type EatAnimCallback } from '../shared/rigTypes';
+import { soundManager } from '../../../audio/soundEffects';
+import { type EatAnimCallback } from '../../shared/rigTypes';
 
 export interface DogAnimCallback {
   onProgress?: (p: number) => void;

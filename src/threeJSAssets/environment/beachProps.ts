@@ -1,11 +1,13 @@
 import * as THREE from 'three';
-import { buildOctopusMesh, buildSharkMesh, buildVolleyballNetMesh } from './beachSeaCreatures';
+import { buildOctopusMesh } from '../characters/octopus/octopusMeshBuilder';
+import { buildSharkMesh } from '../characters/shark/sharkMeshBuilder';
 import {
   buildBeachBallMesh,
   buildPalmTreeMesh,
   buildSandcastleMesh,
   buildSpiralConchMesh,
   buildStarfishMesh,
+  buildVolleyballNetMesh,
 } from './beachSceneryMeshes';
 
 export {
