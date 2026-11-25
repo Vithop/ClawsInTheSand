@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { soundManager } from '../../audio/soundEffects';
+import { disposeObject3DResources } from '../../threeJSAssets/shared/resourceDisposer';
 import { clampDeltaTime } from '../interactionGuards';
 import { isEditableEventTarget } from '../keyboardActions';
 import {
@@ -480,17 +481,7 @@ export class FirstPersonCatController {
     window.removeEventListener('pointerup', this.onPointerUp);
 
     this.camera.remove(this.fpPawsGroup);
-    this.fpPawsGroup.traverse((obj) => {
-      if ((obj as THREE.Mesh).isMesh) {
-        const m = obj as THREE.Mesh;
-        m.geometry?.dispose();
-        if (Array.isArray(m.material)) {
-          m.material.forEach((mat) => mat.dispose());
-        } else {
-          m.material?.dispose();
-        }
-      }
-    });
+    disposeObject3DResources(this.fpPawsGroup);
 
     for (const slot of this.decalPool) {
       this.scene.remove(slot.mesh);

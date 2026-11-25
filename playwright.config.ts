@@ -18,6 +18,15 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      testIgnore: ['**/devtools-editor.spec.ts'],
+      use: {
+        browserName: 'chromium',
+        viewport: { width: 1280, height: 720 },
+      },
+    },
+    {
+      name: 'devtools',
+      testMatch: ['**/devtools-editor.spec.ts'],
       use: {
         browserName: 'chromium',
         viewport: { width: 1280, height: 720 },

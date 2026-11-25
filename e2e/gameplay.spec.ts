@@ -105,12 +105,15 @@ test.describe('Real-Browser Gameplay Flows', () => {
     errors.assertNoErrors();
   });
 
-  test('supports 2-Player Pass & Play, Hint, Share Result, Cat POV, and Animal Editor', async ({
+  test('supports 2-Player Pass & Play, Hint, Share Result, and Cat POV without devtools leakage', async ({
     page,
   }) => {
     const errors = attachErrorCollector(page);
     await page.goto('/?autostart=1');
     await expect(page.locator('canvas')).toBeVisible();
+
+    await expect(page.getByTestId('debug-dump-btn')).toHaveCount(0);
+    await expect(page.getByTestId('toggle-anim-inspector')).toHaveCount(0);
 
     await page.getByTestId('hint-btn').click();
     await enableGameModes(page, { turbo: true, twoPlayer: true });
@@ -123,7 +126,7 @@ test.describe('Real-Browser Gameplay Flows', () => {
     await page.getByTestId('toggle-fp-cat').click();
 
     await page.goto('/?editor=1');
-    await expect(page.getByTestId('animal-editor-root')).toBeVisible();
+    await expect(page.getByTestId('threejs-editor-root')).toHaveCount(0);
 
     observedErrors += errors.getErrors().length;
     errors.assertNoErrors();
