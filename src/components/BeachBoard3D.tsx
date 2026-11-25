@@ -6,6 +6,7 @@ import {
   type WinningLine,
 } from '../game/ticTacToe';
 import { BeachScene3D, type CameraMode } from '../game/scene/beachScene3D';
+import { type IslandInteractable } from '../threeJSAssets/environment/islandLandmarks';
 import { type TimeOfDay } from '../threeJSAssets/environment/beachEnvironment';
 import { type SouvenirType } from '../game/souvenirs';
 
@@ -34,6 +35,7 @@ interface BeachBoard3DProps {
   onCollectSouvenir: (type: SouvenirType) => void;
   onNextRound: () => void;
   onPetCharacter?: (who: 'cat' | 'dog') => void;
+  onNearestInteractableChange?: (target: IslandInteractable | null) => void;
   sceneRef: React.MutableRefObject<BeachScene3D | null>;
 }
 
@@ -48,11 +50,12 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
   souvenirCollected: _souvenirCollected,
   timeOfDay = 'sunny',
   cameraMode = 'board',
-  onToggleCameraMode,
+  onToggleCameraMode: _onToggleCameraMode,
   onCellClick,
   onCollectSouvenir,
   onNextRound,
   onPetCharacter,
+  onNearestInteractableChange,
   sceneRef,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -63,12 +66,14 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
   const onCellClickRef = useRef(onCellClick);
   const onCollectSouvenirRef = useRef(onCollectSouvenir);
   const onPetCharacterRef = useRef(onPetCharacter);
+  const onNearestInteractableRef = useRef(onNearestInteractableChange);
 
   useEffect(() => {
     onCellClickRef.current = onCellClick;
     onCollectSouvenirRef.current = onCollectSouvenir;
     onPetCharacterRef.current = onPetCharacter;
-  }, [onCellClick, onCollectSouvenir, onPetCharacter]);
+    onNearestInteractableRef.current = onNearestInteractableChange;
+  }, [onCellClick, onCollectSouvenir, onPetCharacter, onNearestInteractableChange]);
 
   useEffect(() => {
     if (!mountRef.current) return;
@@ -88,6 +93,10 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
 
     scene3D.onCharacterPet((who) => {
       onPetCharacterRef.current?.(who);
+    });
+
+    scene3D.onNearestInteractableChange((target) => {
+      onNearestInteractableRef.current?.(target);
     });
 
     const ro = new ResizeObserver((entries) => {
@@ -279,26 +288,8 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
       {cameraMode === 'firstPersonCat' && (
         <div className="fixed bottom-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
           <div className="px-4 py-1.5 rounded-full bg-slate-900/80 text-amber-200 border border-amber-400/40 text-xs font-semibold shadow-lg backdrop-blur-sm whitespace-nowrap">
-            WASD / Arrows Move • Drag / Mouse Look • Space / Click Scratch • [V] Board View
+            WASD Move • Drag / Mouse Look • E Interact • Space Scratch • [V] Board View
           </div>
-        </div>
-      )}
-
-      {/* First-Person Cat POV Toggle */}
-      {onToggleCameraMode && (
-        <div className="fixed bottom-14 left-4 z-30 pointer-events-auto">
-          <button
-            type="button"
-            data-testid="toggle-fp-cat"
-            onClick={onToggleCameraMode}
-            className={`px-3.5 py-2 rounded-full text-xs font-bold shadow-lg border transition-all cursor-pointer flex items-center gap-1.5 backdrop-blur-md ${
-              cameraMode === 'firstPersonCat'
-                ? 'bg-amber-500 text-slate-950 border-amber-300 hover:bg-amber-400'
-                : 'bg-slate-900/85 text-amber-200 border-amber-400/40 hover:bg-slate-800'
-            }`}
-          >
-            <span>{cameraMode === 'firstPersonCat' ? '📋 Board View [V]' : '🐱 Cat POV [V]'}</span>
-          </button>
         </div>
       )}
 

@@ -22,6 +22,9 @@ import { type BoardState, type WinningLine } from '../ticTacToe';
 import { BoardOrbitController } from './boardOrbitController';
 import { FirstPersonCatController } from './firstPersonCatController';
 import { createCellHoverIndicator, type CellHoverIndicator } from './hoverIndicator';
+import { type IslandInteractable } from '../../threeJSAssets/environment/islandLandmarks';
+import { type CameraGlideTarget } from './islandInteractionManager';
+import { IslandRuntimeController } from './islandRuntimeController';
 import { SandEffectsController, type TideWavePhase } from './sandEffectsController';
 import {
   createBeachSceneCore,
@@ -78,6 +81,8 @@ export class BeachScene3D {
   private currentTimeOfDay: TimeOfDay = 'sunny';
   private cameraMode: CameraMode = 'board';
   private fpCat: FirstPersonCatController;
+  public readonly island: IslandRuntimeController;
+  private readonly fpPosTmp = new THREE.Vector3();
   private telemetry: SceneTelemetryTracker;
   private telemetryHandle?: ClawsTelemetryHandle;
 
@@ -158,6 +163,7 @@ export class BeachScene3D {
     this.scene.add(this.dog.group);
     this.souvenirs = new SouvenirSceneController(this.scene);
     this.sandEffects = new SandEffectsController(this.scene);
+    this.island = new IslandRuntimeController(this.scene);
     this.boardTexture.drawGrid(1.0);
 
     this.fpCat = new FirstPersonCatController({
@@ -173,6 +179,7 @@ export class BeachScene3D {
         },
         { id: 'sandcastle', getPosition: (out) => out.set(1.48, 0, -1.42), radius: 0.5 },
         { id: 'crab', getPosition: (out) => out.copy(this.env.crabGroup.position), radius: 0.28 },
+        ...this.island.getObstacleColliders(),
       ],
       onScratchEmit: (pos, dir) => this.emitSandParticles(pos, dir, 6),
     });
@@ -423,6 +430,15 @@ export class BeachScene3D {
   public onCharacterPet(cb: (who: 'cat' | 'dog') => void) {
     this.onCharacterPetCallback = cb;
   }
+  public onNearestInteractableChange(cb: (target: IslandInteractable | null) => void) {
+    this.island.onNearestInteractableChange(cb);
+  }
+  public setFirstPersonInputPaused(paused: boolean) {
+    this.fpCat.setInputPaused(paused);
+  }
+  public glideCameraTo(target: CameraGlideTarget, durationSec = 0.55, onComplete?: () => void) {
+    this.island.glideCameraTo(this.camera, target, durationSec, onComplete);
+  }
 
   public resize(w: number, h: number) {
     this.viewportWidth = w;
@@ -446,11 +462,18 @@ export class BeachScene3D {
       this.totalElapsedTime += dt;
       const totalTime = this.totalElapsedTime;
 
-      if (this.cameraMode === 'board') {
+      if (this.cameraMode === 'board' && !this.island.cameraGlide.isGliding()) {
         this.orbit.updateCamera(this.camera, dt, totalTime, this.mouse, this.isInteractive);
       }
 
       this.fpCat.update(dt, totalTime);
+      this.island.update(
+        this.camera,
+        dt,
+        totalTime,
+        this.cameraMode === 'firstPersonCat',
+        this.fpCat.getPosition(this.fpPosTmp)
+      );
       this.catPaws.update(dt, totalTime);
       this.dog.update(dt, totalTime);
       this.env.update(totalTime, dt);

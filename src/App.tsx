@@ -4,26 +4,35 @@
  */
 
 import { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
-import { getBoardThreatState } from './game/ticTacToe';
-import { KEY_HINTS_NOTICES, TIME_MODE_NOTICES } from './game/bannerCopy';
+import { TIME_MODE_NOTICES, KEY_HINTS_NOTICES } from './game/bannerCopy';
 import { soundManager } from './audio/soundEffects';
 import { BeachScene3D, type CameraMode } from './game/scene/beachScene3D';
 import { type TimeOfDay } from './threeJSAssets/environment/beachEnvironment';
+import { type IslandInteractable } from './threeJSAssets/environment/islandLandmarks';
 import { BeachBoard3D } from './components/BeachBoard3D';
-import { CharacterAvatars } from './components/CharacterAvatars';
 import { MoodEmoteOverlay } from './components/MoodEmoteOverlay';
-import { TopHudBar } from './components/TopHudBar';
-import { TitleScreen } from './components/TitleScreen';
+import { MinimalGameHud } from './components/MinimalGameHud';
+import { SandTitleScreen } from './components/SandTitleScreen';
+import { SandPauseMenu } from './components/SandPauseMenu';
+import { SandSettingsMenu } from './components/SandSettingsMenu';
+import { HowToPlayModal } from './components/HowToPlayModal';
 import { SouvenirModal } from './components/SouvenirModal';
-import { VersionedImprovementsModal } from './components/VersionedImprovementsModal';
 import { useBeachGameControls } from './hooks/useBeachGameControls';
 import { useBeachSettings } from './hooks/useBeachSettings';
 import { useCompanionBond } from './hooks/useCompanionBond';
 import { useMoodEmotes } from './hooks/useMoodEmotes';
 import { useRoundController } from './hooks/useRoundController';
+import {
+  collectRune,
+  loadWorldProgress,
+  markFreeRoamDiscovered,
+  markRound1Completed,
+  resetWorldProgress,
+  saveWorldProgress,
+  type WorldProgressState,
+} from './game/worldProgress';
 
 const TIME_MODES: TimeOfDay[] = ['sunny', 'sunset', 'starlight'];
-
 const LazyDevToolsHost = __ENABLE_DEVTOOLS__ ? lazy(() => import('@devtools/DevToolsHost')) : null;
 
 interface DevToolsControlBridge {
@@ -65,12 +74,15 @@ export default function App() {
     toggleFullscreen,
   } = useBeachSettings();
 
+  const [worldProgress, setWorldProgress] = useState<WorldProgressState>(() => loadWorldProgress());
   const [photoMode, setPhotoMode] = useState(false);
   const [cameraMode, setCameraMode] = useState<CameraMode>('board');
+  const [isPauseMenuOpen, setIsPauseMenuOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isControlsOpen, setIsControlsOpen] = useState(false);
   const [isBagModalOpen, setIsBagModalOpen] = useState(false);
-  const [showInfoBanner, setShowInfoBanner] = useState(false);
   const [bannerNotice, setBannerNotice] = useState<string | null>(null);
-  const [isImprovementsOpen, setIsImprovementsOpen] = useState(false);
+  const [nearestInteractable, setNearestInteractable] = useState<IslandInteractable | null>(null);
 
   const sceneRef = useRef<BeachScene3D | null>(null);
   const devtoolsControlsRef = useRef<DevToolsControlBridge | null>(null);
@@ -105,8 +117,39 @@ export default function App() {
     setBannerNotice,
   });
 
+  // Persist worldProgress to localStorage on changes
+  useEffect(() => {
+    saveWorldProgress(worldProgress);
+  }, [worldProgress]);
+
+  // Organic Round 1 discovery hook & Sand Rune reward on Tic-Tac-Toe win
+  useEffect(() => {
+    if (roundState.gameOutcome === 'playing') return;
+    const id = window.setTimeout(() => {
+      setWorldProgress((prev) => {
+        let next = markRound1Completed(prev);
+        if (roundState.gameOutcome === 'cat_win') {
+          next = collectRune(next, 'sand');
+        }
+        return next;
+      });
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [roundState.gameOutcome]);
+
+  const enterFreeRoam = useCallback(() => {
+    setCameraMode('firstPersonCat');
+    setWorldProgress((prev) => markFreeRoamDiscovered(prev));
+  }, []);
+
   const toggleCameraMode = useCallback(() => {
-    setCameraMode((prev) => (prev === 'board' ? 'firstPersonCat' : 'board'));
+    setCameraMode((prev) => {
+      const next = prev === 'board' ? 'firstPersonCat' : 'board';
+      if (next === 'firstPersonCat') {
+        setWorldProgress((wp) => markFreeRoamDiscovered(wp));
+      }
+      return next;
+    });
   }, []);
 
   const cycleTimeOfDay = useCallback(() => {
@@ -136,6 +179,8 @@ export default function App() {
 
   const handleReturnHome = useCallback(() => {
     returnHome();
+    setIsPauseMenuOpen(false);
+    setIsSettingsOpen(false);
     setInTitleScreen(true);
     try {
       const url = new URL(window.location.href);
@@ -154,30 +199,14 @@ export default function App() {
     syncTwoPlayerMode(nextTwoPlayer);
   }, [twoPlayerMode, toggleTwoPlayerMode, syncTwoPlayerMode]);
 
-  const handleShareResult = useCallback(() => {
-    const { board: currentBoard, gameOutcome: outcome } = roundStateRef.current;
-    const emojiGrid = [0, 3, 6]
-      .map((rowStart) =>
-        [0, 1, 2]
-          .map((offset) => {
-            const val = currentBoard[rowStart + offset];
-            return val === 'cat' ? '🐾' : val === 'dog' ? '🐶' : '🟨';
-          })
-          .join('')
-      )
-      .join('\n');
-    const title =
-      outcome === 'cat_win'
-        ? 'Claws in the Sand — Cat Victory!'
-        : outcome === 'dog_win'
-          ? 'Claws in the Sand — Buster Won!'
-          : 'Claws in the Sand — Tie Match!';
-    const text = `${title}\n${emojiGrid}`;
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(text).catch(() => {});
-    }
-    setBannerNotice('Result copied to clipboard! 📋');
-  }, [roundStateRef]);
+  const handleResetAdventure = useCallback(() => {
+    handleResetScore();
+    setWorldProgress(resetWorldProgress());
+    setCameraMode('board');
+    setIsSettingsOpen(false);
+    setIsPauseMenuOpen(false);
+    setBannerNotice('Adventure reset! Fresh sand awaits.');
+  }, [handleResetScore]);
 
   const toggleKeyHints = useCallback(() => {
     setShowKeyHints((prev) => {
@@ -187,41 +216,47 @@ export default function App() {
     });
   }, [setShowKeyHints]);
 
-  const triggerDebugDump = useCallback(() => {
-    devtoolsControlsRef.current?.triggerDebugDump();
-  }, []);
+  const hasModalOpen =
+    isPauseMenuOpen || isSettingsOpen || isControlsOpen || isBagModalOpen || isDebugModalOpen;
 
-  const handleOpenEditor = useCallback(() => {
-    setIsEditorOpen(true);
-  }, []);
+  useEffect(() => {
+    sceneRef.current?.setFirstPersonInputPaused(hasModalOpen);
+  }, [hasModalOpen]);
 
-  const handleExitEditor = useCallback(() => {
-    setIsEditorOpen(false);
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('editor');
-      url.searchParams.delete('asset');
-      url.searchParams.delete('animal');
-      window.history.replaceState({}, '', url.toString());
-    } catch {
-      // ignore
+  const handleEscapeOrClose = useCallback(() => {
+    if (isSettingsOpen) {
+      setIsSettingsOpen(false);
+      return;
     }
-  }, []);
+    if (isControlsOpen) {
+      setIsControlsOpen(false);
+      return;
+    }
+    if (isBagModalOpen) {
+      setIsBagModalOpen(false);
+      return;
+    }
+    if (photoMode) {
+      setPhotoMode(false);
+      return;
+    }
+    if (isDebugModalOpen) {
+      devtoolsControlsRef.current?.closeDebugDump();
+      return;
+    }
+    setIsPauseMenuOpen((prev) => !prev);
+  }, [isSettingsOpen, isControlsOpen, isBagModalOpen, photoMode, isDebugModalOpen]);
 
-  const hasModalOpen = isBagModalOpen || isImprovementsOpen || showInfoBanner || isDebugModalOpen;
-  const closeOverlays = useCallback(() => {
-    setIsBagModalOpen(false);
-    setIsImprovementsOpen(false);
-    setShowInfoBanner(false);
-    setPhotoMode(false);
-    devtoolsControlsRef.current?.closeDebugDump();
-  }, []);
+  const handleInteractNearest = useCallback(() => {
+    if (!nearestInteractable) return;
+    setBannerNotice(`Interacted with: ${nearestInteractable.label.replace('[E] ', '')}`);
+  }, [nearestInteractable]);
 
   useBeachGameControls({
     inTitleScreen,
     hasModalOpen,
     isBagModalOpen,
-    isImprovementsOpen,
+    isImprovementsOpen: false,
     isAnimatingMove: roundState.isAnimatingMove,
     gameOutcome: roundState.gameOutcome,
     cameraMode,
@@ -239,23 +274,17 @@ export default function App() {
     onToggleKeyHints: toggleKeyHints,
     onToggleBag: () => setIsBagModalOpen((prev) => !prev),
     onToggleCameraMode: toggleCameraMode,
-    onCloseOverlays: closeOverlays,
+    onSecretWasdExplore: enterFreeRoam,
+    onInteractNearest: handleInteractNearest,
+    onCloseOverlays: handleEscapeOrClose,
   });
 
   const devtoolsOverlay =
     __ENABLE_DEVTOOLS__ && LazyDevToolsHost ? (
-      <Suspense
-        fallback={
-          isEditorOpen ? (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950 text-amber-300 text-sm font-bold">
-              Loading 3D Asset Studio...
-            </div>
-          ) : null
-        }
-      >
+      <Suspense fallback={null}>
         <LazyDevToolsHost
           isEditorOpen={isEditorOpen}
-          onExitEditor={handleExitEditor}
+          onExitEditor={() => setIsEditorOpen(false)}
           sceneRef={sceneRef}
           roundStateRef={roundStateRef}
           settings={{
@@ -273,9 +302,9 @@ export default function App() {
             inTitleScreen,
             isAnimalEditorOpen: isEditorOpen,
             photoMode,
-            showInfoBanner,
+            showInfoBanner: false,
             isBagModalOpen,
-            isImprovementsOpen,
+            isImprovementsOpen: false,
             bannerNotice: bannerNotice ?? '',
             bondCount,
             recentlyPetted,
@@ -292,19 +321,23 @@ export default function App() {
   }
 
   if (inTitleScreen) {
+    const hasSaved =
+      worldProgress.round1Completed ||
+      worldProgress.discoveredFreeRoam ||
+      worldProgress.runesCollected.length > 0;
     return (
       <>
-        <TitleScreen
+        <SandTitleScreen
           onStart={handleStartGame}
+          hasSavedProgress={hasSaved}
           difficulty={difficulty}
           onSetDifficulty={setDifficulty}
           isMuted={isMuted}
           onToggleMute={handleToggleMute}
-          totalSouvenirs={roundState.souvenirStats.total}
           twoPlayerMode={twoPlayerMode}
           onToggleTwoPlayerMode={handleToggleTwoPlayerMode}
-          onOpenAnimalEditor={__ENABLE_DEVTOOLS__ ? handleOpenEditor : undefined}
-          onOpenDebugDump={__ENABLE_DEVTOOLS__ ? triggerDebugDump : undefined}
+          reducedMotion={reducedMotion}
+          onOpenAnimalEditor={__ENABLE_DEVTOOLS__ ? () => setIsEditorOpen(true) : undefined}
         />
         {devtoolsOverlay}
       </>
@@ -325,7 +358,6 @@ export default function App() {
     souvenirStats,
   } = roundState;
 
-  const hasThreat = gameOutcome === 'playing' && getBoardThreatState(board).hasThreat;
   const isInteractive =
     cameraMode === 'board' &&
     gameOutcome === 'playing' &&
@@ -354,84 +386,31 @@ export default function App() {
         onCollectSouvenir={handleTriggerSouvenirEat}
         onNextRound={() => startNewRound(false)}
         onPetCharacter={handlePetCharacter}
+        onNearestInteractableChange={setNearestInteractable}
         sceneRef={sceneRef}
       />
 
-      {!photoMode && (
-        <>
-          <TopHudBar
-            bannerNotice={bannerNotice}
-            difficulty={difficulty}
-            onSetDifficulty={setDifficulty}
-            timeOfDay={timeOfDay}
-            onCycleTimeOfDay={cycleTimeOfDay}
-            onRestartRound={() => startNewRound(false)}
-            isMuted={isMuted}
-            onToggleMute={handleToggleMute}
-            showKeyHints={showKeyHints}
-            onToggleKeyHints={toggleKeyHints}
-            isFullscreen={isFullscreen}
-            onToggleFullscreen={toggleFullscreen}
-            onOpenImprovements={() => setIsImprovementsOpen(true)}
-            showInfoBanner={showInfoBanner}
-            onToggleInfo={() => setShowInfoBanner((prev) => !prev)}
-            souvenirTotal={souvenirStats.total}
-            roundsPlayed={scoreStats.roundsPlayed}
-            ties={scoreStats.ties}
-            onOpenBag={() => setIsBagModalOpen(true)}
-            firstMover={firstMover}
-            onToggleFirstMover={toggleFirstMover}
-            reducedMotion={reducedMotion}
-            onToggleReducedMotion={toggleReducedMotion}
-            turboMode={turboMode}
-            onToggleTurboMode={toggleTurboMode}
-            twoPlayerMode={twoPlayerMode}
-            onToggleTwoPlayerMode={handleToggleTwoPlayerMode}
-            onResetScore={handleResetScore}
-            onRequestHint={handleRequestHint}
-            canRequestHint={isInteractive && !twoPlayerMode}
-            onTogglePhotoMode={() => setPhotoMode(true)}
-            onOpenAnimalEditor={__ENABLE_DEVTOOLS__ ? handleOpenEditor : undefined}
-            onReturnHome={handleReturnHome}
-            onOpenDebugDump={__ENABLE_DEVTOOLS__ ? triggerDebugDump : undefined}
-          />
+      <MinimalGameHud
+        cameraMode={cameraMode}
+        turn={currentTurn}
+        gameOutcome={gameOutcome}
+        isAiThinking={isDogThinking}
+        twoPlayerMode={twoPlayerMode}
+        catScore={scoreStats.catWins}
+        dogScore={scoreStats.dogWins}
+        ties={scoreStats.ties}
+        photoMode={photoMode}
+        worldProgress={worldProgress}
+        interactionPrompt={nearestInteractable?.label ?? null}
+        bannerNotice={bannerNotice}
+        activeMinigameId={null}
+        onOpenPauseMenu={() => setIsPauseMenuOpen(true)}
+        onToggleCameraMode={toggleCameraMode}
+        onNextRound={() => startNewRound(false)}
+        onRequestHint={handleRequestHint}
+      />
 
-          <MoodEmoteOverlay emotes={emotes} />
-
-          <div className="fixed top-14 sm:top-16 inset-x-3 sm:inset-x-6 z-20 pointer-events-none flex flex-col items-center gap-2">
-            <div className="pointer-events-auto md:hidden inline-flex items-center gap-1.5 px-3.5 py-1 bg-stone-900/75 rounded-full border border-amber-400/30 text-amber-200 shadow-md text-xs font-bold">
-              <span className="text-xs">🌊</span>
-              <span>{bannerNotice || 'Carve 3 in a row in the sand!'}</span>
-            </div>
-            <div className="w-full max-w-2xl pointer-events-none">
-              <CharacterAvatars
-                currentTurn={currentTurn}
-                isThinking={isDogThinking}
-                gameOutcome={gameOutcome}
-                catScore={scoreStats.catWins}
-                dogScore={scoreStats.dogWins}
-                winStreak={scoreStats.winStreak}
-                bondCount={bondCount}
-                hasThreat={hasThreat}
-                recentlyPetted={recentlyPetted}
-                onPetCharacter={handlePetCharacter}
-              />
-            </div>
-            {gameOutcome !== 'playing' && (
-              <div className="pointer-events-auto">
-                <button
-                  type="button"
-                  data-testid="share-result-btn"
-                  onClick={handleShareResult}
-                  className="px-4 py-1.5 rounded-full bg-stone-900/85 hover:bg-stone-800 text-amber-200 border border-amber-400/40 text-xs font-bold shadow-lg cursor-pointer touch-manipulation focus-visible:ring-4 focus-visible:ring-amber-400 focus-visible:outline-none"
-                >
-                  📋 Share Result
-                </button>
-              </div>
-            )}
-          </div>
-        </>
-      )}
+      {!photoMode && <MoodEmoteOverlay emotes={emotes} />}
 
       {photoMode && (
         <div className="fixed bottom-5 right-5 z-50 pointer-events-auto">
@@ -439,21 +418,60 @@ export default function App() {
             type="button"
             data-testid="exit-photo-mode-btn"
             onClick={() => setPhotoMode(false)}
-            className="px-4 py-2 rounded-full bg-stone-900/80 hover:bg-stone-800 text-amber-200 border border-amber-400/40 text-xs font-bold shadow-xl cursor-pointer touch-manipulation"
+            className="px-4 py-2 rounded-full bg-stone-900/80 hover:bg-stone-800 text-amber-200 border border-amber-400/40 text-xs font-bold shadow-xl cursor-pointer"
           >
             📷 Exit Photo Mode
           </button>
         </div>
       )}
 
+      {isPauseMenuOpen && !isSettingsOpen && !isControlsOpen && !isBagModalOpen && (
+        <SandPauseMenu
+          onResume={() => setIsPauseMenuOpen(false)}
+          onOpenSettings={() => setIsSettingsOpen(true)}
+          onOpenSouvenirs={() => setIsBagModalOpen(true)}
+          onOpenControls={() => setIsControlsOpen(true)}
+          onTogglePhotoMode={() => {
+            setPhotoMode((p) => !p);
+            setIsPauseMenuOpen(false);
+          }}
+          photoMode={photoMode}
+          onReturnTitle={handleReturnHome}
+          reducedMotion={reducedMotion}
+        />
+      )}
+
+      {isSettingsOpen && (
+        <SandSettingsMenu
+          timeOfDay={timeOfDay}
+          onSetTimeOfDay={setTimeOfDay}
+          isMuted={isMuted}
+          onToggleMute={handleToggleMute}
+          difficulty={difficulty}
+          onSetDifficulty={setDifficulty}
+          firstMover={firstMover}
+          onToggleFirstMover={toggleFirstMover}
+          twoPlayerMode={twoPlayerMode}
+          onToggleTwoPlayerMode={handleToggleTwoPlayerMode}
+          showKeyHints={showKeyHints}
+          onToggleKeyHints={toggleKeyHints}
+          reducedMotion={reducedMotion}
+          onToggleReducedMotion={toggleReducedMotion}
+          turboMode={turboMode}
+          onToggleTurboMode={toggleTurboMode}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={toggleFullscreen}
+          onResetAdventure={handleResetAdventure}
+          onBack={() => setIsSettingsOpen(false)}
+        />
+      )}
+
+      <HowToPlayModal isOpen={isControlsOpen} onClose={() => setIsControlsOpen(false)} />
+
       <SouvenirModal
         isOpen={isBagModalOpen}
         onClose={() => setIsBagModalOpen(false)}
         stats={souvenirStats}
-      />
-      <VersionedImprovementsModal
-        isOpen={isImprovementsOpen}
-        onClose={() => setIsImprovementsOpen(false)}
       />
       {devtoolsOverlay}
     </div>

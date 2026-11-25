@@ -22,6 +22,8 @@ export type KeyboardAction =
   | { type: 'CLOSE_OVERLAYS' }
   | { type: 'TOGGLE_BAG' }
   | { type: 'TOGGLE_CAMERA_MODE' }
+  | { type: 'SECRET_WASD_EXPLORE' }
+  | { type: 'INTERACT_NEAREST' }
   | { type: 'TOGGLE_MUTE' }
   | { type: 'CYCLE_TIME_OF_DAY' }
   | { type: 'TOGGLE_FULLSCREEN' }
@@ -70,10 +72,25 @@ export function resolveKeyboardAction(input: KeyboardGuardInput): KeyboardAction
 
   // In First-Person Cat mode, Space and WASD/Arrows belong to movement & sand scratching.
   if (input.cameraMode === 'firstPersonCat') {
+    if (key === 'e' || key === 'E') return { type: 'INTERACT_NEAREST' };
     if (key === 'm' || key === 'M') return { type: 'TOGGLE_MUTE' };
     if (key === 't' || key === 'T') return { type: 'CYCLE_TIME_OF_DAY' };
     if (key === 'f' || key === 'F') return { type: 'TOGGLE_FULLSCREEN' };
     return null;
+  }
+
+  // Secret WASD walk-away from the board into First-Person Cat POV
+  if (
+    key === 'w' ||
+    key === 'W' ||
+    key === 'a' ||
+    key === 'A' ||
+    key === 's' ||
+    key === 'S' ||
+    key === 'd' ||
+    key === 'D'
+  ) {
+    return { type: 'SECRET_WASD_EXPLORE' };
   }
 
   if (key === ' ' || key === 'Enter') {

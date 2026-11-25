@@ -34,9 +34,13 @@ const DECAL_POOL_SIZE = 64;
 const DECAL_LIFETIME_SEC = 12.0;
 const CAT_EYE_HEIGHT = 0.34;
 const CAT_RADIUS = 0.24;
-const WALK_SPEED = 2.4;
-const SPRINT_SPEED = 3.6;
+const WALK_SPEED = 3.6;
+const SPRINT_SPEED = 5.4;
 const PAW_STEP_DIST = 0.42;
+const ISLAND_MIN_X = -21.5;
+const ISLAND_MAX_X = 21.5;
+const ISLAND_MIN_Z = -2.1;
+const ISLAND_MAX_Z = 16.5;
 
 export class FirstPersonCatController {
   private readonly scene: THREE.Scene;
@@ -46,6 +50,7 @@ export class FirstPersonCatController {
   private readonly onScratchEmit?: (worldPos: THREE.Vector3, dir: THREE.Vector3) => void;
 
   private active = false;
+  private inputPaused = false;
   private savedFov = 54;
   private readonly position = new THREE.Vector3(0, CAT_EYE_HEIGHT, 1.56);
   private yaw = 0;
@@ -85,7 +90,7 @@ export class FirstPersonCatController {
   private readonly _euler = new THREE.Euler(0, 0, 0, 'YXZ');
 
   private readonly onKeyDown = (e: KeyboardEvent) => {
-    if (!this.active || isEditableEventTarget(e.target)) return;
+    if (!this.active || this.inputPaused || isEditableEventTarget(e.target)) return;
     const code = e.code;
     if (e.shiftKey && code === 'KeyD') return;
     if (
@@ -112,7 +117,7 @@ export class FirstPersonCatController {
   };
 
   private readonly onPointerDown = (e: PointerEvent) => {
-    if (!this.active || e.button !== 0) return;
+    if (!this.active || this.inputPaused || e.button !== 0) return;
     this.isDraggingLook = true;
     this.dragMoved = false;
     this.lastPointerX = e.clientX;
@@ -127,7 +132,7 @@ export class FirstPersonCatController {
   };
 
   private readonly onPointerMove = (e: PointerEvent) => {
-    if (!this.active) return;
+    if (!this.active || this.inputPaused) return;
     const sensitivity = 0.0024;
     if (document.pointerLockElement === this.domElement) {
       this.yaw -= e.movementX * sensitivity;
@@ -289,8 +294,16 @@ export class FirstPersonCatController {
     soundManager.playPawScrape(true);
 
     const dir = new THREE.Vector3(-Math.sin(this.yaw), 0.35, -Math.cos(this.yaw)).normalize();
-    const targetX = THREE.MathUtils.clamp(this.position.x - Math.sin(this.yaw) * 0.52, -4.5, 4.5);
-    const targetZ = THREE.MathUtils.clamp(this.position.z - Math.cos(this.yaw) * 0.52, -2.1, 4.0);
+    const targetX = THREE.MathUtils.clamp(
+      this.position.x - Math.sin(this.yaw) * 0.52,
+      ISLAND_MIN_X,
+      ISLAND_MAX_X
+    );
+    const targetZ = THREE.MathUtils.clamp(
+      this.position.z - Math.cos(this.yaw) * 0.52,
+      ISLAND_MIN_Z,
+      ISLAND_MAX_Z
+    );
     this.stampDecal(targetX, targetZ, this.yaw, true);
     this.onScratchEmit?.(new THREE.Vector3(targetX, 0.04, targetZ), dir);
   }
@@ -316,7 +329,7 @@ export class FirstPersonCatController {
   }
 
   public deactivate(): void {
-    if (!this.active) return;
+    if (!this.active || this.inputPaused) return;
     this.active = false;
     this.keys.clear();
     this.isDraggingLook = false;
@@ -332,6 +345,17 @@ export class FirstPersonCatController {
 
   public isActive(): boolean {
     return this.active;
+  }
+
+  public setInputPaused(paused: boolean): void {
+    this.inputPaused = paused;
+    if (paused) {
+      this.keys.clear();
+      this.isDraggingLook = false;
+      if (document.pointerLockElement === this.domElement) {
+        document.exitPointerLock?.();
+      }
+    }
   }
 
   public getPosition(out = new THREE.Vector3()): THREE.Vector3 {
@@ -358,7 +382,7 @@ export class FirstPersonCatController {
       }
     }
 
-    if (!this.active) return;
+    if (!this.active || this.inputPaused) return;
 
     // 1. Horizontal locomotion from WASD / Arrow keys
     let moveForward = 0;
@@ -401,9 +425,9 @@ export class FirstPersonCatController {
         }
       }
 
-      // Clamp to walkable beach bounds
-      this.position.x = THREE.MathUtils.clamp(this.position.x, -4.5, 4.5);
-      this.position.z = THREE.MathUtils.clamp(this.position.z, -2.1, 4.0);
+      // Clamp to walkable 45m x 35m coastal island bounds
+      this.position.x = THREE.MathUtils.clamp(this.position.x, ISLAND_MIN_X, ISLAND_MAX_X);
+      this.position.z = THREE.MathUtils.clamp(this.position.z, ISLAND_MIN_Z, ISLAND_MAX_Z);
 
       const horizDist = Math.hypot(stepX, stepZ);
       this.walkCycle += clampedDt * (sprinting ? 14 : 10);

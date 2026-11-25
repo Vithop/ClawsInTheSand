@@ -1,0 +1,179 @@
+import React from 'react';
+import { type Player } from '../game/ticTacToe';
+import { type GameOutcome } from '../game/roundStateMachine';
+import { type CameraMode } from '../game/scene/beachScene3D';
+import { FEEDBACK_URL, type WorldProgressState } from '../game/worldProgress';
+
+interface MinimalGameHudProps {
+  cameraMode: CameraMode;
+  turn: Player;
+  gameOutcome: GameOutcome;
+  isAiThinking: boolean;
+  twoPlayerMode: boolean;
+  catScore: number;
+  dogScore: number;
+  ties: number;
+  photoMode: boolean;
+  worldProgress: WorldProgressState;
+  interactionPrompt: string | null;
+  bannerNotice: string | null;
+  activeMinigameId: string | null;
+  onOpenPauseMenu: () => void;
+  onToggleCameraMode: () => void;
+  onNextRound: () => void;
+  onRequestHint: () => void;
+}
+
+/**
+ * Unobstructed minimal HUD:
+ * - Single sculpted seashell ESC Menu badge in the top-left corner.
+ * - Lightweight sand-themed Tic-Tac-Toe turn/score strip when at the board.
+ * - Organic post-Round-1 "Stand Up & Explore [V]" prompt.
+ * - Contextual [E] interaction prompt in First-Person Cat POV.
+ */
+export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
+  cameraMode,
+  turn,
+  gameOutcome,
+  isAiThinking,
+  twoPlayerMode,
+  catScore,
+  dogScore,
+  ties,
+  photoMode,
+  worldProgress,
+  interactionPrompt,
+  bannerNotice,
+  activeMinigameId,
+  onOpenPauseMenu,
+  onToggleCameraMode,
+  onNextRound,
+  onRequestHint,
+}) => {
+  const showBoardStrip = !photoMode && cameraMode === 'board' && !activeMinigameId;
+  const showExploreUnlock =
+    !photoMode &&
+    !activeMinigameId &&
+    (worldProgress.round1Completed || worldProgress.discoveredFreeRoam);
+
+  return (
+    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-3 sm:p-4">
+      {/* Top Row: Sculpted Seashell ESC Badge + Minimal Board Strip */}
+      <div className="flex items-start justify-between gap-2">
+        <button
+          type="button"
+          data-testid="seashell-esc-btn"
+          aria-label="Open Pause Menu (Esc)"
+          onClick={onOpenPauseMenu}
+          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full bg-amber-100/90 hover:bg-amber-50 border border-amber-400/70 px-3 py-1.5 shadow-md text-amber-950 font-sand-hand text-sm font-bold cursor-pointer transition-transform active:scale-95"
+        >
+          <span aria-hidden="true">🐚</span>
+          <span>ESC</span>
+        </button>
+
+        {showBoardStrip && (
+          <div
+            data-testid="board-score-strip"
+            className="pointer-events-auto flex items-center gap-2 sm:gap-3 rounded-full bg-amber-50/88 backdrop-blur-xs border border-amber-300/80 px-3.5 py-1 shadow-sm text-xs sm:text-sm font-bold text-amber-950"
+          >
+            <span>
+              {gameOutcome !== 'playing'
+                ? gameOutcome === 'cat_win'
+                  ? '🐱 Cat Wins!'
+                  : gameOutcome === 'dog_win'
+                    ? '🐶 Buster Wins!'
+                    : '🤝 Draw!'
+                : isAiThinking
+                  ? '🐶 Buster thinking...'
+                  : turn === 'cat'
+                    ? '🐱 Your Turn'
+                    : twoPlayerMode
+                      ? '🐶 Dog Turn'
+                      : '🐶 Buster Turn'}
+            </span>
+            <span className="text-amber-800/70">|</span>
+            <span data-testid="corner-hud-counter" title="Match score">
+              🐱 {catScore} · 🐶 {dogScore} · 🤝 {ties}
+            </span>
+            {gameOutcome === 'playing' && !isAiThinking && turn === 'cat' && (
+              <button
+                type="button"
+                data-testid="hint-btn"
+                onClick={onRequestHint}
+                className="ml-1 rounded-full bg-amber-200/80 hover:bg-amber-300 px-2 py-0.5 text-xs cursor-pointer"
+              >
+                Hint
+              </button>
+            )}
+            {gameOutcome !== 'playing' && (
+              <button
+                type="button"
+                data-testid="hud-next-round-btn"
+                onClick={onNextRound}
+                className="ml-1 rounded-full bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-0.5 text-xs cursor-pointer"
+              >
+                Next Round
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Royal Crown subtle badge after Coronation */}
+        {!photoMode && worldProgress.isKingOfTheBeach && (
+          <div
+            data-testid="royal-crown-badge"
+            className="rounded-full bg-amber-900/85 text-amber-200 border border-amber-400/70 px-3 py-1 text-xs font-bold shadow-md flex items-center gap-1.5"
+          >
+            <span>👑</span>
+            <span>King of the Beach</span>
+            <a
+              href={FEEDBACK_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="pointer-events-auto underline text-amber-100 ml-1"
+            >
+              Feedback
+            </a>
+          </div>
+        )}
+      </div>
+
+      {/* Center / Top Toast Notice */}
+      {!photoMode && bannerNotice && (
+        <div className="mx-auto mt-2 max-w-md rounded-full bg-amber-950/85 text-amber-100 px-4 py-1.5 text-xs sm:text-sm font-medium shadow-lg text-center">
+          {bannerNotice}
+        </div>
+      )}
+
+      {/* Bottom Row: Contextual [E] Prompt, Organic Explore [V] Toggle, Mobile Notice */}
+      <div className="mt-auto flex flex-col items-center gap-2">
+        {!photoMode && cameraMode === 'firstPersonCat' && interactionPrompt && (
+          <div
+            data-testid="fp-interact-prompt"
+            className="rounded-full bg-amber-950/88 text-amber-50 border border-amber-400/60 px-4 py-1.5 text-sm font-bold shadow-lg"
+          >
+            {interactionPrompt}
+          </div>
+        )}
+
+        {showExploreUnlock && (
+          <div className="pointer-events-auto flex items-center gap-2">
+            <button
+              type="button"
+              data-testid="stand-explore-btn"
+              onClick={onToggleCameraMode}
+              className="rounded-full bg-amber-100/92 hover:bg-white border border-amber-400/80 px-4 py-1.5 text-xs sm:text-sm font-bold text-amber-950 shadow-md cursor-pointer transition-transform active:scale-95"
+            >
+              {cameraMode === 'board' ? '🐾 Stand Up & Explore [V]' : '🏖️ Return to Board [V]'}
+            </button>
+          </div>
+        )}
+
+        {/* Mobile Desktop Recommendation Banner (spoiler-free) */}
+        <div className="md:hidden rounded-full bg-amber-950/75 text-amber-100 px-3 py-1 text-[11px] text-center">
+          Desktop recommended for full beach exploration
+        </div>
+      </div>
+    </div>
+  );
+};
