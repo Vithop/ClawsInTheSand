@@ -25,7 +25,10 @@ import { useCompanionBond } from './hooks/useCompanionBond';
 import { useMoodEmotes } from './hooks/useMoodEmotes';
 import { useRoundController } from './hooks/useRoundController';
 import {
+  ALL_KITTENS,
+  ALL_REALMS,
   collectRune,
+  findKitten,
   loadWorldProgress,
   markFreeRoamDiscovered,
   markRound1Completed,
@@ -33,6 +36,8 @@ import {
   recordNpcMemory,
   resetWorldProgress,
   saveWorldProgress,
+  socketNextRunes,
+  type KittenId,
   type NpcId,
   type RealmId,
   type WorldProgressState,
@@ -127,9 +132,10 @@ export default function App() {
     setBannerNotice,
   });
 
-  // Persist worldProgress to localStorage on changes
+  // Persist worldProgress to localStorage and sync 3D Shrine/Kittens
   useEffect(() => {
     saveWorldProgress(worldProgress);
+    sceneRef.current?.syncWorldProgress?.(worldProgress);
   }, [worldProgress]);
 
   // Organic Round 1 discovery hook & Sand Rune reward on Tic-Tac-Toe win
@@ -311,8 +317,45 @@ export default function App() {
       setActiveNpcId(nearestInteractable.npcId);
       return;
     }
-    setBannerNotice(`Interacted with: ${nearestInteractable.label.replace('[E] ', '')}`);
-  }, [nearestInteractable]);
+    if (nearestInteractable.kind === 'kitten') {
+      const kittenId = nearestInteractable.id as KittenId;
+      soundManager.playCatMeow();
+      setWorldProgress((prev) => {
+        const next = findKitten(prev, kittenId);
+        setBannerNotice(
+          `🐾 Kitten #${next.kittensFound.length}/${ALL_KITTENS.length} hopped over to the Beach Shrine!`
+        );
+        return next;
+      });
+      return;
+    }
+    if (nearestInteractable.kind === 'shrine') {
+      const { nextState, newlySocketed, triggeredCoronation } = socketNextRunes(worldProgress);
+      if (newlySocketed.length === 0) {
+        if (worldProgress.isKingOfTheBeach) {
+          setBannerNotice('👑 The Sunken Pirate Hoard gleams! All hail King Whiskers!');
+        } else {
+          setBannerNotice(
+            `⛩️ Beach Shrine: ${worldProgress.runesSocketed.length}/${ALL_REALMS.length} Shell Runes socketed.`
+          );
+        }
+        return;
+      }
+      setWorldProgress(nextState);
+      if (triggeredCoronation) {
+        setTimeOfDay('starlight');
+        soundManager.playCoronationFanfare();
+        setBannerNotice(
+          '👑 5/5 Runes Socketed! You are crowned King of the Beach and the 5 Realms!'
+        );
+      } else {
+        soundManager.playRuneChime(nextState.runesSocketed.length);
+        setBannerNotice(
+          `✨ Socketed ${newlySocketed.length} Shell Rune(s)! (${nextState.runesSocketed.length}/${ALL_REALMS.length})`
+        );
+      }
+    }
+  }, [nearestInteractable, worldProgress, setTimeOfDay]);
 
   const handlePlayMinigameFromDialogue = useCallback((realmId: RealmId) => {
     setActiveNpcId(null);

@@ -26,7 +26,7 @@ import { type IslandInteractable } from '../../threeJSAssets/environment/islandL
 import { type CameraGlideTarget } from './islandInteractionManager';
 import { IslandRuntimeController } from './islandRuntimeController';
 import { type MinigameHudState } from '../minigames/minigameTypes';
-import { type RealmId } from '../worldProgress';
+import { type RealmId, type WorldProgressState } from '../worldProgress';
 import { SandEffectsController, type TideWavePhase } from './sandEffectsController';
 import {
   createBeachSceneCore,
@@ -481,6 +481,9 @@ export class BeachScene3D {
     this.mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
     this.raycaster.setFromCamera(this.mouse, this.camera);
     this.island.minigames.handlePointerClick(this.raycaster);
+  }
+  public syncWorldProgress(progress: WorldProgressState) {
+    this.island.syncWorldProgress(progress);
   }
 
   public resize(w: number, h: number) {

@@ -12,7 +12,11 @@ import {
 import { type ObstacleCollider } from './firstPersonCatController';
 import { MinigameStationManager } from '../minigames/minigameStationManager';
 import { type MinigameHudState } from '../minigames/minigameTypes';
-import { type RealmId } from '../worldProgress';
+import { type RealmId, type WorldProgressState } from '../worldProgress';
+import {
+  buildBeachShrineAndKittens,
+  type BeachShrineHandle,
+} from '../../threeJSAssets/environment/beachShrine';
 
 /**
  * Composes the expanded 45m x 35m island landmarks, proximity interactables,
@@ -22,12 +26,19 @@ export class IslandRuntimeController {
   public readonly landmarks: IslandLandmarksHandle;
   public readonly cameraGlide = new CameraGlideController();
   public readonly minigames: MinigameStationManager;
+  private readonly shrine: BeachShrineHandle;
   private nearestInteractable: IslandInteractable | null = null;
   private onNearestChange?: (target: IslandInteractable | null) => void;
 
   constructor(scene: THREE.Scene) {
     this.landmarks = buildIslandLandmarks(scene);
     this.minigames = new MinigameStationManager(scene, this.landmarks);
+    this.shrine = buildBeachShrineAndKittens(scene, this.landmarks.shrineAnchor);
+    this.landmarks.interactables.push(...this.shrine.kittenInteractables);
+  }
+
+  public syncWorldProgress(progress: WorldProgressState): void {
+    this.shrine.syncProgress(progress);
   }
 
   public setMinigameCallbacks(
@@ -78,6 +89,7 @@ export class IslandRuntimeController {
     playerPos: THREE.Vector3
   ): void {
     this.landmarks.update(totalTime);
+    this.shrine.update(dt, totalTime);
     this.cameraGlide.update(camera, dt);
     this.minigames.update(dt, totalTime);
 
