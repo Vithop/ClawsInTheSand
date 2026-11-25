@@ -18,8 +18,8 @@ export default defineConfig({
       reportsDirectory: 'coverage',
       include: ['src/game/**/*.ts', 'src/hooks/**/*.ts'],
       exclude: [
-        'src/game/three/**',
-        'src/game/sandCanvas*.ts',
+        'src/threeJSAssets/**',
+        'src/game/scene/**',
         'src/game/testHelpers.ts',
         'src/**/*.test.{ts,tsx}',
         'src/**/*.bench.ts',

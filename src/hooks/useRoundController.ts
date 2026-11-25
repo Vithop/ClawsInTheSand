@@ -17,7 +17,7 @@ import {
 } from '../game/roundStateMachine';
 import { SOUVENIR_COLLECT_NOTICES, SOUVENIR_DROP_NOTICES } from '../game/bannerCopy';
 import { soundManager } from '../audio/soundEffects';
-import { type BeachScene3D } from '../game/three/beachScene3D';
+import { type BeachScene3D } from '../game/scene/beachScene3D';
 
 interface UseRoundControllerOptions {
   inTitleScreen: boolean;

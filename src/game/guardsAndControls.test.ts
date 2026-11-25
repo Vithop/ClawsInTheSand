@@ -24,7 +24,7 @@ import {
   loadBeachSettings,
   saveBeachSettings,
 } from '../hooks/useBeachSettings';
-import { SceneTelemetryTracker } from './three/sceneTelemetry';
+import { SceneTelemetryTracker } from './scene/sceneTelemetry';
 import { createMockStorage } from './testHelpers';
 
 function baseKeyInput(overrides: Partial<KeyboardGuardInput> = {}): KeyboardGuardInput {

@@ -34,3 +34,4 @@ export interface LatestPlaytestSnapshot {
   latestJsonAbsPath: string;
   latestPngAbsPath: string | null;
 }
+

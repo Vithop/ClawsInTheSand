@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { type Difficulty, type Player } from '../game/ticTacToe';
-import { type TimeOfDay } from '../game/three/beachEnvironment';
+import { type TimeOfDay } from '../threeJSAssets/environment/beachEnvironment';
 import { soundManager } from '../audio/soundEffects';
 
 export interface BeachSettings {

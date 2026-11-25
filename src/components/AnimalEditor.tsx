@@ -10,8 +10,8 @@ import {
   createEditorAnimal,
   type LoadedAnimalInstance,
 } from '../game/three/animalFactory';
-import { type AnimationPreset } from '../game/three/rigTypes';
-import { disposeObject3DResources } from '../game/three/sceneResourceDisposer';
+import { type AnimationPreset } from '../threeJSAssets/shared/rigTypes';
+import { disposeObject3DResources } from '../threeJSAssets/shared/resourceDisposer';
 import {
   ArrowLeft,
   Box,

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { soundManager } from '../../audio/soundEffects';
-import { clampDeltaTime } from '../interactionGuards';
+import { clampDeltaTime } from '../../game/interactionGuards';
 import {
   applyRigJointOverrides,
   setRigJointOverride,
@@ -8,7 +8,7 @@ import {
   type EatAnimCallback,
   type RigJointInfo,
   solveTwoBoneIK,
-} from './rigTypes';
+} from '../shared/rigTypes';
 
 export interface DogAnimCallback {
   onProgress?: (p: number) => void;

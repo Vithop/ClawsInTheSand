@@ -5,7 +5,7 @@ import {
   type PoseExportJson,
   type RigControllerHandle,
   type RigJointInfo,
-} from '../game/three/rigTypes';
+} from '../threeJSAssets/shared/rigTypes';
 
 export type RigInspectableCharacter = RigControllerHandle;
 

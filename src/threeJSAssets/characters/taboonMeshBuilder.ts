@@ -5,7 +5,7 @@ import {
   createSpottedTabbyLimbTexture,
   createSpottedTabbyTorsoTexture,
   createTaboonFurBumpTexture,
-} from './taboonFurTexture';
+} from '../textures/taboonFurTexture';
 
 export interface TaboonMaterials {
   torsoMat: THREE.MeshStandardMaterial;

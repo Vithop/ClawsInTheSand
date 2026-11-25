@@ -5,8 +5,8 @@ import {
   type Player,
   type WinningLine,
 } from '../game/ticTacToe';
-import { BeachScene3D, type CameraMode } from '../game/three/beachScene3D';
-import { type TimeOfDay } from '../game/three/beachEnvironment';
+import { BeachScene3D, type CameraMode } from '../game/scene/beachScene3D';
+import { type TimeOfDay } from '../threeJSAssets/environment/beachEnvironment';
 import { type SouvenirType } from '../game/souvenirs';
 import { AnimationInspector } from './AnimationInspector';
 

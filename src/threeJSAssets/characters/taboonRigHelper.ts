@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { type RigJointInfo, solveTwoBoneIK } from './rigTypes';
+import { type RigJointInfo, solveTwoBoneIK } from '../shared/rigTypes';
 
 export const FRONT_UPPER_LEN = 0.145;
 export const FRONT_LOWER_LEN = 0.15;

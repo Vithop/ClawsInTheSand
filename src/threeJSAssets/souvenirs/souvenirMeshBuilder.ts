@@ -1,11 +1,20 @@
 import * as THREE from 'three';
-import { disposeObject3DResources } from './sceneResourceDisposer';
+import { disposeObject3DResources } from '../shared/resourceDisposer';
 
 export { disposeObject3DResources };
-import { type SouvenirType } from '../souvenirs';
-import { DynamicSandBoardTexture } from './beachTextures';
-import { type SandParticle3D } from './beachScene3D';
+import { type SouvenirType } from '../../game/souvenirs';
+import { DynamicSandBoardTexture } from '../textures/beachTextures';
 import { buildKittenSouvenirGroup } from './kittenSouvenirBuilder';
+
+export interface SandParticle3D {
+  mesh: THREE.Mesh;
+  vx: number;
+  vy: number;
+  vz: number;
+  life: number;
+  maxLife: number;
+  active: boolean;
+}
 
 /**
  * Creates a reusable pool of 60 3D sand & sparkle particles.

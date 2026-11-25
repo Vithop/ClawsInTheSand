@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { type AnimationPreset, type RigJointInfo } from './rigTypes';
+import { type AnimationPreset, type RigJointInfo } from '../shared/rigTypes';
 
 export interface KittenRigController {
   shellGroup: THREE.Group;

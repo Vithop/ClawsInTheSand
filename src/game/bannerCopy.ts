@@ -1,5 +1,5 @@
 import { type SouvenirType } from './souvenirs';
-import { type TimeOfDay } from './three/beachEnvironment';
+import { type TimeOfDay } from '../threeJSAssets/environment/beachEnvironment';
 
 export const TIME_MODE_NOTICES: Record<TimeOfDay, string> = {
   sunny: '☀️ Sunny Tropical Cove!',

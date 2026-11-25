@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { canTriggerPetReaction, shouldTriggerBuddyCombo } from '../game/interactionGuards';
 import { BUDDY_COMBO_NOTICE, PET_NOTICES } from '../game/bannerCopy';
-import { type BeachScene3D } from '../game/three/beachScene3D';
+import { type BeachScene3D } from '../game/scene/beachScene3D';
 
 interface UseCompanionBondOptions {
   sceneRef: MutableRefObject<BeachScene3D | null>;

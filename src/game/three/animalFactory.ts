@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { DogCharacter } from './dogCharacter';
-import { TaboonCharacter } from './taboonCharacter';
-import { buildCrabMesh, buildSeagullMesh } from './beachEnvironment';
+import { DogCharacter } from '../../threeJSAssets/characters/dogCharacter';
+import { TaboonCharacter } from '../../threeJSAssets/characters/taboonCharacter';
+import { buildCrabMesh, buildSeagullMesh } from '../../threeJSAssets/environment/beachEnvironment';
 import {
   buildBeachBallMesh,
   buildOctopusMesh,
@@ -11,10 +11,10 @@ import {
   buildSpiralConchMesh,
   buildStarfishMesh,
   buildVolleyballNetMesh,
-} from './beachProps';
-import { populateSouvenirGroup } from './souvenirMeshBuilder';
-import { createKittenStudioAdapter, type KittenRigController } from './kittenSouvenirBuilder';
-import { type AnimationPreset, type RigControllerHandle } from './rigTypes';
+} from '../../threeJSAssets/environment/beachProps';
+import { populateSouvenirGroup } from '../../threeJSAssets/souvenirs/souvenirMeshBuilder';
+import { createKittenStudioAdapter, type KittenRigController } from '../../threeJSAssets/souvenirs/kittenSouvenirBuilder';
+import { type AnimationPreset, type RigControllerHandle } from '../../threeJSAssets/shared/rigTypes';
 
 export type { RigControllerHandle };
 

@@ -1,8 +1,8 @@
 import { type RoundState, type GameOutcome } from './roundStateMachine';
 import { type GameScoreStats, type SouvenirStats, type SouvenirType } from './souvenirs';
-import { type TimeOfDay } from './three/beachEnvironment';
-import { type BeachSceneDebugState, type CameraMode } from './three/beachScene3D';
-import { type SceneTelemetrySnapshot } from './three/sceneTelemetry';
+import { type TimeOfDay } from '../threeJSAssets/environment/beachEnvironment';
+import { type BeachSceneDebugState, type CameraMode } from './scene/beachScene3D';
+import { type SceneTelemetrySnapshot } from './scene/sceneTelemetry';
 import { type BoardState, type Difficulty, type Player, type WinningLine } from './ticTacToe';
 import { LATEST_VERSION_LABEL } from './versionHistory';
 

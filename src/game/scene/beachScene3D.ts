@@ -1,24 +1,27 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { TaboonPlayerController } from './taboonPlayerController';
-import { DogCharacter } from './dogCharacter';
-import { DynamicSandBoardTexture, createSandTexture } from './beachTextures';
+import { TaboonPlayerController } from '../../threeJSAssets/characters/taboonPlayerController';
+import { DogCharacter } from '../../threeJSAssets/characters/dogCharacter';
+import { DynamicSandBoardTexture, createSandTexture } from '../../threeJSAssets/textures/beachTextures';
 import {
   createBeachEnvironment,
   type BeachEnvironmentController,
   type TimeOfDay,
-} from './beachEnvironment';
+} from '../../threeJSAssets/environment/beachEnvironment';
 import {
   buildOceanTideWaveMesh,
   buildSandBoardMeshes,
   createParticlePool3D,
   populateSouvenirGroup,
+  type SandParticle3D,
   updateParticlePool3D,
-} from './souvenirMeshBuilder';
-import { type KittenRigController } from './kittenSouvenirBuilder';
-import { KittenEscapeController } from './kittenEscapeController';
+} from '../../threeJSAssets/souvenirs/souvenirMeshBuilder';
+
+export type { SandParticle3D };
+import { type KittenRigController } from '../../threeJSAssets/souvenirs/kittenSouvenirBuilder';
+import { KittenEscapeController } from '../../threeJSAssets/souvenirs/kittenEscapeController';
 import { createCellHoverIndicator, type CellHoverIndicator } from './hoverIndicator';
-import { disposeObject3DResources, disposeThreeScene } from './sceneResourceDisposer';
+import { disposeObject3DResources, disposeThreeScene } from '../../threeJSAssets/shared/resourceDisposer';
 import { bindBeachScenePointerEvents } from './scenePointerEvents';
 import { FirstPersonCatController } from './firstPersonCatController';
 import {
@@ -59,16 +62,6 @@ export interface BeachSceneDebugState {
   souvenirPosition: [number, number, number];
   souvenirVisible: boolean;
   rendererSize: { width: number; height: number };
-}
-
-export interface SandParticle3D {
-  mesh: THREE.Mesh;
-  vx: number;
-  vy: number;
-  vz: number;
-  life: number;
-  maxLife: number;
-  active: boolean;
 }
 
 export class BeachScene3D {

@@ -10,7 +10,7 @@ import {
 import { captureGameScreenshotDataUrl } from '../game/debugScreenshot';
 import { isEditableEventTarget } from '../game/keyboardActions';
 import { type RoundState } from '../game/roundStateMachine';
-import { type BeachScene3D } from '../game/three/beachScene3D';
+import { type BeachScene3D } from '../game/scene/beachScene3D';
 
 interface UsePlaytestDebugDumpOptions {
   sceneRef: React.MutableRefObject<BeachScene3D | null>;

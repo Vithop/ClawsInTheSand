@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { createFoamNoiseTexture, createSandTexture } from './beachTextures';
-import { clampDeltaTime } from '../interactionGuards';
+import { createFoamNoiseTexture, createSandTexture } from '../textures/beachTextures';
+import { clampDeltaTime } from '../../game/interactionGuards';
 import { populateBeachProps, updateBeachProps, type BeachPropsHandle } from './beachProps';
 import { SHORELINE_GLSL, createStylizedWaterMaterial, type WaterUniforms } from './waterShader';
 

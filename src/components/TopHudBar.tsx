@@ -1,6 +1,6 @@
 import React from 'react';
 import { type Difficulty, type Player } from '../game/ticTacToe';
-import { type TimeOfDay } from '../game/three/beachEnvironment';
+import { type TimeOfDay } from '../threeJSAssets/environment/beachEnvironment';
 import { LATEST_VERSION_LABEL } from '../game/versionHistory';
 import {
   Volume2,
