@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { soundManager } from '../../audio/soundEffects';
 import { clampDeltaTime } from '../interactionGuards';
 import {
+  applyRigJointOverrides,
+  setRigJointOverride,
   type AnimationPreset,
   type EatAnimCallback,
   type RigJointInfo,
@@ -531,13 +533,7 @@ export class DogCharacter {
   }
 
   private applyJointOverrides() {
-    if (this.jointOverrides.size === 0) return;
-    for (const joint of this.rigJoints) {
-      const ov = this.jointOverrides.get(joint.name);
-      if (ov) {
-        joint.group.rotation.copy(ov);
-      }
-    }
+    applyRigJointOverrides(this.rigJoints, this.jointOverrides);
   }
 
   public getMouthAnchor(): THREE.Object3D {
@@ -558,11 +554,7 @@ export class DogCharacter {
   }
 
   public setJointOverride(name: string, euler: THREE.Euler): void {
-    this.jointOverrides.set(name, euler.clone());
-    const joint = this.rigJoints.find((j) => j.name === name);
-    if (joint) {
-      joint.group.rotation.copy(euler);
-    }
+    setRigJointOverride(this.rigJoints, this.jointOverrides, name, euler);
   }
 
   public clearJointOverrides(): void {

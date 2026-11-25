@@ -1,7 +1,13 @@
 import * as THREE from 'three';
 import { soundManager } from '../../audio/soundEffects';
 import { clampDeltaTime } from '../interactionGuards';
-import { type AnimationPreset, type EatAnimCallback, type RigJointInfo } from './rigTypes';
+import {
+  applyRigJointOverrides,
+  setRigJointOverride,
+  type AnimationPreset,
+  type EatAnimCallback,
+  type RigJointInfo,
+} from './rigTypes';
 import { buildTaboonFrontLimbSegment, buildTaboonPawMesh } from './taboonLimbBuilder';
 import { buildTaboonTorsoMesh, createTaboonMaterials } from './taboonMeshBuilder';
 import {
@@ -268,9 +274,7 @@ export class TaboonPlayerController {
   }
 
   public setJointOverride(name: string, euler: THREE.Euler): void {
-    this.jointOverrides.set(name, euler.clone());
-    const joint = this.rigJoints.find((j) => j.name === name);
-    if (joint) joint.group.rotation.copy(euler);
+    setRigJointOverride(this.rigJoints, this.jointOverrides, name, euler);
   }
 
   public clearJointOverrides(): void {
@@ -452,10 +456,6 @@ export class TaboonPlayerController {
   }
 
   private applyJointOverrides(): void {
-    if (this.jointOverrides.size === 0) return;
-    for (const joint of this.rigJoints) {
-      const ov = this.jointOverrides.get(joint.name);
-      if (ov) joint.group.rotation.copy(ov);
-    }
+    applyRigJointOverrides(this.rigJoints, this.jointOverrides);
   }
 }

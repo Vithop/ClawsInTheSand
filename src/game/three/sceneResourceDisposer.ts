@@ -34,15 +34,11 @@ function disposeMaterial(mat: THREE.Material) {
 }
 
 /**
- * Safely disposes Three.js geometries, materials, textures, environment maps,
- * and renderer context on unmount to prevent WebGL memory leaks.
+ * Disposes all geometries, materials, textures, shader texture uniforms,
+ * and InstancedMesh GPU resources under a Three.js Object3D hierarchy.
  */
-export function disposeThreeScene(
-  scene: THREE.Scene,
-  renderer: THREE.WebGLRenderer,
-  extraTextures: THREE.Texture[] = []
-) {
-  scene.traverse((obj) => {
+export function disposeObject3DResources(root: THREE.Object3D): void {
+  root.traverse((obj) => {
     const renderable = obj as THREE.Mesh | THREE.Points;
     if (renderable.geometry) {
       renderable.geometry.dispose();
@@ -58,6 +54,18 @@ export function disposeThreeScene(
       obj.dispose();
     }
   });
+}
+
+/**
+ * Safely disposes Three.js geometries, materials, textures, environment maps,
+ * and renderer context on unmount to prevent WebGL memory leaks.
+ */
+export function disposeThreeScene(
+  scene: THREE.Scene,
+  renderer: THREE.WebGLRenderer,
+  extraTextures: THREE.Texture[] = []
+) {
+  disposeObject3DResources(scene);
 
   if (scene.environment) {
     scene.environment.dispose();

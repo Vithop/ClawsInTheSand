@@ -3,18 +3,11 @@ import * as THREE from 'three';
 import {
   type AnimationPreset,
   type PoseExportJson,
+  type RigControllerHandle,
   type RigJointInfo,
 } from '../game/three/rigTypes';
 
-export interface RigInspectableCharacter {
-  getRigJoints: () => RigJointInfo[];
-  setJointOverride: (name: string, euler: THREE.Euler) => void;
-  clearJointOverrides: () => void;
-  setScrubPhase: (phase: number | null) => void;
-  triggerPreset: (preset: AnimationPreset) => void;
-  setAnimationSpeed: (speed: number) => void;
-  getAnimationSpeed: () => number;
-}
+export type RigInspectableCharacter = RigControllerHandle;
 
 export interface AnimationInspectorProps {
   catPaws: RigInspectableCharacter | null;

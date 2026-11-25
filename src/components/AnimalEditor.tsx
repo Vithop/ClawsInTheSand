@@ -11,7 +11,7 @@ import {
   type LoadedAnimalInstance,
 } from '../game/three/animalFactory';
 import { type AnimationPreset } from '../game/three/rigTypes';
-import { disposeObject3DResources } from '../game/three/souvenirMeshBuilder';
+import { disposeObject3DResources } from '../game/three/sceneResourceDisposer';
 import {
   ArrowLeft,
   Box,

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { type TaboonJointGroups } from './taboonRigHelper';
 
 export type TaboonAnimPhase =
   | 'idle'
@@ -14,23 +15,9 @@ export type TaboonAnimPhase =
   | 'eat_chew'
   | 'eat_return';
 
-export interface TaboonAnimRig {
-  torsoGroup: THREE.Group;
-  neckGroup: THREE.Group;
-  headGroup: THREE.Group;
-  jawGroup: THREE.Group;
-  leftEar: THREE.Group;
-  rightEar: THREE.Group;
+export interface TaboonAnimRig extends TaboonJointGroups {
   leftEye: THREE.Group;
   rightEye: THREE.Group;
-  tailBase: THREE.Group;
-  tailMid1: THREE.Group;
-  tailMid2: THREE.Group;
-  tailTip: THREE.Group;
-  frontLeftPaw: THREE.Group;
-  frontRightPaw: THREE.Group;
-  backLeftPaw: THREE.Group;
-  backRightPaw: THREE.Group;
   restFrontLeft: THREE.Vector3;
   restFrontRight: THREE.Vector3;
   restBackLeft: THREE.Vector3;

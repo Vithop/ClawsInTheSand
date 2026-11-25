@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { clampDeltaTime } from '../interactionGuards';
-import { type AnimationPreset, type RigJointInfo } from './rigTypes';
+import {
+  applyRigJointOverrides,
+  setRigJointOverride,
+  type AnimationPreset,
+  type RigJointInfo,
+} from './rigTypes';
 import {
   applyTaboonRunGait,
   applyTaboonScrubPose,
@@ -241,22 +246,7 @@ export class TaboonCharacter {
   }
 
   private registerRigJoints() {
-    this.rigJoints = buildTaboonRigJoints({
-      torsoGroup: this.torsoGroup,
-      neckGroup: this.neckGroup,
-      headGroup: this.headGroup,
-      jawGroup: this.jawGroup,
-      leftEar: this.leftEar,
-      rightEar: this.rightEar,
-      tailBase: this.tailBase,
-      tailMid1: this.tailMid1,
-      tailMid2: this.tailMid2,
-      tailTip: this.tailTip,
-      frontLeftPaw: this.frontLeftPaw,
-      frontRightPaw: this.frontRightPaw,
-      backLeftPaw: this.backLeftPaw,
-      backRightPaw: this.backRightPaw,
-    });
+    this.rigJoints = buildTaboonRigJoints(this.animRig);
   }
 
   public getJointOverrides(): Map<string, THREE.Euler> {
@@ -273,10 +263,7 @@ export class TaboonCharacter {
   }
 
   public setJointOverride(name: string, euler: THREE.Euler): void {
-    this.jointOverrides.set(name, euler.clone());
-    const joint = this.rigJoints.find((j) => j.name === name);
-    if (joint) {
-      joint.group.rotation.copy(euler);
+    if (setRigJointOverride(this.rigJoints, this.jointOverrides, name, euler)) {
       this.updateLegs();
     }
   }
@@ -437,13 +424,7 @@ export class TaboonCharacter {
   }
 
   private applyJointOverrides() {
-    if (this.jointOverrides.size === 0) return;
-    for (const joint of this.rigJoints) {
-      const ov = this.jointOverrides.get(joint.name);
-      if (ov) {
-        joint.group.rotation.copy(ov);
-      }
-    }
+    applyRigJointOverrides(this.rigJoints, this.jointOverrides);
   }
 
   private updateLegs() {

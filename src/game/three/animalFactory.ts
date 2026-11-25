@@ -14,7 +14,9 @@ import {
 } from './beachProps';
 import { populateSouvenirGroup } from './souvenirMeshBuilder';
 import { createKittenStudioAdapter, type KittenRigController } from './kittenSouvenirBuilder';
-import { type AnimationPreset, type RigJointInfo } from './rigTypes';
+import { type AnimationPreset, type RigControllerHandle } from './rigTypes';
+
+export type { RigControllerHandle };
 
 export type AssetCategory = 'characters' | 'souvenirs' | 'props';
 
@@ -34,17 +36,6 @@ export type AnimalId =
   | 'palmTree'
   | 'starfish'
   | 'conch';
-
-export interface RigControllerHandle {
-  getRigJoints: () => RigJointInfo[];
-  setJointOverride: (name: string, euler: THREE.Euler) => void;
-  clearJointOverrides: () => void;
-  setScrubPhase: (phase: number | null) => void;
-  triggerPreset: (preset: AnimationPreset) => void;
-  setAnimationSpeed: (speed: number) => void;
-  getAnimationSpeed: () => number;
-  triggerPet?: () => void;
-}
 
 export interface AnimalMetadata {
   id: AnimalId;

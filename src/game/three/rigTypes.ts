@@ -21,6 +21,49 @@ export interface RigJointInfo {
 
 export type RigJointDescriptor = RigJointInfo;
 
+export interface RigControllerHandle {
+  getRigJoints: () => RigJointInfo[];
+  setJointOverride: (name: string, euler: THREE.Euler) => void;
+  clearJointOverrides: () => void;
+  setScrubPhase: (phase: number | null) => void;
+  triggerPreset: (preset: AnimationPreset) => void;
+  setAnimationSpeed: (speed: number) => void;
+  getAnimationSpeed: () => number;
+  triggerPet?: () => void;
+}
+
+/**
+ * Stores a joint Euler rotation override and immediately applies it to the matching rig joint.
+ */
+export function setRigJointOverride(
+  joints: RigJointInfo[],
+  overrides: Map<string, THREE.Euler>,
+  name: string,
+  euler: THREE.Euler
+): boolean {
+  overrides.set(name, euler.clone());
+  const joint = joints.find((j) => j.name === name);
+  if (!joint) return false;
+  joint.group.rotation.copy(euler);
+  return true;
+}
+
+/**
+ * Applies all active joint rotation overrides onto their matching rig joints.
+ */
+export function applyRigJointOverrides(
+  joints: RigJointInfo[],
+  overrides: Map<string, THREE.Euler>
+): void {
+  if (overrides.size === 0) return;
+  for (const joint of joints) {
+    const ov = overrides.get(joint.name);
+    if (ov) {
+      joint.group.rotation.copy(ov);
+    }
+  }
+}
+
 export interface PoseExportJson {
   character: 'cat' | 'dog';
   timestamp: string;

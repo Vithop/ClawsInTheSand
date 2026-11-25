@@ -12,14 +12,13 @@ import {
   buildOceanTideWaveMesh,
   buildSandBoardMeshes,
   createParticlePool3D,
-  disposeObject3DResources,
   populateSouvenirGroup,
   updateParticlePool3D,
 } from './souvenirMeshBuilder';
 import { type KittenRigController } from './kittenSouvenirBuilder';
 import { KittenEscapeController } from './kittenEscapeController';
 import { createCellHoverIndicator, type CellHoverIndicator } from './hoverIndicator';
-import { disposeThreeScene } from './sceneResourceDisposer';
+import { disposeObject3DResources, disposeThreeScene } from './sceneResourceDisposer';
 import { bindBeachScenePointerEvents } from './scenePointerEvents';
 import { FirstPersonCatController } from './firstPersonCatController';
 import {

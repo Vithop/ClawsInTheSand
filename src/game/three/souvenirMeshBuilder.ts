@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { disposeObject3DResources } from './sceneResourceDisposer';
+
+export { disposeObject3DResources };
 import { type SouvenirType } from '../souvenirs';
 import { DynamicSandBoardTexture } from './beachTextures';
 import { type SandParticle3D } from './beachScene3D';
@@ -124,49 +127,6 @@ export function buildOceanTideWaveMesh(): THREE.Mesh {
   wave.position.set(0, 0.06, -7);
   wave.visible = false;
   return wave;
-}
-
-function disposeMaterialResources(mat: THREE.Material) {
-  const std = mat as THREE.MeshStandardMaterial & {
-    alphaMap?: THREE.Texture | null;
-    normalMap?: THREE.Texture | null;
-    envMap?: THREE.Texture | null;
-    metalnessMap?: THREE.Texture | null;
-    aoMap?: THREE.Texture | null;
-  };
-  std.map?.dispose();
-  std.bumpMap?.dispose();
-  std.roughnessMap?.dispose();
-  std.emissiveMap?.dispose();
-  std.alphaMap?.dispose();
-  std.normalMap?.dispose();
-  std.envMap?.dispose();
-  std.metalnessMap?.dispose();
-  std.aoMap?.dispose();
-  mat.dispose();
-}
-
-/**
- * Disposes all geometries, materials, textures, and InstancedMesh GPU resources
- * under a Three.js Object3D hierarchy before clearing it.
- */
-export function disposeObject3DResources(root: THREE.Object3D) {
-  root.traverse((obj) => {
-    const renderable = obj as THREE.Mesh | THREE.Points;
-    if (renderable.geometry) {
-      renderable.geometry.dispose();
-    }
-    if (renderable.material) {
-      if (Array.isArray(renderable.material)) {
-        renderable.material.forEach(disposeMaterialResources);
-      } else {
-        disposeMaterialResources(renderable.material);
-      }
-    }
-    if (obj instanceof THREE.InstancedMesh) {
-      obj.dispose();
-    }
-  });
 }
 
 function buildFishSouvenir(group: THREE.Group) {
