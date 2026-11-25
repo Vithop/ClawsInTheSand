@@ -12,6 +12,7 @@ import { type IslandInteractable } from './threeJSAssets/environment/islandLandm
 import { BeachBoard3D } from './components/BeachBoard3D';
 import { MoodEmoteOverlay } from './components/MoodEmoteOverlay';
 import { MinimalGameHud } from './components/MinimalGameHud';
+import { MinigameStationHud } from './components/MinigameStationHud';
 import { SandTitleScreen } from './components/SandTitleScreen';
 import { SandPauseMenu } from './components/SandPauseMenu';
 import { SandSettingsMenu } from './components/SandSettingsMenu';
@@ -27,10 +28,13 @@ import {
   loadWorldProgress,
   markFreeRoamDiscovered,
   markRound1Completed,
+  REALM_METADATA,
   resetWorldProgress,
   saveWorldProgress,
+  type RealmId,
   type WorldProgressState,
 } from './game/worldProgress';
+import { type MinigameHudState } from './game/minigames/minigameTypes';
 
 const TIME_MODES: TimeOfDay[] = ['sunny', 'sunset', 'starlight'];
 const LazyDevToolsHost = __ENABLE_DEVTOOLS__ ? lazy(() => import('@devtools/DevToolsHost')) : null;
@@ -83,6 +87,7 @@ export default function App() {
   const [isBagModalOpen, setIsBagModalOpen] = useState(false);
   const [bannerNotice, setBannerNotice] = useState<string | null>(null);
   const [nearestInteractable, setNearestInteractable] = useState<IslandInteractable | null>(null);
+  const [activeMinigameHud, setActiveMinigameHud] = useState<MinigameHudState | null>(null);
 
   const sceneRef = useRef<BeachScene3D | null>(null);
   const devtoolsControlsRef = useRef<DevToolsControlBridge | null>(null);
@@ -217,13 +222,41 @@ export default function App() {
   }, [setShowKeyHints]);
 
   const hasModalOpen =
-    isPauseMenuOpen || isSettingsOpen || isControlsOpen || isBagModalOpen || isDebugModalOpen;
+    isPauseMenuOpen ||
+    isSettingsOpen ||
+    isControlsOpen ||
+    isBagModalOpen ||
+    isDebugModalOpen ||
+    activeMinigameHud !== null;
 
   useEffect(() => {
     sceneRef.current?.setFirstPersonInputPaused(hasModalOpen);
   }, [hasModalOpen]);
 
+  useEffect(() => {
+    if (!activeMinigameHud) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') return;
+      sceneRef.current?.handleMinigameKeyDown(e);
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if ((e.target as HTMLElement)?.closest('button')) return;
+      sceneRef.current?.handleMinigameClick(e.clientX, e.clientY);
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [activeMinigameHud]);
+
   const handleEscapeOrClose = useCallback(() => {
+    if (activeMinigameHud) {
+      sceneRef.current?.exitMinigame();
+      setActiveMinigameHud(null);
+      return;
+    }
     if (isSettingsOpen) {
       setIsSettingsOpen(false);
       return;
@@ -245,10 +278,30 @@ export default function App() {
       return;
     }
     setIsPauseMenuOpen((prev) => !prev);
-  }, [isSettingsOpen, isControlsOpen, isBagModalOpen, photoMode, isDebugModalOpen]);
+  }, [
+    activeMinigameHud,
+    isSettingsOpen,
+    isControlsOpen,
+    isBagModalOpen,
+    photoMode,
+    isDebugModalOpen,
+  ]);
+
+  const handleWinRealm = useCallback((realm: RealmId) => {
+    setWorldProgress((prev) => collectRune(prev, realm));
+    setBannerNotice(`✨ Earned the ${REALM_METADATA[realm].runeName}!`);
+  }, []);
 
   const handleInteractNearest = useCallback(() => {
     if (!nearestInteractable) return;
+    if (nearestInteractable.realmId && nearestInteractable.realmId !== 'sand') {
+      sceneRef.current?.startMinigame(nearestInteractable.realmId);
+      return;
+    }
+    if (nearestInteractable.realmId === 'sand') {
+      setCameraMode('board');
+      return;
+    }
     setBannerNotice(`Interacted with: ${nearestInteractable.label.replace('[E] ', '')}`);
   }, [nearestInteractable]);
 
@@ -387,6 +440,8 @@ export default function App() {
         onNextRound={() => startNewRound(false)}
         onPetCharacter={handlePetCharacter}
         onNearestInteractableChange={setNearestInteractable}
+        onMinigameHudChange={setActiveMinigameHud}
+        onWinRealm={handleWinRealm}
         sceneRef={sceneRef}
       />
 
@@ -403,12 +458,23 @@ export default function App() {
         worldProgress={worldProgress}
         interactionPrompt={nearestInteractable?.label ?? null}
         bannerNotice={bannerNotice}
-        activeMinigameId={null}
+        activeMinigameId={activeMinigameHud?.realmId ?? null}
         onOpenPauseMenu={() => setIsPauseMenuOpen(true)}
         onToggleCameraMode={toggleCameraMode}
         onNextRound={() => startNewRound(false)}
         onRequestHint={handleRequestHint}
       />
+
+      {activeMinigameHud && (
+        <MinigameStationHud
+          hud={activeMinigameHud}
+          onAction={(actionId) => sceneRef.current?.handleMinigameAction(actionId)}
+          onExit={() => {
+            sceneRef.current?.exitMinigame();
+            setActiveMinigameHud(null);
+          }}
+        />
+      )}
 
       {!photoMode && <MoodEmoteOverlay emotes={emotes} />}
 

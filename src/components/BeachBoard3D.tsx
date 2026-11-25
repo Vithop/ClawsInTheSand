@@ -6,6 +6,8 @@ import {
   type WinningLine,
 } from '../game/ticTacToe';
 import { BeachScene3D, type CameraMode } from '../game/scene/beachScene3D';
+import { type MinigameHudState } from '../game/minigames/minigameTypes';
+import { type RealmId } from '../game/worldProgress';
 import { type IslandInteractable } from '../threeJSAssets/environment/islandLandmarks';
 import { type TimeOfDay } from '../threeJSAssets/environment/beachEnvironment';
 import { type SouvenirType } from '../game/souvenirs';
@@ -36,6 +38,8 @@ interface BeachBoard3DProps {
   onNextRound: () => void;
   onPetCharacter?: (who: 'cat' | 'dog') => void;
   onNearestInteractableChange?: (target: IslandInteractable | null) => void;
+  onMinigameHudChange?: (hud: MinigameHudState | null) => void;
+  onWinRealm?: (realm: RealmId) => void;
   sceneRef: React.MutableRefObject<BeachScene3D | null>;
 }
 
@@ -56,6 +60,8 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
   onNextRound,
   onPetCharacter,
   onNearestInteractableChange,
+  onMinigameHudChange,
+  onWinRealm,
   sceneRef,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -67,13 +73,24 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
   const onCollectSouvenirRef = useRef(onCollectSouvenir);
   const onPetCharacterRef = useRef(onPetCharacter);
   const onNearestInteractableRef = useRef(onNearestInteractableChange);
+  const onMinigameHudRef = useRef(onMinigameHudChange);
+  const onWinRealmRef = useRef(onWinRealm);
 
   useEffect(() => {
     onCellClickRef.current = onCellClick;
     onCollectSouvenirRef.current = onCollectSouvenir;
     onPetCharacterRef.current = onPetCharacter;
     onNearestInteractableRef.current = onNearestInteractableChange;
-  }, [onCellClick, onCollectSouvenir, onPetCharacter, onNearestInteractableChange]);
+    onMinigameHudRef.current = onMinigameHudChange;
+    onWinRealmRef.current = onWinRealm;
+  }, [
+    onCellClick,
+    onCollectSouvenir,
+    onPetCharacter,
+    onNearestInteractableChange,
+    onMinigameHudChange,
+    onWinRealm,
+  ]);
 
   useEffect(() => {
     if (!mountRef.current) return;
@@ -98,6 +115,11 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
     scene3D.onNearestInteractableChange((target) => {
       onNearestInteractableRef.current?.(target);
     });
+
+    scene3D.setMinigameCallbacks(
+      (hud) => onMinigameHudRef.current?.(hud),
+      (realm) => onWinRealmRef.current?.(realm)
+    );
 
     const ro = new ResizeObserver((entries) => {
       for (const entry of entries) {

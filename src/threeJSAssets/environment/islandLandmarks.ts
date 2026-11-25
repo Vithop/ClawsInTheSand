@@ -3,6 +3,7 @@ import { buildCrabMesh } from '../characters/crab/crabMeshBuilder';
 import { buildOctopusMesh } from '../characters/octopus/octopusMeshBuilder';
 import { buildSeagullMesh } from '../characters/seagull/seagullMeshBuilder';
 import { buildSharkMesh } from '../characters/shark/sharkMeshBuilder';
+import { buildTurtleMesh } from '../characters/turtle/turtleCharacter';
 import { buildPalmTreeMesh } from './palmTreeMeshBuilder';
 import { type NpcId, type RealmId } from '../../game/worldProgress';
 
@@ -189,6 +190,7 @@ export function buildIslandLandmarks(scene: THREE.Scene): IslandLandmarksHandle 
 
   const barnacleAnchor = new THREE.Group();
   barnacleAnchor.position.set(deepStationPos.x - 1.5, 0, deepStationPos.z + 1.4);
+  barnacleAnchor.add(buildTurtleMesh());
   root.add(barnacleAnchor);
 
   // 5. Beach Shrine Headland (North-East)

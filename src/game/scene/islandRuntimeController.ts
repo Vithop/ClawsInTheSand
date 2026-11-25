@@ -10,19 +10,39 @@ import {
   findNearestInteractable,
 } from './islandInteractionManager';
 import { type ObstacleCollider } from './firstPersonCatController';
+import { MinigameStationManager } from '../minigames/minigameStationManager';
+import { type MinigameHudState } from '../minigames/minigameTypes';
+import { type RealmId } from '../worldProgress';
 
 /**
  * Composes the expanded 45m x 35m island landmarks, proximity interactables,
- * and smooth camera glides for in-world mini-games and Shrine interactions.
+ * in-world 3D mini-game stations, and smooth camera glides.
  */
 export class IslandRuntimeController {
   public readonly landmarks: IslandLandmarksHandle;
   public readonly cameraGlide = new CameraGlideController();
+  public readonly minigames: MinigameStationManager;
   private nearestInteractable: IslandInteractable | null = null;
   private onNearestChange?: (target: IslandInteractable | null) => void;
 
   constructor(scene: THREE.Scene) {
     this.landmarks = buildIslandLandmarks(scene);
+    this.minigames = new MinigameStationManager(scene, this.landmarks);
+  }
+
+  public setMinigameCallbacks(
+    onHudChange: (hud: MinigameHudState | null) => void,
+    onWinRealm: (realm: RealmId) => void
+  ): void {
+    this.minigames.setCallbacks(onHudChange, onWinRealm);
+  }
+
+  public startMinigame(realmId: RealmId, camera: THREE.PerspectiveCamera): boolean {
+    return this.minigames.startStation(realmId, camera, this.cameraGlide);
+  }
+
+  public exitMinigame(): void {
+    this.minigames.exitStation();
   }
 
   public getObstacleColliders(): ObstacleCollider[] {
@@ -59,8 +79,13 @@ export class IslandRuntimeController {
   ): void {
     this.landmarks.update(totalTime);
     this.cameraGlide.update(camera, dt);
+    this.minigames.update(dt, totalTime);
 
-    if (isFirstPerson && !this.cameraGlide.isGliding()) {
+    if (
+      isFirstPerson &&
+      !this.cameraGlide.isGliding() &&
+      this.minigames.getActiveRealm() === null
+    ) {
       const next = findNearestInteractable(playerPos, this.landmarks.interactables);
       if (next?.id !== this.nearestInteractable?.id) {
         this.nearestInteractable = next;

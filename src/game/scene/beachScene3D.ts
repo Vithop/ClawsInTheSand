@@ -25,6 +25,8 @@ import { createCellHoverIndicator, type CellHoverIndicator } from './hoverIndica
 import { type IslandInteractable } from '../../threeJSAssets/environment/islandLandmarks';
 import { type CameraGlideTarget } from './islandInteractionManager';
 import { IslandRuntimeController } from './islandRuntimeController';
+import { type MinigameHudState } from '../minigames/minigameTypes';
+import { type RealmId } from '../worldProgress';
 import { SandEffectsController, type TideWavePhase } from './sandEffectsController';
 import {
   createBeachSceneCore,
@@ -438,6 +440,47 @@ export class BeachScene3D {
   }
   public glideCameraTo(target: CameraGlideTarget, durationSec = 0.55, onComplete?: () => void) {
     this.island.glideCameraTo(this.camera, target, durationSec, onComplete);
+  }
+  public setMinigameCallbacks(
+    onHudChange: (hud: MinigameHudState | null) => void,
+    onWinRealm: (realm: RealmId) => void
+  ) {
+    this.island.setMinigameCallbacks(onHudChange, onWinRealm);
+  }
+  public startMinigame(realmId: RealmId): boolean {
+    this.fpCat.setInputPaused(true);
+    return this.island.startMinigame(realmId, this.camera);
+  }
+  public exitMinigame() {
+    this.island.exitMinigame();
+    if (this.cameraMode === 'firstPersonCat') {
+      const pos = this.fpCat.getPosition();
+      const { yaw, pitch } = this.fpCat.getYawPitch();
+      const lookDir = new THREE.Vector3(
+        -Math.sin(yaw) * Math.cos(pitch),
+        Math.sin(pitch),
+        -Math.cos(yaw) * Math.cos(pitch)
+      );
+      this.island.glideCameraTo(
+        this.camera,
+        { position: pos, lookAt: pos.clone().addScaledVector(lookDir, 3), fov: 68 },
+        0.45,
+        () => this.fpCat.setInputPaused(false)
+      );
+    }
+  }
+  public handleMinigameKeyDown(e: KeyboardEvent) {
+    this.island.minigames.handleKeyDown(e);
+  }
+  public handleMinigameAction(actionId: string) {
+    this.island.minigames.handleAction(actionId);
+  }
+  public handleMinigameClick(clientX: number, clientY: number) {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    this.mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    this.mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.mouse, this.camera);
+    this.island.minigames.handlePointerClick(this.raycaster);
   }
 
   public resize(w: number, h: number) {
