@@ -8,7 +8,6 @@ import { TIME_MODE_NOTICES, KEY_HINTS_NOTICES } from './game/bannerCopy';
 import { soundManager } from './audio/soundEffects';
 import { BeachScene3D, type CameraMode } from './game/scene/beachScene3D';
 import { type TimeOfDay } from './threeJSAssets/environment/beachEnvironment';
-import { type IslandInteractable } from './threeJSAssets/environment/islandLandmarks';
 import { BeachBoard3D } from './components/BeachBoard3D';
 import { MoodEmoteOverlay } from './components/MoodEmoteOverlay';
 import { MinimalGameHud } from './components/MinimalGameHud';
@@ -22,28 +21,9 @@ import { SouvenirModal } from './components/SouvenirModal';
 import { useBeachGameControls } from './hooks/useBeachGameControls';
 import { useBeachSettings } from './hooks/useBeachSettings';
 import { useCompanionBond } from './hooks/useCompanionBond';
+import { useIslandAdventure } from './hooks/useIslandAdventure';
 import { useMoodEmotes } from './hooks/useMoodEmotes';
 import { useRoundController } from './hooks/useRoundController';
-import {
-  ALL_KITTENS,
-  ALL_REALMS,
-  collectRune,
-  findKitten,
-  loadWorldProgress,
-  markFreeRoamDiscovered,
-  markRound1Completed,
-  REALM_METADATA,
-  recordNpcMemory,
-  resetWorldProgress,
-  saveWorldProgress,
-  socketNextRunes,
-  type KittenId,
-  type NpcId,
-  type RealmId,
-  type WorldProgressState,
-} from './game/worldProgress';
-import { npcAiManager } from './game/ai/npcAiManager';
-import { type MinigameHudState } from './game/minigames/minigameTypes';
 
 const TIME_MODES: TimeOfDay[] = ['sunny', 'sunset', 'starlight'];
 const LazyDevToolsHost = __ENABLE_DEVTOOLS__ ? lazy(() => import('@devtools/DevToolsHost')) : null;
@@ -87,7 +67,6 @@ export default function App() {
     toggleFullscreen,
   } = useBeachSettings();
 
-  const [worldProgress, setWorldProgress] = useState<WorldProgressState>(() => loadWorldProgress());
   const [photoMode, setPhotoMode] = useState(false);
   const [cameraMode, setCameraMode] = useState<CameraMode>('board');
   const [isPauseMenuOpen, setIsPauseMenuOpen] = useState(false);
@@ -95,9 +74,6 @@ export default function App() {
   const [isControlsOpen, setIsControlsOpen] = useState(false);
   const [isBagModalOpen, setIsBagModalOpen] = useState(false);
   const [bannerNotice, setBannerNotice] = useState<string | null>(null);
-  const [nearestInteractable, setNearestInteractable] = useState<IslandInteractable | null>(null);
-  const [activeNpcId, setActiveNpcId] = useState<NpcId | null>(null);
-  const [activeMinigameHud, setActiveMinigameHud] = useState<MinigameHudState | null>(null);
 
   const sceneRef = useRef<BeachScene3D | null>(null);
   const devtoolsControlsRef = useRef<DevToolsControlBridge | null>(null);
@@ -132,43 +108,28 @@ export default function App() {
     setBannerNotice,
   });
 
-  // Persist worldProgress to localStorage and sync 3D Shrine/Kittens
-  useEffect(() => {
-    saveWorldProgress(worldProgress);
-    sceneRef.current?.syncWorldProgress?.(worldProgress);
-  }, [worldProgress]);
-
-  // Organic Round 1 discovery hook & Sand Rune reward on Tic-Tac-Toe win
-  useEffect(() => {
-    if (roundState.gameOutcome === 'playing') return;
-    const id = window.setTimeout(() => {
-      setWorldProgress((prev) => {
-        let next = markRound1Completed(prev);
-        if (roundState.gameOutcome === 'cat_win') {
-          next = collectRune(next, 'sand');
-        }
-        return next;
-      });
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [roundState.gameOutcome]);
-
-  const enterFreeRoam = useCallback(() => {
-    setCameraMode('firstPersonCat');
-    setWorldProgress((prev) => markFreeRoamDiscovered(prev));
-    npcAiManager.warmup();
-  }, []);
-
-  const toggleCameraMode = useCallback(() => {
-    setCameraMode((prev) => {
-      const next = prev === 'board' ? 'firstPersonCat' : 'board';
-      if (next === 'firstPersonCat') {
-        setWorldProgress((wp) => markFreeRoamDiscovered(wp));
-        npcAiManager.warmup();
-      }
-      return next;
-    });
-  }, []);
+  const {
+    worldProgress,
+    nearestInteractable,
+    setNearestInteractable,
+    activeNpcId,
+    setActiveNpcId,
+    activeMinigameHud,
+    setActiveMinigameHud,
+    enterFreeRoam,
+    toggleCameraMode,
+    handleWinRealm,
+    handleInteractNearest,
+    handlePlayMinigameFromDialogue,
+    handleRecordNpcMemory,
+    resetAdventureProgress,
+  } = useIslandAdventure({
+    sceneRef,
+    gameOutcome: roundState.gameOutcome,
+    setCameraMode,
+    setTimeOfDay,
+    setBannerNotice,
+  });
 
   const cycleTimeOfDay = useCallback(() => {
     const next = TIME_MODES[(TIME_MODES.indexOf(timeOfDay) + 1) % TIME_MODES.length];
@@ -219,12 +180,12 @@ export default function App() {
 
   const handleResetAdventure = useCallback(() => {
     handleResetScore();
-    setWorldProgress(resetWorldProgress());
+    resetAdventureProgress();
     setCameraMode('board');
     setIsSettingsOpen(false);
     setIsPauseMenuOpen(false);
     setBannerNotice('Adventure reset! Fresh sand awaits.');
-  }, [handleResetScore]);
+  }, [handleResetScore, resetAdventureProgress]);
 
   const toggleKeyHints = useCallback(() => {
     setShowKeyHints((prev) => {
@@ -250,12 +211,12 @@ export default function App() {
   useEffect(() => {
     if (!activeMinigameHud) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') return;
-      sceneRef.current?.handleMinigameKeyDown(e);
+      if (e.key !== 'Escape') sceneRef.current?.handleMinigameKeyDown(e);
     };
     const onPointerDown = (e: PointerEvent) => {
-      if ((e.target as HTMLElement)?.closest('button')) return;
-      sceneRef.current?.handleMinigameClick(e.clientX, e.clientY);
+      if (!(e.target as HTMLElement)?.closest('button')) {
+        sceneRef.current?.handleMinigameClick(e.clientX, e.clientY);
+      }
     };
     window.addEventListener('keydown', onKey);
     window.addEventListener('pointerdown', onPointerDown);
@@ -266,105 +227,28 @@ export default function App() {
   }, [activeMinigameHud]);
 
   const handleEscapeOrClose = useCallback(() => {
-    if (activeNpcId) {
-      setActiveNpcId(null);
-      return;
-    }
+    if (activeNpcId) return setActiveNpcId(null);
     if (activeMinigameHud) {
       sceneRef.current?.exitMinigame();
-      setActiveMinigameHud(null);
-      return;
+      return setActiveMinigameHud(null);
     }
-    if (isSettingsOpen) {
-      setIsSettingsOpen(false);
-      return;
-    }
-    if (isControlsOpen) {
-      setIsControlsOpen(false);
-      return;
-    }
-    if (isBagModalOpen) {
-      setIsBagModalOpen(false);
-      return;
-    }
-    if (photoMode) {
-      setPhotoMode(false);
-      return;
-    }
-    if (isDebugModalOpen) {
-      devtoolsControlsRef.current?.closeDebugDump();
-      return;
-    }
+    if (isSettingsOpen) return setIsSettingsOpen(false);
+    if (isControlsOpen) return setIsControlsOpen(false);
+    if (isBagModalOpen) return setIsBagModalOpen(false);
+    if (photoMode) return setPhotoMode(false);
+    if (isDebugModalOpen) return devtoolsControlsRef.current?.closeDebugDump();
     setIsPauseMenuOpen((prev) => !prev);
   }, [
     activeNpcId,
+    setActiveNpcId,
     activeMinigameHud,
+    setActiveMinigameHud,
     isSettingsOpen,
     isControlsOpen,
     isBagModalOpen,
     photoMode,
     isDebugModalOpen,
   ]);
-
-  const handleWinRealm = useCallback((realm: RealmId) => {
-    setWorldProgress((prev) => collectRune(prev, realm));
-    setBannerNotice(`✨ Earned the ${REALM_METADATA[realm].runeName}!`);
-  }, []);
-
-  const handleInteractNearest = useCallback(() => {
-    if (!nearestInteractable) return;
-    if (nearestInteractable.kind === 'npc' && nearestInteractable.npcId) {
-      setActiveNpcId(nearestInteractable.npcId);
-      return;
-    }
-    if (nearestInteractable.kind === 'kitten') {
-      const kittenId = nearestInteractable.id as KittenId;
-      soundManager.playCatMeow();
-      setWorldProgress((prev) => {
-        const next = findKitten(prev, kittenId);
-        setBannerNotice(
-          `🐾 Kitten #${next.kittensFound.length}/${ALL_KITTENS.length} hopped over to the Beach Shrine!`
-        );
-        return next;
-      });
-      return;
-    }
-    if (nearestInteractable.kind === 'shrine') {
-      const { nextState, newlySocketed, triggeredCoronation } = socketNextRunes(worldProgress);
-      if (newlySocketed.length === 0) {
-        if (worldProgress.isKingOfTheBeach) {
-          setBannerNotice('👑 The Sunken Pirate Hoard gleams! All hail King Whiskers!');
-        } else {
-          setBannerNotice(
-            `⛩️ Beach Shrine: ${worldProgress.runesSocketed.length}/${ALL_REALMS.length} Shell Runes socketed.`
-          );
-        }
-        return;
-      }
-      setWorldProgress(nextState);
-      if (triggeredCoronation) {
-        setTimeOfDay('starlight');
-        soundManager.playCoronationFanfare();
-        setBannerNotice(
-          '👑 5/5 Runes Socketed! You are crowned King of the Beach and the 5 Realms!'
-        );
-      } else {
-        soundManager.playRuneChime(nextState.runesSocketed.length);
-        setBannerNotice(
-          `✨ Socketed ${newlySocketed.length} Shell Rune(s)! (${nextState.runesSocketed.length}/${ALL_REALMS.length})`
-        );
-      }
-    }
-  }, [nearestInteractable, worldProgress, setTimeOfDay]);
-
-  const handlePlayMinigameFromDialogue = useCallback((realmId: RealmId) => {
-    setActiveNpcId(null);
-    if (realmId === 'sand') {
-      setCameraMode('board');
-      return;
-    }
-    sceneRef.current?.startMinigame(realmId);
-  }, []);
 
   useBeachGameControls({
     inTitleScreen,
@@ -430,9 +314,7 @@ export default function App() {
       </Suspense>
     ) : null;
 
-  if (__ENABLE_DEVTOOLS__ && isEditorOpen) {
-    return devtoolsOverlay;
-  }
+  if (__ENABLE_DEVTOOLS__ && isEditorOpen) return devtoolsOverlay;
 
   if (inTitleScreen) {
     const hasSaved =
@@ -526,6 +408,8 @@ export default function App() {
         onRequestHint={handleRequestHint}
       />
 
+      {!photoMode && <MoodEmoteOverlay emotes={emotes} />}
+
       {activeMinigameHud && (
         <MinigameStationHud
           hud={activeMinigameHud}
@@ -542,15 +426,11 @@ export default function App() {
           npcId={activeNpcId}
           worldProgress={worldProgress}
           timeOfDay={timeOfDay}
-          onSendMemory={(npc, summary) =>
-            setWorldProgress((prev) => recordNpcMemory(prev, npc, summary))
-          }
+          onSendMemory={handleRecordNpcMemory}
           onPlayMinigame={handlePlayMinigameFromDialogue}
           onClose={() => setActiveNpcId(null)}
         />
       )}
-
-      {!photoMode && <MoodEmoteOverlay emotes={emotes} />}
 
       {photoMode && (
         <div className="fixed bottom-5 right-5 z-50 pointer-events-auto">
@@ -607,7 +487,6 @@ export default function App() {
       )}
 
       <HowToPlayModal isOpen={isControlsOpen} onClose={() => setIsControlsOpen(false)} />
-
       <SouvenirModal
         isOpen={isBagModalOpen}
         onClose={() => setIsBagModalOpen(false)}

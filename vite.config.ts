@@ -11,7 +11,11 @@ export default defineConfig(({ command, mode }) => {
       : command === 'serve' || mode === 'devtools';
 
   return {
+    base: './',
     plugins: [react(), tailwindcss(), playtestDumpPlugin()],
+    worker: {
+      format: 'es',
+    },
     define: {
       __ENABLE_DEVTOOLS__: JSON.stringify(enableDevtools),
     },

@@ -8,8 +8,12 @@ import {
   playBallBounceSynth,
   playCatMeowSynth,
   playCatPurrSynth,
+  playConchNoteSynth,
+  playCoronationFanfareSynth,
   playCrabSnapSynth,
   playDogBarkSynth,
+  playRuneChimeSynth,
+  playShellTapSynth,
   playSparkleChime,
 } from './proceduralAudioHelpers';
 
@@ -96,73 +100,25 @@ class SoundManager {
   public playConchNote(index: number): void {
     const ctx = this.initContext();
     if (!ctx || this.isMuted) return;
-    const freqs = [523.25, 659.25, 783.99, 987.77];
-    const freq = freqs[index % freqs.length];
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(freq, now);
-    gain.gain.setValueAtTime(0.14, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
-    osc.connect(gain);
-    gain.connect(this.getMasterOutput());
-    osc.start(now);
-    osc.stop(now + 0.44);
+    playConchNoteSynth(ctx, this.getMasterOutput(), index);
   }
 
   public playShellTap(): void {
     const ctx = this.initContext();
     if (!ctx || this.isMuted) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(320, now);
-    osc.frequency.exponentialRampToValueAtTime(160, now + 0.08);
-    gain.gain.setValueAtTime(0.12, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-    osc.connect(gain);
-    gain.connect(this.getMasterOutput());
-    osc.start(now);
-    osc.stop(now + 0.1);
+    playShellTapSynth(ctx, this.getMasterOutput());
   }
 
   public playRuneChime(step = 0): void {
     const ctx = this.initContext();
     if (!ctx || this.isMuted) return;
-    const base = 587.33 * Math.pow(1.122, step);
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(base, now);
-    osc.frequency.exponentialRampToValueAtTime(base * 1.5, now + 0.35);
-    gain.gain.setValueAtTime(0.15, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
-    osc.connect(gain);
-    gain.connect(this.getMasterOutput());
-    osc.start(now);
-    osc.stop(now + 0.58);
+    playRuneChimeSynth(ctx, this.getMasterOutput(), step);
   }
 
   public playCoronationFanfare(): void {
     const ctx = this.initContext();
     if (!ctx || this.isMuted) return;
-    const notes = [523.25, 659.25, 783.99, 1046.5];
-    notes.forEach((freq, i) => {
-      const now = ctx.currentTime + i * 0.14;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(0.16, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
-      osc.connect(gain);
-      gain.connect(this.getMasterOutput());
-      osc.start(now);
-      osc.stop(now + 0.68);
-    });
+    playCoronationFanfareSynth(ctx, this.getMasterOutput());
   }
 
   /**

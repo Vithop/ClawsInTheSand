@@ -188,3 +188,71 @@ export function playDogBarkSynth(
   osc.start(now);
   osc.stop(now + 0.16);
 }
+
+export function playConchNoteSynth(
+  ctx: AudioContext,
+  masterOutput: AudioNode,
+  index: number
+): void {
+  const freqs = [523.25, 659.25, 783.99, 987.77];
+  const freq = freqs[index % freqs.length];
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(0.14, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+  osc.connect(gain);
+  gain.connect(masterOutput);
+  osc.start(now);
+  osc.stop(now + 0.44);
+}
+
+export function playShellTapSynth(ctx: AudioContext, masterOutput: AudioNode): void {
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(320, now);
+  osc.frequency.exponentialRampToValueAtTime(160, now + 0.08);
+  gain.gain.setValueAtTime(0.12, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+  osc.connect(gain);
+  gain.connect(masterOutput);
+  osc.start(now);
+  osc.stop(now + 0.1);
+}
+
+export function playRuneChimeSynth(ctx: AudioContext, masterOutput: AudioNode, step: number): void {
+  const base = 587.33 * Math.pow(1.122, step);
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(base, now);
+  osc.frequency.exponentialRampToValueAtTime(base * 1.5, now + 0.35);
+  gain.gain.setValueAtTime(0.15, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+  osc.connect(gain);
+  gain.connect(masterOutput);
+  osc.start(now);
+  osc.stop(now + 0.58);
+}
+
+export function playCoronationFanfareSynth(ctx: AudioContext, masterOutput: AudioNode): void {
+  const notes = [523.25, 659.25, 783.99, 1046.5];
+  notes.forEach((freq, i) => {
+    const now = ctx.currentTime + i * 0.14;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.16, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+    osc.connect(gain);
+    gain.connect(masterOutput);
+    osc.start(now);
+    osc.stop(now + 0.68);
+  });
+}

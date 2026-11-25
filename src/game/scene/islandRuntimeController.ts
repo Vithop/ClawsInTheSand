@@ -52,8 +52,31 @@ export class IslandRuntimeController {
     return this.minigames.startStation(realmId, camera, this.cameraGlide);
   }
 
-  public exitMinigame(): void {
+  public exitMinigame(
+    camera?: THREE.PerspectiveCamera,
+    fpCat?: {
+      getPosition: () => THREE.Vector3;
+      getYawPitch: () => { yaw: number; pitch: number };
+      setInputPaused: (p: boolean) => void;
+    },
+    isFirstPerson?: boolean
+  ): void {
     this.minigames.exitStation();
+    if (isFirstPerson && camera && fpCat) {
+      const pos = fpCat.getPosition();
+      const { yaw, pitch } = fpCat.getYawPitch();
+      const lookDir = new THREE.Vector3(
+        -Math.sin(yaw) * Math.cos(pitch),
+        Math.sin(pitch),
+        -Math.cos(yaw) * Math.cos(pitch)
+      );
+      this.glideCameraTo(
+        camera,
+        { position: pos, lookAt: pos.clone().addScaledVector(lookDir, 3), fov: 68 },
+        0.45,
+        () => fpCat.setInputPaused(false)
+      );
+    }
   }
 
   public getObstacleColliders(): ObstacleCollider[] {

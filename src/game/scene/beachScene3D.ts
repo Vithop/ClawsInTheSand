@@ -23,7 +23,6 @@ import { BoardOrbitController } from './boardOrbitController';
 import { FirstPersonCatController } from './firstPersonCatController';
 import { createCellHoverIndicator, type CellHoverIndicator } from './hoverIndicator';
 import { type IslandInteractable } from '../../threeJSAssets/environment/islandLandmarks';
-import { type CameraGlideTarget } from './islandInteractionManager';
 import { IslandRuntimeController } from './islandRuntimeController';
 import { type MinigameHudState } from '../minigames/minigameTypes';
 import { type RealmId, type WorldProgressState } from '../worldProgress';
@@ -438,36 +437,18 @@ export class BeachScene3D {
   public setFirstPersonInputPaused(paused: boolean) {
     this.fpCat.setInputPaused(paused);
   }
-  public glideCameraTo(target: CameraGlideTarget, durationSec = 0.55, onComplete?: () => void) {
-    this.island.glideCameraTo(this.camera, target, durationSec, onComplete);
-  }
   public setMinigameCallbacks(
-    onHudChange: (hud: MinigameHudState | null) => void,
-    onWinRealm: (realm: RealmId) => void
+    onHud: (h: MinigameHudState | null) => void,
+    onWin: (r: RealmId) => void
   ) {
-    this.island.setMinigameCallbacks(onHudChange, onWinRealm);
+    this.island.setMinigameCallbacks(onHud, onWin);
   }
   public startMinigame(realmId: RealmId): boolean {
     this.fpCat.setInputPaused(true);
     return this.island.startMinigame(realmId, this.camera);
   }
   public exitMinigame() {
-    this.island.exitMinigame();
-    if (this.cameraMode === 'firstPersonCat') {
-      const pos = this.fpCat.getPosition();
-      const { yaw, pitch } = this.fpCat.getYawPitch();
-      const lookDir = new THREE.Vector3(
-        -Math.sin(yaw) * Math.cos(pitch),
-        Math.sin(pitch),
-        -Math.cos(yaw) * Math.cos(pitch)
-      );
-      this.island.glideCameraTo(
-        this.camera,
-        { position: pos, lookAt: pos.clone().addScaledVector(lookDir, 3), fov: 68 },
-        0.45,
-        () => this.fpCat.setInputPaused(false)
-      );
-    }
+    this.island.exitMinigame(this.camera, this.fpCat, this.cameraMode === 'firstPersonCat');
   }
   public handleMinigameKeyDown(e: KeyboardEvent) {
     this.island.minigames.handleKeyDown(e);
