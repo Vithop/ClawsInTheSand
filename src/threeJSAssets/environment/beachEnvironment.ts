@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createFoamNoiseTexture, createSandTexture } from '../textures/beachTextures';
 import { clampDeltaTime } from '../../game/interactionGuards';
+import { GeometryBatchCollector } from '../shared/geometryBatcher';
 import { populateBeachProps, updateBeachProps, type BeachPropsHandle } from './beachProps';
 import { SHORELINE_GLSL, createStylizedWaterMaterial, type WaterUniforms } from './waterShader';
 
@@ -438,29 +439,30 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
 export function buildCrabMesh(): THREE.Group {
   const crab = new THREE.Group();
   crab.name = 'BeachCrab';
+  const batch = new GeometryBatchCollector();
   const bodyMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.55 });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), bodyMat);
-  body.name = 'ShellBody';
-  body.scale.set(1.35, 0.55, 1.0);
-  crab.add(body);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
 
-  [-0.045, 0.045].forEach((ex, idx) => {
-    const eye = new THREE.Mesh(
-      new THREE.SphereGeometry(0.018, 6, 6),
-      new THREE.MeshBasicMaterial({ color: 0x111827 })
+  batch.add(new THREE.SphereGeometry(0.09, 12, 10), bodyMat, 'CrabShellAndPincers', {
+    scale: [1.35, 0.55, 1.0],
+  });
+
+  const eyeGeo = new THREE.SphereGeometry(0.018, 6, 6);
+  const pincerGeo = new THREE.SphereGeometry(0.04, 8, 8);
+  for (const side of [-1, 1]) {
+    batch.add(eyeGeo, eyeMat, 'CrabEyes', { position: [side * 0.045, 0.06, 0.06] }, false);
+    batch.add(
+      pincerGeo,
+      bodyMat,
+      'CrabShellAndPincers',
+      { position: [side * 0.12, 0.02, 0.09], scale: [0.8, 0.5, 1.3] },
+      false
     );
-    eye.name = idx === 0 ? 'Eye_Left' : 'Eye_Right';
-    eye.position.set(ex, 0.06, 0.06);
-    crab.add(eye);
-  });
+  }
+  eyeGeo.dispose();
+  pincerGeo.dispose();
 
-  [-0.12, 0.12].forEach((cx, idx) => {
-    const pincer = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), bodyMat);
-    pincer.name = idx === 0 ? 'Pincer_Left' : 'Pincer_Right';
-    pincer.scale.set(0.8, 0.5, 1.3);
-    pincer.position.set(cx, 0.02, 0.09);
-    crab.add(pincer);
-  });
+  batch.flushInto(crab);
   return crab;
 }
 

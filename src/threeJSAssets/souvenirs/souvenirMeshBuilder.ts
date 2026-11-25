@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GeometryBatchCollector } from '../shared/geometryBatcher';
 import { disposeObject3DResources } from '../shared/resourceDisposer';
 
 export { disposeObject3DResources };
@@ -7,7 +8,10 @@ import { DynamicSandBoardTexture } from '../textures/beachTextures';
 import { buildKittenSouvenirGroup } from './kittenSouvenirBuilder';
 
 export interface SandParticle3D {
-  mesh: THREE.Mesh;
+  x: number;
+  y: number;
+  z: number;
+  scale: number;
   vx: number;
   vy: number;
   vz: number;
@@ -16,29 +20,44 @@ export interface SandParticle3D {
   active: boolean;
 }
 
+export interface SandParticlePool3D {
+  mesh: THREE.InstancedMesh;
+  particles: SandParticle3D[];
+}
+
+const _particleMatrix = new THREE.Matrix4();
+const _particlePos = new THREE.Vector3();
+const _particleQuat = new THREE.Quaternion();
+const _particleScale = new THREE.Vector3();
+const _zeroMatrix = new THREE.Matrix4().makeScale(0, 0, 0);
+
 /**
- * Creates a reusable pool of 60 3D sand & sparkle particles.
+ * Creates a reusable pool of 60 3D sand & sparkle particles rendered in a single
+ * InstancedMesh draw call (0 draw calls when idle).
  */
-export function createParticlePool3D(scene: THREE.Scene): SandParticle3D[] {
-  const particles: SandParticle3D[] = [];
+export function createParticlePool3D(scene: THREE.Scene): SandParticlePool3D {
+  const count = 60;
   const geo = new THREE.SphereGeometry(0.018, 6, 6);
-  const colors = [0xdfb872, 0xc99f57, 0xfde047, 0xfb7185, 0xffedd5];
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.65,
+    metalness: 0.05,
+  });
+  const mesh = new THREE.InstancedMesh(geo, mat, count);
+  mesh.name = 'SandParticlesInstanced';
+  mesh.visible = false;
+  mesh.frustumCulled = false;
 
-  for (let i = 0; i < 60; i++) {
-    const isSparkle = i % 5 === 2 || i % 5 === 3;
-    const color = colors[i % colors.length];
-    const mat = new THREE.MeshStandardMaterial({
-      color,
-      emissive: isSparkle ? color : 0x000000,
-      emissiveIntensity: isSparkle ? 0.45 : 0,
-      roughness: isSparkle ? 0.35 : 0.75,
-    });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.visible = false;
-    scene.add(mesh);
-
+  const initColor = new THREE.Color(0xdfb872);
+  const particles: SandParticle3D[] = [];
+  for (let i = 0; i < count; i++) {
+    mesh.setMatrixAt(i, _zeroMatrix);
+    mesh.setColorAt(i, initColor);
     particles.push({
-      mesh,
+      x: 0,
+      y: 0,
+      z: 0,
+      scale: 0,
       vx: 0,
       vy: 0,
       vz: 0,
@@ -47,32 +66,55 @@ export function createParticlePool3D(scene: THREE.Scene): SandParticle3D[] {
       active: false,
     });
   }
-  return particles;
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  scene.add(mesh);
+
+  return { mesh, particles };
 }
 
-export function updateParticlePool3D(particles: SandParticle3D[], dt: number) {
-  for (const p of particles) {
+export function updateParticlePool3D(pool: SandParticlePool3D, dt: number) {
+  let anyActive = false;
+  let dirty = false;
+
+  for (let i = 0; i < pool.particles.length; i++) {
+    const p = pool.particles[i];
     if (!p.active) continue;
+
+    dirty = true;
     p.life += dt;
+    if (p.life >= p.maxLife) {
+      p.active = false;
+      p.scale = 0;
+      pool.mesh.setMatrixAt(i, _zeroMatrix);
+      continue;
+    }
+
+    anyActive = true;
     p.vy -= 4.2 * dt;
-    p.mesh.position.x += p.vx * dt;
-    p.mesh.position.y += p.vy * dt;
-    p.mesh.position.z += p.vz * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.z += p.vz * dt;
 
     const lifeRatio = Math.min(1, p.life / Math.max(p.maxLife, 0.01));
-    p.mesh.scale.setScalar(Math.max(0.15, 1 - lifeRatio * 0.75));
+    p.scale = Math.max(0.15, 1 - lifeRatio * 0.75);
 
-    if (p.mesh.position.y < 0.015) {
-      p.mesh.position.y = 0.015;
+    if (p.y < 0.015) {
+      p.y = 0.015;
       p.vx *= 0.5;
       p.vz *= 0.5;
     }
 
-    if (p.life >= p.maxLife) {
-      p.active = false;
-      p.mesh.visible = false;
-    }
+    _particlePos.set(p.x, p.y, p.z);
+    _particleScale.setScalar(p.scale);
+    _particleMatrix.compose(_particlePos, _particleQuat, _particleScale);
+    pool.mesh.setMatrixAt(i, _particleMatrix);
   }
+
+  if (dirty) {
+    pool.mesh.instanceMatrix.needsUpdate = true;
+  }
+  pool.mesh.visible = anyActive;
 }
 
 /**
@@ -326,6 +368,7 @@ function buildFishSouvenir(group: THREE.Group) {
 
 function buildBoneSouvenir(group: THREE.Group) {
   const boneGroup = new THREE.Group();
+  const batch = new GeometryBatchCollector();
   const boneMat = new THREE.MeshStandardMaterial({
     color: 0xfffbeb,
     roughness: 0.4,
@@ -340,25 +383,31 @@ function buildBoneSouvenir(group: THREE.Group) {
     new THREE.Vector2(0.052, 0.12),
     new THREE.Vector2(0.068, 0.185),
   ];
-  const shaftGeo = new THREE.LatheGeometry(lathePoints, 16);
-  const shaft = new THREE.Mesh(shaftGeo, boneMat);
-  shaft.rotation.z = Math.PI / 2;
-  boneGroup.add(shaft);
+  batch.add(new THREE.LatheGeometry(lathePoints, 16), boneMat, 'BoneMesh', {
+    rotation: [0, 0, Math.PI / 2],
+  });
 
   // Sculpted asymmetric condyle lobes at both ends
   const condyleGeo = new THREE.SphereGeometry(0.068, 14, 12);
-  [-1, 1].forEach((endDir) => {
-    const upperLobe = new THREE.Mesh(condyleGeo, boneMat);
-    upperLobe.scale.set(1.12, 1.05, 0.96);
-    upperLobe.position.set(endDir * 0.215, 0.052, 0.014);
-    boneGroup.add(upperLobe);
+  for (const endDir of [-1, 1]) {
+    batch.add(
+      condyleGeo,
+      boneMat,
+      'BoneMesh',
+      { position: [endDir * 0.215, 0.052, 0.014], scale: [1.12, 1.05, 0.96] },
+      false
+    );
+    batch.add(
+      condyleGeo,
+      boneMat,
+      'BoneMesh',
+      { position: [endDir * 0.205, -0.048, -0.016], scale: [1.04, 0.96, 1.02] },
+      false
+    );
+  }
+  condyleGeo.dispose();
 
-    const lowerLobe = new THREE.Mesh(condyleGeo, boneMat);
-    lowerLobe.scale.set(1.04, 0.96, 1.02);
-    lowerLobe.position.set(endDir * 0.205, -0.048, -0.016);
-    boneGroup.add(lowerLobe);
-  });
-
+  batch.flushInto(boneGroup);
   group.add(boneGroup);
 }
 

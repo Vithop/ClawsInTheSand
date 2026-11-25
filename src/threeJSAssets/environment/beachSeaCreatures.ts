@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GeometryBatchCollector } from '../shared/geometryBatcher';
 
 /**
  * Builds a smoothly tapered tube along a 3D curve (used for curved octopus tentacles
@@ -70,6 +71,8 @@ export function createTaperedTubeGeometry(
 export function buildOctopusMesh(): THREE.Group {
   const group = new THREE.Group();
   group.name = 'Octopus';
+  const batch = new GeometryBatchCollector();
+
   const bodyMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, roughness: 0.45 });
   const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
   const pupilMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15 });
@@ -78,37 +81,31 @@ export function buildOctopusMesh(): THREE.Group {
 
   const headGeo = new THREE.SphereGeometry(0.32, 20, 16);
   headGeo.scale(1.0, 0.96, 1.0);
-  const head = new THREE.Mesh(headGeo, bodyMat);
-  head.name = 'Head';
-  head.position.y = 0.31;
-  group.add(head);
+  batch.add(headGeo, bodyMat, 'OctopusBody', { position: [0, 0.31, 0] });
 
   // Expressive eyes with catchlights + rosy cheeks
+  const eyeGeo = new THREE.SphereGeometry(0.062, 12, 12);
+  const pupilGeo = new THREE.SphereGeometry(0.034, 10, 10);
+  const glintGeo = new THREE.SphereGeometry(0.011, 8, 8);
+  const blushGeo = new THREE.SphereGeometry(0.034, 10, 8);
+  blushGeo.scale(1.25, 0.65, 0.4);
+
   for (const side of [-1, 1]) {
-    const label = side < 0 ? 'Left' : 'Right';
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.062, 12, 12), eyeWhiteMat);
-    eye.name = `Eye_${label}`;
-    eye.position.set(side * 0.135, 0.34, 0.258);
-    group.add(eye);
-
-    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 10), pupilMat);
-    pupil.name = `Pupil_${label}`;
-    pupil.position.set(side * 0.135, 0.34, 0.304);
-    group.add(pupil);
-
-    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 8), eyeWhiteMat);
-    glint.name = `Catchlight_${label}`;
-    glint.position.set(side * 0.125, 0.354, 0.33);
-    group.add(glint);
-
-    const blushGeo = new THREE.SphereGeometry(0.034, 10, 8);
-    blushGeo.scale(1.25, 0.65, 0.4);
-    const blush = new THREE.Mesh(blushGeo, blushMat);
-    blush.name = `Blush_${label}`;
-    blush.position.set(side * 0.19, 0.26, 0.245);
-    blush.rotation.y = side * 0.45;
-    group.add(blush);
+    batch.add(eyeGeo, eyeWhiteMat, 'Eyes', { position: [side * 0.135, 0.34, 0.258] }, false);
+    batch.add(pupilGeo, pupilMat, 'Pupils', { position: [side * 0.135, 0.34, 0.304] }, false);
+    batch.add(glintGeo, eyeWhiteMat, 'Eyes', { position: [side * 0.125, 0.354, 0.33] }, false);
+    batch.add(
+      blushGeo,
+      blushMat,
+      'CheekBlush',
+      { position: [side * 0.19, 0.26, 0.245], rotation: [0, side * 0.45, 0] },
+      false
+    );
   }
+  eyeGeo.dispose();
+  pupilGeo.dispose();
+  glintGeo.dispose();
+  blushGeo.dispose();
 
   // Cartoony smile arc
   const smileCurve = new THREE.CatmullRomCurve3([
@@ -118,14 +115,9 @@ export function buildOctopusMesh(): THREE.Group {
     new THREE.Vector3(0.04, 0.215, 0.312),
     new THREE.Vector3(0.085, 0.25, 0.285),
   ]);
-  const smileMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(smileCurve, 16, 0.012, 8, false),
-    smileMat
-  );
-  smileMesh.name = 'CartoonySmile';
-  group.add(smileMesh);
+  batch.add(new THREE.TubeGeometry(smileCurve, 16, 0.012, 8, false), smileMat, 'CartoonySmile');
 
-  // 8 static curved, tapered tentacles with rounded-edge two-tone suction cups
+  // 8 static curved, tapered tentacles + 80 instanced two-tone suction cups (2 draw calls total)
   const suckerRimMat = new THREE.MeshStandardMaterial({ color: 0xfbcfe8, roughness: 0.35 });
   const suckerCupMat = new THREE.MeshStandardMaterial({ color: 0xd946ef, roughness: 0.45 });
   const rimGeo = new THREE.TorusGeometry(0.76, 0.25, 10, 18);
@@ -133,7 +125,19 @@ export function buildOctopusMesh(): THREE.Group {
   const cupDimpleGeo = new THREE.SphereGeometry(0.66, 10, 8);
   cupDimpleGeo.scale(1, 0.38, 1);
   cupDimpleGeo.translate(0, -0.04, 0);
+
+  const suckerCount = 8 * 5 * 2;
+  const suckerRims = new THREE.InstancedMesh(rimGeo, suckerRimMat, suckerCount);
+  suckerRims.name = 'SuckerRims';
+  const suckerDimples = new THREE.InstancedMesh(cupDimpleGeo, suckerCupMat, suckerCount);
+  suckerDimples.name = 'SuckerDimples';
+
+  const tipCapGeo = new THREE.SphereGeometry(0.014, 8, 8);
   const upVec = new THREE.Vector3(0, 1, 0);
+  const sideDir = new THREE.Vector3();
+  const normalDir = new THREE.Vector3();
+  const dummy = new THREE.Object3D();
+  let suckerIdx = 0;
 
   for (let i = 0; i < 8; i++) {
     const angle = (i / 8) * Math.PI * 2 + Math.PI / 8;
@@ -149,51 +153,42 @@ export function buildOctopusMesh(): THREE.Group {
       new THREE.Vector3(cos * 0.48 - sin * swirl * 1.4, 0.255, sin * 0.48 + cos * swirl * 1.4),
     ]);
 
-    const tentacleGeo = createTaperedTubeGeometry(curve, 20, 12, 0.058, 0.013);
-    const tentacle = new THREE.Mesh(tentacleGeo, bodyMat);
-    tentacle.name = `Tentacle_${i + 1}`;
-    group.add(tentacle);
-
-    const tipCap = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), bodyMat);
-    tipCap.name = `TentacleTip_${i + 1}`;
-    tipCap.position.copy(curve.getPoint(1));
-    group.add(tipCap);
+    batch.add(createTaperedTubeGeometry(curve, 20, 12, 0.058, 0.013), bodyMat, 'OctopusBody');
+    batch.add(tipCapGeo, bodyMat, 'OctopusBody', { position: curve.getPoint(1) }, false);
 
     // Paired visible suction cups along the flanks and curled upper tips
     for (let s = 0; s < 5; s++) {
       const t = 0.24 + s * 0.16;
       const pt = curve.getPointAt(t);
       const tangent = curve.getTangentAt(t).normalize();
-      const sideDir = new THREE.Vector3().crossVectors(tangent, upVec).normalize();
+      sideDir.crossVectors(tangent, upVec).normalize();
       const rTube = THREE.MathUtils.lerp(0.058, 0.013, Math.pow(t, 0.85));
       const cupR = Math.max(0.011, rTube * 0.52);
 
-      // On lower segment sit along visible lower-side flanks; on curled tip face outward/sideways
       const flankPairs = s >= 3 ? [-0.75, 0.75] : [-1, 1];
-      flankPairs.forEach((flankSign, pairIdx) => {
-        const normalDir = new THREE.Vector3()
+      for (const flankSign of flankPairs) {
+        normalDir
+          .set(0, 0, 0)
           .addScaledVector(sideDir, flankSign * 0.85)
           .addScaledVector(upVec, s >= 3 ? 0.35 : -0.35)
           .normalize();
-        const pos = pt.clone().addScaledVector(normalDir, rTube * 0.92);
+        dummy.position.copy(pt).addScaledVector(normalDir, rTube * 0.92);
+        dummy.quaternion.setFromUnitVectors(upVec, normalDir);
+        dummy.scale.set(cupR, cupR * 0.85, cupR);
+        dummy.updateMatrix();
 
-        const sucker = new THREE.Group();
-        sucker.name = `Sucker_${i + 1}_${s + 1}_${pairIdx + 1}`;
-        sucker.position.copy(pos);
-        sucker.quaternion.setFromUnitVectors(upVec, normalDir);
-
-        const rim = new THREE.Mesh(rimGeo, suckerRimMat);
-        rim.scale.set(cupR, cupR * 0.85, cupR);
-        sucker.add(rim);
-
-        const dimple = new THREE.Mesh(cupDimpleGeo, suckerCupMat);
-        dimple.scale.set(cupR, cupR * 0.85, cupR);
-        sucker.add(dimple);
-
-        group.add(sucker);
-      });
+        suckerRims.setMatrixAt(suckerIdx, dummy.matrix);
+        suckerDimples.setMatrixAt(suckerIdx, dummy.matrix);
+        suckerIdx++;
+      }
     }
   }
+  tipCapGeo.dispose();
+
+  suckerRims.instanceMatrix.needsUpdate = true;
+  suckerDimples.instanceMatrix.needsUpdate = true;
+  batch.flushInto(group);
+  group.add(suckerRims, suckerDimples);
 
   return group;
 }
@@ -270,6 +265,8 @@ function createFlatMoustacheGeometry(curve: THREE.Curve<THREE.Vector3>): THREE.B
 export function buildSharkMesh(): THREE.Group {
   const group = new THREE.Group();
   group.name = 'Shark';
+  const batch = new GeometryBatchCollector();
+
   const skinMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.36 });
   const bellyMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
   const mouthMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 });
@@ -282,19 +279,13 @@ export function buildSharkMesh(): THREE.Group {
   // Streamlined body + white countershaded belly
   const bodyGeo = new THREE.SphereGeometry(0.34, 20, 16);
   bodyGeo.scale(1.7, 0.78, 0.85);
-  const body = new THREE.Mesh(bodyGeo, skinMat);
-  body.name = 'Body';
-  body.position.y = 0.24;
-  group.add(body);
+  batch.add(bodyGeo, skinMat, 'SharkBodyAndFins', { position: [0, 0.24, 0] });
 
   const bellyGeo = new THREE.SphereGeometry(0.31, 18, 14);
   bellyGeo.scale(1.65, 0.52, 0.78);
-  const belly = new THREE.Mesh(bellyGeo, bellyMat);
-  belly.name = 'WhiteBelly';
-  belly.position.set(-0.02, 0.13, 0);
-  group.add(belly);
+  batch.add(bellyGeo, bellyMat, 'WhiteBelly', { position: [-0.02, 0.13, 0] });
 
-  // Skinnier, swept-back classic tapered dorsal fin
+  // Skinnier, swept-back classic tapered dorsal fins
   const mainFinGeo = new THREE.ExtrudeGeometry(buildClassicDorsalShape(0.24, 0.36, 0.14), {
     depth: 0.022,
     bevelEnabled: true,
@@ -303,10 +294,7 @@ export function buildSharkMesh(): THREE.Group {
     bevelSegments: 2,
   });
   mainFinGeo.translate(0, 0, -0.011);
-  const dorsal1 = new THREE.Mesh(mainFinGeo, skinMat);
-  dorsal1.name = 'DorsalFin_Main';
-  dorsal1.position.set(0.02, 0.45, 0);
-  group.add(dorsal1);
+  batch.add(mainFinGeo, skinMat, 'SharkBodyAndFins', { position: [0.02, 0.45, 0] });
 
   const rearFinGeo = new THREE.ExtrudeGeometry(buildClassicDorsalShape(0.11, 0.14, 0.07), {
     depth: 0.014,
@@ -316,53 +304,54 @@ export function buildSharkMesh(): THREE.Group {
     bevelSegments: 2,
   });
   rearFinGeo.translate(0, 0, -0.007);
-  const dorsal2 = new THREE.Mesh(rearFinGeo, skinMat);
-  dorsal2.name = 'DorsalFin_Rear';
-  dorsal2.position.set(0.36, 0.35, 0);
-  group.add(dorsal2);
+  batch.add(rearFinGeo, skinMat, 'SharkBodyAndFins', { position: [0.36, 0.35, 0] });
 
   // Pectoral & Pelvic fins
+  const pectoralGeo = new THREE.ConeGeometry(0.085, 0.36, 5);
+  const pelvicGeo = new THREE.ConeGeometry(0.048, 0.17, 5);
   for (const side of [-1, 1]) {
-    const label = side < 0 ? 'Left' : 'Right';
-    const pectoral = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.36, 5), skinMat);
-    pectoral.name = `PectoralFin_${label}`;
-    pectoral.scale.set(0.55, 1.0, 1.0);
-    pectoral.position.set(-0.08, 0.14, side * 0.28);
-    pectoral.rotation.x = side * 1.15;
-    pectoral.rotation.z = -0.35;
-    group.add(pectoral);
-
-    const pelvic = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.17, 5), skinMat);
-    pelvic.name = `PelvicFin_${label}`;
-    pelvic.scale.set(0.6, 1.0, 1.0);
-    pelvic.position.set(0.22, 0.11, side * 0.18);
-    pelvic.rotation.x = side * 1.1;
-    pelvic.rotation.z = -0.4;
-    group.add(pelvic);
+    batch.add(
+      pectoralGeo,
+      skinMat,
+      'SharkBodyAndFins',
+      {
+        position: [-0.08, 0.14, side * 0.28],
+        rotation: [side * 1.15, 0, -0.35],
+        scale: [0.55, 1.0, 1.0],
+      },
+      false
+    );
+    batch.add(
+      pelvicGeo,
+      skinMat,
+      'SharkBodyAndFins',
+      {
+        position: [0.22, 0.11, side * 0.18],
+        rotation: [side * 1.1, 0, -0.4],
+        scale: [0.6, 1.0, 1.0],
+      },
+      false
+    );
   }
+  pectoralGeo.dispose();
+  pelvicGeo.dispose();
 
-  // Anal fin
-  const anal = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.14, 5), skinMat);
-  anal.name = 'AnalFin';
-  anal.scale.set(0.55, 1.0, 1.0);
-  anal.position.set(0.38, 0.1, 0);
-  anal.rotation.z = Math.PI - 0.35;
-  group.add(anal);
-
-  // Forked caudal tail fin
-  const tailUpper = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.38, 5), skinMat);
-  tailUpper.name = 'CaudalFin_Upper';
-  tailUpper.scale.set(1.0, 1.0, 0.45);
-  tailUpper.position.set(0.62, 0.36, 0);
-  tailUpper.rotation.z = -0.55;
-  group.add(tailUpper);
-
-  const tailLower = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.27, 5), skinMat);
-  tailLower.name = 'CaudalFin_Lower';
-  tailLower.scale.set(1.0, 1.0, 0.45);
-  tailLower.position.set(0.6, 0.16, 0);
-  tailLower.rotation.z = Math.PI + 0.55;
-  group.add(tailLower);
+  // Anal & Forked caudal tail fins
+  batch.add(new THREE.ConeGeometry(0.045, 0.14, 5), skinMat, 'SharkBodyAndFins', {
+    position: [0.38, 0.1, 0],
+    rotation: [0, 0, Math.PI - 0.35],
+    scale: [0.55, 1.0, 1.0],
+  });
+  batch.add(new THREE.ConeGeometry(0.085, 0.38, 5), skinMat, 'SharkBodyAndFins', {
+    position: [0.62, 0.36, 0],
+    rotation: [0, 0, -0.55],
+    scale: [1.0, 1.0, 0.45],
+  });
+  batch.add(new THREE.ConeGeometry(0.07, 0.27, 5), skinMat, 'SharkBodyAndFins', {
+    position: [0.6, 0.16, 0],
+    rotation: [0, 0, Math.PI + 0.55],
+    scale: [1.0, 1.0, 0.45],
+  });
 
   // Friendly cartoony smile + two cute little fangs hugging the snout surface
   const smileCurve = new THREE.CatmullRomCurve3([
@@ -372,22 +361,26 @@ export function buildSharkMesh(): THREE.Group {
     new THREE.Vector3(-0.492, 0.15, 0.138),
     new THREE.Vector3(-0.365, 0.184, 0.205),
   ]);
-  const mouth = new THREE.Mesh(new THREE.TubeGeometry(smileCurve, 22, 0.011, 8, false), mouthMat);
-  mouth.name = 'CartoonySmile';
-  group.add(mouth);
+  batch.add(new THREE.TubeGeometry(smileCurve, 22, 0.011, 8, false), mouthMat, 'CartoonySmile');
+
+  const fangGeo = new THREE.ConeGeometry(0.015, 0.036, 10);
+  const stacheTipGeo = new THREE.SphereGeometry(0.008, 8, 6);
+  const gillGeo = new THREE.CapsuleGeometry(0.0065, 0.088, 4, 6);
+  const eyeGeo = new THREE.SphereGeometry(0.036, 10, 10);
+  const glintGeo = new THREE.SphereGeometry(0.011, 6, 6);
 
   for (const side of [-1, 1]) {
-    const label = side < 0 ? 'Left' : 'Right';
-    const fang = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.036, 10), toothMat);
-    fang.name = `CuteFang_${label}`;
-    fang.position.set(-0.502, 0.132, side * 0.118);
-    fang.rotation.set(side * -0.18, 0, Math.PI - 0.14);
-    group.add(fang);
-  }
+    batch.add(
+      fangGeo,
+      toothMat,
+      'CuteFangs',
+      {
+        position: [-0.502, 0.132, side * 0.118],
+        rotation: [side * -0.18, 0, Math.PI - 0.14],
+      },
+      false
+    );
 
-  // Thick, flat Wild West handlebar moustache standing proudly off the snout & cheeks
-  for (const side of [-1, 1]) {
-    const label = side < 0 ? 'Left' : 'Right';
     const stacheCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-0.588, 0.204, side * 0.002),
       new THREE.Vector3(-0.582, 0.194, side * 0.088),
@@ -396,96 +389,94 @@ export function buildSharkMesh(): THREE.Group {
       new THREE.Vector3(-0.468, 0.226, side * 0.295),
       new THREE.Vector3(-0.48, 0.264, side * 0.268),
     ]);
-    const stacheGeo = createFlatMoustacheGeometry(stacheCurve);
-    const stache = new THREE.Mesh(stacheGeo, moustacheMat);
-    stache.name = `WildWestMoustache_${label}`;
-    group.add(stache);
+    batch.add(createFlatMoustacheGeometry(stacheCurve), moustacheMat, 'WildWestMoustache');
+    batch.add(
+      stacheTipGeo,
+      moustacheMat,
+      'WildWestMoustache',
+      { position: [-0.48, 0.264, side * 0.268] },
+      false
+    );
 
-    const tipCap = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), moustacheMat);
-    tipCap.name = `WildWestMoustacheTip_${label}`;
-    tipCap.position.set(-0.48, 0.264, side * 0.268);
-    group.add(tipCap);
-  }
-
-  // 5 curved gill slits per side + glossy eyes
-  for (const side of [-1, 1]) {
-    const label = side < 0 ? 'Left' : 'Right';
     for (let g = 0; g < 5; g++) {
       const gx = -0.24 + g * 0.034;
       const normX = gx / 0.578;
       const bodyZ = Math.sqrt(Math.max(0.1, 1 - normX * normX)) * 0.289;
-      const gill = new THREE.Mesh(new THREE.CapsuleGeometry(0.0065, 0.088, 4, 6), gillMat);
-      gill.name = `Gill_${label}_${g + 1}`;
-      gill.position.set(gx, 0.235, side * (bodyZ + 0.002));
-      gill.rotation.set(0, side * -0.2, 0.18);
-      group.add(gill);
+      batch.add(
+        gillGeo,
+        gillMat,
+        'GillSlits',
+        {
+          position: [gx, 0.235, side * (bodyZ + 0.002)],
+          rotation: [0, side * -0.2, 0.18],
+        },
+        false
+      );
     }
 
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), pupilMat);
-    eye.name = `Eye_${label}`;
-    eye.position.set(-0.38, 0.295, side * 0.185);
-    group.add(eye);
-
-    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 6), whiteMat);
-    glint.name = `EyeCatchlight_${label}`;
-    glint.position.set(-0.398, 0.306, side * 0.214);
-    group.add(glint);
+    batch.add(eyeGeo, pupilMat, 'Eyes', { position: [-0.38, 0.295, side * 0.185] }, false);
+    batch.add(
+      glintGeo,
+      whiteMat,
+      'EyeCatchlights',
+      { position: [-0.398, 0.306, side * 0.214] },
+      false
+    );
   }
 
+  fangGeo.dispose();
+  stacheTipGeo.dispose();
+  gillGeo.dispose();
+  eyeGeo.dispose();
+  glintGeo.dispose();
+
+  batch.flushInto(group);
   return group;
 }
 
 export function buildVolleyballNetMesh(): THREE.Group {
   const group = new THREE.Group();
   group.name = 'VolleyballNet';
+  const batch = new GeometryBatchCollector();
+
   const postMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.6 });
   const tapeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55 });
   const cordMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 });
 
+  const postGeo = new THREE.CylinderGeometry(0.035, 0.035, 1.12, 10);
+  const capGeo = new THREE.SphereGeometry(0.04, 10, 8);
   for (const side of [-1, 1]) {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.12, 10), postMat);
-    post.name = side < 0 ? 'NetPost_Left' : 'NetPost_Right';
-    post.position.set(0, 0.56, side * 0.68);
-    group.add(post);
-
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), postMat);
-    cap.name = side < 0 ? 'NetPostCap_Left' : 'NetPostCap_Right';
-    cap.position.set(0, 1.12, side * 0.68);
-    group.add(cap);
+    batch.add(postGeo, postMat, 'NetPosts', { position: [0, 0.56, side * 0.68] }, false);
+    batch.add(capGeo, postMat, 'NetPosts', { position: [0, 1.12, side * 0.68] }, false);
   }
+  postGeo.dispose();
+  capGeo.dispose();
 
-  // Top canvas tape & bottom tension cord
-  const topTape = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.038, 1.36), tapeMat);
-  topTape.name = 'NetTopTape';
-  topTape.position.set(0, 1.06, 0);
-  group.add(topTape);
+  batch.add(new THREE.BoxGeometry(0.026, 0.038, 1.36), tapeMat, 'NetTapes', {
+    position: [0, 1.06, 0],
+  });
+  batch.add(new THREE.BoxGeometry(0.016, 0.02, 1.36), tapeMat, 'NetTapes', {
+    position: [0, 0.62, 0],
+  });
 
-  const bottomTape = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.02, 1.36), tapeMat);
-  bottomTape.name = 'NetBottomTape';
-  bottomTape.position.set(0, 0.62, 0);
-  group.add(bottomTape);
-
-  // Real volleyball net grid cords (horizontal + vertical)
+  // All 20 horizontal & vertical grid cords merged into 1 draw call
   const hCordGeo = new THREE.CylinderGeometry(0.0045, 0.0045, 1.34, 6);
   hCordGeo.rotateX(Math.PI / 2);
   const hRows = 6;
   for (let r = 1; r < hRows; r++) {
     const y = THREE.MathUtils.lerp(0.62, 1.06, r / hRows);
-    const cord = new THREE.Mesh(hCordGeo, cordMat);
-    cord.name = `NetGridH_${r}`;
-    cord.position.set(0, y, 0);
-    group.add(cord);
+    batch.add(hCordGeo, cordMat, 'NetGridCords', { position: [0, y, 0] }, false);
   }
+  hCordGeo.dispose();
 
   const vCordGeo = new THREE.CylinderGeometry(0.0045, 0.0045, 0.44, 6);
   const vCols = 16;
   for (let c = 1; c < vCols; c++) {
     const z = THREE.MathUtils.lerp(-0.66, 0.66, c / vCols);
-    const cord = new THREE.Mesh(vCordGeo, cordMat);
-    cord.name = `NetGridV_${c}`;
-    cord.position.set(0, 0.84, z);
-    group.add(cord);
+    batch.add(vCordGeo, cordMat, 'NetGridCords', { position: [0, 0.84, z] }, false);
   }
+  vCordGeo.dispose();
 
+  batch.flushInto(group);
   return group;
 }

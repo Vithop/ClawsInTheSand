@@ -217,11 +217,7 @@ export class TaboonPlayerController {
   private createPawHitProxy(paw: THREE.Group): void {
     const hitGeo = new THREE.SphereGeometry(0.32, 12, 10);
     hitGeo.scale(1.25, 0.85, 1.4);
-    const hitMat = new THREE.MeshBasicMaterial({
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-    });
+    const hitMat = new THREE.MeshBasicMaterial({ visible: false });
     const hitProxy = new THREE.Mesh(hitGeo, hitMat);
     hitProxy.name = 'taboonPawHitProxy';
     hitProxy.userData.isHitProxy = true;

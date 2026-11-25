@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GeometryBatchCollector } from '../shared/geometryBatcher';
 import { type RigJointInfo } from '../shared/rigTypes';
 
 export interface DogMeshParts {
@@ -38,8 +39,8 @@ export interface DogMeshBuildOptions {
   restPawRight: THREE.Vector3;
 }
 
-function buildSittingHaunches(
-  torsoGroup: THREE.Group,
+function addSittingHaunchesToBatch(
+  batch: GeometryBatchCollector,
   furMat: THREE.Material,
   padMat: THREE.Material
 ): void {
@@ -47,22 +48,16 @@ function buildSittingHaunches(
   haunchGeo.scale(0.75, 1.05, 1.1);
   const hindPawGeo = new THREE.SphereGeometry(0.09, 10, 10);
   hindPawGeo.scale(1.0, 0.58, 1.25);
+  const padTipGeo = new THREE.SphereGeometry(0.022, 6, 6);
 
-  [-1, 1].forEach((side) => {
-    const hip = new THREE.Group();
-    hip.position.set(side * 0.23, 0.18, -0.04);
-    hip.add(new THREE.Mesh(haunchGeo, furMat));
-
-    const hindAnkle = new THREE.Group();
-    hindAnkle.position.set(side * 0.02, -0.14, 0.16);
-    const hindPaw = new THREE.Mesh(hindPawGeo, furMat);
-    const padTip = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), padMat);
-    padTip.position.set(0, -0.02, 0.1);
-    hindAnkle.add(hindPaw, padTip);
-    hip.add(hindAnkle);
-
-    torsoGroup.add(hip);
-  });
+  for (const side of [-1, 1]) {
+    batch.add(haunchGeo, furMat, 'DogTorsoFur', { position: [side * 0.23, 0.18, -0.04] }, false);
+    batch.add(hindPawGeo, furMat, 'DogTorsoFur', { position: [side * 0.25, 0.04, 0.12] }, false);
+    batch.add(padTipGeo, padMat, 'DogTorsoPads', { position: [side * 0.25, 0.02, 0.22] }, false);
+  }
+  haunchGeo.dispose();
+  hindPawGeo.dispose();
+  padTipGeo.dispose();
 }
 
 function buildHeadMeshes(
@@ -77,46 +72,40 @@ function buildHeadMeshes(
   jawGroup: THREE.Group;
   mouthAnchor: THREE.Object3D;
 } {
-  headGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 16), furMat));
+  const batch = new GeometryBatchCollector();
+  const whiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+  batch.add(new THREE.SphereGeometry(0.25, 16, 16), furMat, 'DogHeadFur');
 
   const bridgeGeo = new THREE.SphereGeometry(0.085, 10, 10);
   bridgeGeo.scale(1.1, 0.75, 1.15);
-  const bridge = new THREE.Mesh(bridgeGeo, furMat);
-  bridge.position.set(0, -0.02, 0.19);
-  headGroup.add(bridge);
+  batch.add(bridgeGeo, furMat, 'DogHeadFur', { position: [0, -0.02, 0.19] });
 
   const muzzleGeo = new THREE.SphereGeometry(0.125, 14, 12);
   muzzleGeo.scale(1.18, 0.65, 1.15);
-  const muzzle = new THREE.Mesh(muzzleGeo, creamFurMat);
-  muzzle.position.set(0, -0.04, 0.21);
-  headGroup.add(muzzle);
+  batch.add(muzzleGeo, creamFurMat, 'DogHeadCream', { position: [0, -0.04, 0.21] });
 
   const noseGeo = new THREE.SphereGeometry(0.046, 10, 10);
   noseGeo.scale(1.25, 0.82, 1.0);
-  const nose = new THREE.Mesh(noseGeo, blackMat);
-  nose.position.set(0, -0.01, 0.34);
-  headGroup.add(nose);
+  batch.add(noseGeo, blackMat, 'DogHeadDark', { position: [0, -0.01, 0.34] });
 
-  const whiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const noseGlint = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 6), whiteMat);
-  noseGlint.position.set(0.015, 0.005, 0.38);
-  headGroup.add(noseGlint);
+  batch.add(new THREE.SphereGeometry(0.011, 6, 6), whiteMat, 'DogHeadGlints', {
+    position: [0.015, 0.005, 0.38],
+  });
 
   const browGeo = new THREE.SphereGeometry(0.042, 8, 8);
   browGeo.scale(1.25, 0.55, 0.7);
-  [-0.09, 0.09].forEach((ex) => {
-    const brow = new THREE.Mesh(browGeo, creamFurMat);
-    brow.position.set(ex, 0.145, 0.215);
-    headGroup.add(brow);
-
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 10), blackMat);
-    eye.position.set(ex, 0.075, 0.22);
-    headGroup.add(eye);
-
-    const hl = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), whiteMat);
-    hl.position.set(ex + 0.012, 0.09, 0.25);
-    headGroup.add(hl);
-  });
+  const eyeGeo = new THREE.SphereGeometry(0.038, 10, 10);
+  const hlGeo = new THREE.SphereGeometry(0.012, 6, 6);
+  for (const ex of [-0.09, 0.09]) {
+    batch.add(browGeo, creamFurMat, 'DogHeadCream', { position: [ex, 0.145, 0.215] }, false);
+    batch.add(eyeGeo, blackMat, 'DogHeadDark', { position: [ex, 0.075, 0.22] }, false);
+    batch.add(hlGeo, whiteMat, 'DogHeadGlints', { position: [ex + 0.012, 0.09, 0.25] }, false);
+  }
+  browGeo.dispose();
+  eyeGeo.dispose();
+  hlGeo.dispose();
+  batch.flushInto(headGroup);
 
   const earGeo = new THREE.SphereGeometry(0.095, 14, 12);
   earGeo.scale(0.46, 1.45, 0.82);
@@ -163,20 +152,19 @@ function buildHeadMeshes(
 
 function buildDogPaw(furMat: THREE.Material, padMat: THREE.Material): THREE.Group {
   const paw = new THREE.Group();
+  const batch = new GeometryBatchCollector();
   const mittenGeo = new THREE.SphereGeometry(0.115, 12, 12);
   mittenGeo.scale(1.05, 0.65, 1.25);
-  const mitten = new THREE.Mesh(mittenGeo, furMat);
-  mitten.position.set(0, 0.04, 0.06);
-  paw.add(mitten);
+  batch.add(mittenGeo, furMat, 'DogPawMitten', { position: [0, 0.04, 0.06] });
 
-  [-0.065, -0.022, 0.022, 0.065].forEach((cx) => {
-    const clawGeo = new THREE.ConeGeometry(0.016, 0.055, 6);
-    clawGeo.rotateX(-Math.PI / 3);
-    const claw = new THREE.Mesh(clawGeo, padMat);
-    claw.position.set(cx, 0.015, 0.17);
-    paw.add(claw);
-  });
+  const clawGeo = new THREE.ConeGeometry(0.016, 0.055, 6);
+  clawGeo.rotateX(-Math.PI / 3);
+  for (const cx of [-0.065, -0.022, 0.022, 0.065]) {
+    batch.add(clawGeo, padMat, 'DogPawClaws', { position: [cx, 0.015, 0.17] }, false);
+  }
+  clawGeo.dispose();
 
+  batch.flushInto(paw);
   return paw;
 }
 
@@ -212,6 +200,7 @@ function buildFrontLegChain(
 
 /**
  * Builds Buster the beach dog's procedural 3D meshes and articulated hierarchy.
+ * Static sub-meshes on torso, head, and paws are batched per material to minimize draw calls.
  */
 export function buildDogRigMeshes(options: DogMeshBuildOptions): DogMeshParts {
   const {
@@ -239,44 +228,44 @@ export function buildDogRigMeshes(options: DogMeshBuildOptions): DogMeshParts {
     roughness: 0.3,
     metalness: 0.1,
   });
-
-  // 1. Torso, Chest & Sitting Haunches
-  const bodyGeo = new THREE.SphereGeometry(0.34, 16, 16);
-  bodyGeo.scale(0.88, 1.05, 0.96);
-  const body = new THREE.Mesh(bodyGeo, furMat);
-  body.position.set(0, 0.36, 0);
-  torsoGroup.add(body);
-
-  const chestGeo = new THREE.SphereGeometry(0.21, 12, 12);
-  chestGeo.scale(0.75, 0.95, 0.45);
-  const chest = new THREE.Mesh(chestGeo, creamFurMat);
-  chest.position.set(0, 0.36, 0.24);
-  torsoGroup.add(chest);
-
-  buildSittingHaunches(torsoGroup, furMat, blackMat);
-
-  // 2. Snug Cyan Collar, Kerchief Bandana & Gold Tag
   const bandanaMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.65 });
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.026, 10, 24), bandanaMat);
-  collar.rotation.x = Math.PI / 2;
-  collar.position.set(0, 0.56, 0.07);
-  torsoGroup.add(collar);
-
-  const kerchief = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.16, 3), bandanaMat);
-  kerchief.position.set(0, 0.48, 0.24);
-  kerchief.rotation.set(Math.PI + 0.25, Math.PI, 0);
-  torsoGroup.add(kerchief);
-
   const tagMat = new THREE.MeshStandardMaterial({
     color: 0xfacc15,
     roughness: 0.35,
     metalness: 0.4,
   });
-  const collarTag = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 10), tagMat);
-  collarTag.position.set(0, 0.53, 0.26);
-  torsoGroup.add(collarTag);
 
-  // 3. Neck & Head Group
+  // 1. Batched Torso, Chest, Sitting Haunches, Shoulders & Bandana
+  const torsoBatch = new GeometryBatchCollector();
+  const bodyGeo = new THREE.SphereGeometry(0.34, 16, 16);
+  bodyGeo.scale(0.88, 1.05, 0.96);
+  torsoBatch.add(bodyGeo, furMat, 'DogTorsoFur', { position: [0, 0.36, 0] });
+
+  const chestGeo = new THREE.SphereGeometry(0.21, 12, 12);
+  chestGeo.scale(0.75, 0.95, 0.45);
+  torsoBatch.add(chestGeo, creamFurMat, 'DogChestFur', { position: [0, 0.36, 0.24] });
+
+  addSittingHaunchesToBatch(torsoBatch, furMat, blackMat);
+
+  const shoulderGeo = new THREE.SphereGeometry(0.088, 12, 12);
+  torsoBatch.add(shoulderGeo, furMat, 'DogTorsoFur', { position: leftShoulder }, false);
+  torsoBatch.add(shoulderGeo, furMat, 'DogTorsoFur', { position: rightShoulder }, false);
+  shoulderGeo.dispose();
+
+  torsoBatch.add(new THREE.TorusGeometry(0.2, 0.026, 10, 24), bandanaMat, 'DogBandana', {
+    position: [0, 0.56, 0.07],
+    rotation: [Math.PI / 2, 0, 0],
+  });
+  torsoBatch.add(new THREE.ConeGeometry(0.13, 0.16, 3), bandanaMat, 'DogBandana', {
+    position: [0, 0.48, 0.24],
+    rotation: [Math.PI + 0.25, Math.PI, 0],
+  });
+  torsoBatch.add(new THREE.SphereGeometry(0.03, 10, 10), tagMat, 'DogCollarTag', {
+    position: [0, 0.53, 0.26],
+  });
+  torsoBatch.flushInto(torsoGroup);
+
+  // 2. Neck & Head Group
   const neckGroup = new THREE.Group();
   neckGroup.position.copy(restHead);
   torsoGroup.add(neckGroup);
@@ -291,7 +280,7 @@ export function buildDogRigMeshes(options: DogMeshBuildOptions): DogMeshParts {
     blackMat
   );
 
-  // 4. 3-Segment Articulated Wagging Tail
+  // 3. 3-Segment Articulated Wagging Tail
   const tailBase = new THREE.Group();
   tailBase.position.set(0, 0.18, -0.26);
   tailBase.rotation.x = -Math.PI / 3;
@@ -316,14 +305,7 @@ export function buildDogRigMeshes(options: DogMeshBuildOptions): DogMeshParts {
   tail3Geo.translate(0, 0.06, 0);
   tailTip.add(new THREE.Mesh(tail3Geo, creamFurMat));
 
-  // 5. Shoulders & Hierarchical 2-Bone Front Legs + Paws
-  const shoulderGeo = new THREE.SphereGeometry(0.088, 12, 12);
-  [leftShoulder, rightShoulder].forEach((pos) => {
-    const shoulder = new THREE.Mesh(shoulderGeo, furMat);
-    shoulder.position.copy(pos);
-    torsoGroup.add(shoulder);
-  });
-
+  // 4. Hierarchical 2-Bone Front Legs + Paws
   const upperLegGeo = new THREE.CylinderGeometry(0.068, 0.078, upperLegLen, 12);
   upperLegGeo.translate(0, upperLegLen * 0.5, 0);
   const lowerLegGeo = new THREE.CylinderGeometry(0.056, 0.068, lowerLegLen, 12);

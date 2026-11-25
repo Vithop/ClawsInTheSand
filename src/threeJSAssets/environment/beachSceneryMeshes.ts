@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GeometryBatchCollector } from '../shared/geometryBatcher';
 export { buildPalmTreeMesh } from './palmTreeMeshBuilder';
 
 export interface BuiltSandcastle {
@@ -11,63 +12,70 @@ export interface BuiltSandcastle {
 export function buildStarfishMesh(color = 0xf472b6): THREE.Group {
   const star = new THREE.Group();
   star.name = 'Starfish';
+  const batch = new GeometryBatchCollector();
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.72 });
   const dotMat = new THREE.MeshStandardMaterial({ color: 0xfbcfe8, roughness: 0.65 });
 
-  const centerDisc = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), mat);
-  centerDisc.name = 'CentralDisc';
-  centerDisc.scale.set(1.0, 0.45, 1.0);
-  star.add(centerDisc);
+  batch.add(new THREE.SphereGeometry(0.052, 12, 10), mat, 'StarfishBody', {
+    scale: [1.0, 0.45, 1.0],
+  });
+
+  const armGeo = new THREE.ConeGeometry(0.038, 0.14, 7);
+  armGeo.rotateX(Math.PI / 2);
+  armGeo.scale(1.0, 0.55, 1.0);
+  const dotGeo = new THREE.SphereGeometry(0.0065, 6, 6);
 
   for (let i = 0; i < 5; i++) {
-    const armGeo = new THREE.ConeGeometry(0.038, 0.14, 7);
-    armGeo.rotateX(Math.PI / 2);
-    armGeo.scale(1.0, 0.55, 1.0);
-    const arm = new THREE.Mesh(armGeo, mat);
-    arm.name = `Arm_${i + 1}`;
     const ang = (i / 5) * Math.PI * 2;
-    arm.position.set(Math.sin(ang) * 0.058, 0, Math.cos(ang) * 0.058);
-    arm.rotation.y = ang;
-    star.add(arm);
+    batch.add(
+      armGeo,
+      mat,
+      'StarfishBody',
+      { position: [Math.sin(ang) * 0.058, 0, Math.cos(ang) * 0.058], rotation: [0, ang, 0] },
+      false
+    );
 
     for (let d = 1; d <= 2; d++) {
-      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0065, 6, 6), dotMat);
-      dot.name = `Papilla_${i + 1}_${d}`;
       const dist = 0.032 + d * 0.032;
-      dot.position.set(Math.sin(ang) * dist, 0.017 - d * 0.003, Math.cos(ang) * dist);
-      star.add(dot);
+      batch.add(
+        dotGeo,
+        dotMat,
+        'StarfishPapillae',
+        { position: [Math.sin(ang) * dist, 0.017 - d * 0.003, Math.cos(ang) * dist] },
+        false
+      );
     }
   }
+  armGeo.dispose();
+  dotGeo.dispose();
+
+  batch.flushInto(star);
   return star;
 }
 
 export function buildSpiralConchMesh(color = 0xfde68a): THREE.Group {
   const conch = new THREE.Group();
   conch.name = 'SpiralConch';
+  const batch = new GeometryBatchCollector();
 
   const shellMat = new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.08 });
+  const spireMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.5 });
+
   const bodyGeo = new THREE.SphereGeometry(0.068, 12, 10);
   bodyGeo.scale(1.2, 0.72, 0.85);
-  const mainBody = new THREE.Mesh(bodyGeo, shellMat);
-  mainBody.name = 'ShellBody';
-  conch.add(mainBody);
+  batch.add(bodyGeo, shellMat, 'ShellBody');
 
-  const spireMat = new THREE.MeshStandardMaterial({
-    color: 0xfef3c7,
-    roughness: 0.5,
-  });
   for (let i = 1; i <= 3; i++) {
     const r = 0.052 - i * 0.012;
-    const whorl = new THREE.Mesh(
+    batch.add(
       new THREE.SphereGeometry(r, 10, 8),
-      i % 2 === 0 ? spireMat : shellMat
+      i % 2 === 0 ? spireMat : shellMat,
+      i % 2 === 0 ? 'ShellSpire' : 'ShellBody',
+      { position: [0.04 + i * 0.028, 0.005 * i, 0], scale: [1.1, 0.8, 0.8] }
     );
-    whorl.name = `Whorl_${i}`;
-    whorl.position.set(0.04 + i * 0.028, 0.005 * i, 0);
-    whorl.scale.set(1.1, 0.8, 0.8);
-    conch.add(whorl);
   }
 
+  batch.flushInto(conch);
   return conch;
 }
 
@@ -102,28 +110,26 @@ export function buildBeachBallMesh(): THREE.Group {
 export function buildSandcastleMesh(): BuiltSandcastle {
   const castle = new THREE.Group();
   castle.name = 'Sandcastle';
+  const batch = new GeometryBatchCollector();
+
   const sandMat = new THREE.MeshStandardMaterial({ color: 0xd9ae68, roughness: 0.92 });
   const wetSandMat = new THREE.MeshStandardMaterial({ color: 0xa67c3d, roughness: 0.72 });
   const doorMat = new THREE.MeshStandardMaterial({ color: 0x5c3317, roughness: 0.85 });
   const darkRecessMat = new THREE.MeshStandardMaterial({ color: 0x29180b, roughness: 0.9 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.6 });
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x78350f });
 
   // Sunken wet-sand moat channel & outer sand berm encircling the castle
   const moatBedGeo = new THREE.RingGeometry(0.25, 0.42, 36);
   moatBedGeo.rotateX(-Math.PI / 2);
-  const moatBed = new THREE.Mesh(moatBedGeo, wetSandMat);
-  moatBed.name = 'MoatTrench';
-  moatBed.position.y = 0.003;
-  castle.add(moatBed);
+  batch.add(moatBedGeo, wetSandMat, 'MoatTrench', { position: [0, 0.003, 0] });
 
   const outerBermGeo = new THREE.TorusGeometry(0.43, 0.032, 8, 36);
   outerBermGeo.rotateX(Math.PI / 2);
   outerBermGeo.scale(1, 0.45, 1);
-  const outerBerm = new THREE.Mesh(outerBermGeo, sandMat);
-  outerBerm.name = 'MoatOuterBerm';
-  outerBerm.position.y = 0.01;
-  castle.add(outerBerm);
+  batch.add(outerBermGeo, sandMat, 'CastleSand', { position: [0, 0.01, 0] });
 
-  // Tide-filling moat water ring
+  // Tide-filling moat water ring (animated independently)
   const moatWaterMat = new THREE.MeshStandardMaterial({
     color: 0x0ea5e9,
     emissive: 0x0284c7,
@@ -140,94 +146,81 @@ export function buildSandcastleMesh(): BuiltSandcastle {
   moatWaterMesh.position.y = 0.004;
   castle.add(moatWaterMesh);
 
-  // Central keep + battlements
-  const keep = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 0.34, 12), sandMat);
-  keep.name = 'CentralKeep';
-  keep.position.y = 0.17;
-  castle.add(keep);
+  // Central keep, curtain walls, gatehouse & battlements
+  batch.add(new THREE.CylinderGeometry(0.15, 0.2, 0.34, 12), sandMat, 'CastleSand', {
+    position: [0, 0.17, 0],
+  });
 
-  // Curtain walls connecting the 4 corner turrets
+  const wallGeo = new THREE.BoxGeometry(0.32, 0.16, 0.055);
   const wallSides: Array<[number, number, number]> = [
     [0, -0.15, 0],
     [-0.17, 0, Math.PI / 2],
     [0.17, 0, Math.PI / 2],
   ];
-  wallSides.forEach(([wx, wz, rotY], idx) => {
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.055), sandMat);
-    wall.name = `CurtainWall_${idx + 1}`;
-    wall.position.set(wx, 0.08, wz);
-    wall.rotation.y = rotY;
-    castle.add(wall);
+  for (const [wx, wz, rotY] of wallSides) {
+    batch.add(
+      wallGeo,
+      sandMat,
+      'CastleSand',
+      { position: [wx, 0.08, wz], rotation: [0, rotY, 0] },
+      false
+    );
+  }
+  wallGeo.dispose();
+
+  batch.add(new THREE.BoxGeometry(0.32, 0.19, 0.065), sandMat, 'CastleSand', {
+    position: [0, 0.095, 0.15],
   });
 
-  // Front Gatehouse Wall + Arched Gate + Wooden Drawbridge over the front moat
-  const gateWall = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.19, 0.065), sandMat);
-  gateWall.name = 'GatehouseWall';
-  gateWall.position.set(0, 0.095, 0.15);
-  castle.add(gateWall);
-
+  const merlonGeo = new THREE.BoxGeometry(0.045, 0.04, 0.068);
   for (let m = -2; m <= 2; m += 2) {
-    const merlon = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.04, 0.068), sandMat);
-    merlon.name = `GateBattlement_${m}`;
-    merlon.position.set(m * 0.048, 0.205, 0.15);
-    castle.add(merlon);
+    batch.add(merlonGeo, sandMat, 'CastleSand', { position: [m * 0.048, 0.205, 0.15] }, false);
   }
+  merlonGeo.dispose();
 
-  const archRecess = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.115, 0.02), darkRecessMat);
-  archRecess.name = 'CastleGateRecess';
-  archRecess.position.set(0, 0.058, 0.178);
-  castle.add(archRecess);
-
-  const archTop = new THREE.Mesh(
+  batch.add(new THREE.BoxGeometry(0.09, 0.115, 0.02), darkRecessMat, 'CastleGateRecess', {
+    position: [0, 0.058, 0.178],
+  });
+  batch.add(
     new THREE.CylinderGeometry(0.045, 0.045, 0.025, 12),
-    darkRecessMat
+    darkRecessMat,
+    'CastleGateRecess',
+    {
+      position: [0, 0.115, 0.178],
+      rotation: [Math.PI / 2, 0, 0],
+    }
   );
-  archTop.name = 'CastleGateArch';
-  archTop.rotation.x = Math.PI / 2;
-  archTop.position.set(0, 0.115, 0.178);
-  castle.add(archTop);
 
-  const gateDoor = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.11, 0.012), doorMat);
-  gateDoor.name = 'CastleGateDoor';
-  gateDoor.position.set(0, 0.055, 0.174);
-  castle.add(gateDoor);
+  batch.add(new THREE.BoxGeometry(0.082, 0.11, 0.012), doorMat, 'CastleGateWood', {
+    position: [0, 0.055, 0.174],
+  });
+  batch.add(new THREE.BoxGeometry(0.1, 0.015, 0.24), doorMat, 'CastleGateWood', {
+    position: [0, 0.024, 0.31],
+    rotation: [0.06, 0, 0],
+  });
 
-  const drawbridge = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.015, 0.24), doorMat);
-  drawbridge.name = 'GateDrawbridge';
-  drawbridge.position.set(0, 0.024, 0.31);
-  drawbridge.rotation.x = 0.06;
-  castle.add(drawbridge);
-
-  // Corner turrets
-  const turretOffsets = [
+  // Corner turrets + roofs
+  const towerGeo = new THREE.CylinderGeometry(0.07, 0.085, 0.24, 10);
+  const roofGeo = new THREE.ConeGeometry(0.082, 0.1, 10);
+  const turretOffsets: Array<[number, number]> = [
     [-0.17, -0.15],
     [0.17, -0.15],
     [-0.17, 0.15],
     [0.17, 0.15],
   ];
-  turretOffsets.forEach(([tx, tz], idx) => {
-    const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.085, 0.24, 10), sandMat);
-    tower.name = `Turret_${idx + 1}`;
-    tower.position.set(tx, 0.12, tz);
-    castle.add(tower);
+  for (const [tx, tz] of turretOffsets) {
+    batch.add(towerGeo, sandMat, 'CastleSand', { position: [tx, 0.12, tz] }, false);
+    batch.add(roofGeo, roofMat, 'TurretRoofs', { position: [tx, 0.28, tz] }, false);
+  }
+  towerGeo.dispose();
+  roofGeo.dispose();
 
-    const roof = new THREE.Mesh(
-      new THREE.ConeGeometry(0.082, 0.1, 10),
-      new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.6 })
-    );
-    roof.name = `TurretRoof_${idx + 1}`;
-    roof.position.set(tx, 0.28, tz);
-    castle.add(roof);
+  // Flagpole (static) & coral pennant (animated independently)
+  batch.add(new THREE.CylinderGeometry(0.009, 0.009, 0.25, 6), poleMat, 'Flagpole', {
+    position: [0, 0.45, 0],
   });
 
-  // Flagpole & coral pennant
-  const pole = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.009, 0.009, 0.25, 6),
-    new THREE.MeshStandardMaterial({ color: 0x78350f })
-  );
-  pole.name = 'Flagpole';
-  pole.position.set(0, 0.45, 0);
-  castle.add(pole);
+  batch.flushInto(castle);
 
   const flagGeo = new THREE.PlaneGeometry(0.13, 0.075);
   flagGeo.translate(0.065, 0, 0);

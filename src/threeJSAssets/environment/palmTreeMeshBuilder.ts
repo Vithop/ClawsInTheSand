@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GeometryBatchCollector } from '../shared/geometryBatcher';
 
 function buildFlatWideFrondGeometry(curve: THREE.CatmullRomCurve3): THREE.BufferGeometry {
   const steps = 16;
@@ -32,14 +33,14 @@ function buildFlatWideFrondGeometry(curve: THREE.CatmullRomCurve3): THREE.Buffer
 
 /**
  * Builds a stylized tropical palm tree with a curved segmented trunk,
- * 3 coconuts, and 8 flat, wide arching fronds.
+ * 3 coconuts, and 8 flat, wide arching fronds batched by material (6 draw calls).
  */
 export function buildPalmTreeMesh(leanDir = 1): THREE.Group {
   const tree = new THREE.Group();
   tree.name = 'PalmTree';
+  const batch = new GeometryBatchCollector();
 
-  const barkColors = [0x854d0e, 0x713f12];
-  const barkMats = barkColors.map(
+  const barkMats = [0x854d0e, 0x713f12].map(
     (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.92 })
   );
 
@@ -53,6 +54,9 @@ export function buildPalmTreeMesh(leanDir = 1): THREE.Group {
 
   const segments = 14;
   const up = new THREE.Vector3(0, 1, 0);
+  const segQuat = new THREE.Quaternion();
+  const midPos = new THREE.Vector3();
+
   for (let i = 0; i < segments; i++) {
     const t0 = i / segments;
     const t1 = (i + 1) / segments;
@@ -63,29 +67,39 @@ export function buildPalmTreeMesh(leanDir = 1): THREE.Group {
 
     const rBottom = THREE.MathUtils.lerp(0.29, 0.125, t0);
     const rTop = THREE.MathUtils.lerp(0.27, 0.115, t1) * 1.06;
-    const segGeo = new THREE.CylinderGeometry(rTop, rBottom, len, 10);
-    const segMesh = new THREE.Mesh(segGeo, barkMats[i % 2]);
-    segMesh.name = `TrunkSegment_${i + 1}`;
-    segMesh.position.copy(p0).lerp(p1, 0.5);
-    segMesh.quaternion.setFromUnitVectors(up, segVec.normalize());
-    tree.add(segMesh);
+    midPos.copy(p0).lerp(p1, 0.5);
+    segQuat.setFromUnitVectors(up, segVec.normalize());
+
+    batch.add(
+      new THREE.CylinderGeometry(rTop, rBottom, len, 10),
+      barkMats[i % 2],
+      i % 2 === 0 ? 'TrunkBarkLight' : 'TrunkBarkDark',
+      { position: midPos, quaternion: segQuat }
+    );
   }
 
   const crownPos = trunkCurve.getPointAt(1);
 
   const coconutMat = new THREE.MeshStandardMaterial({ color: 0x5c3317, roughness: 0.85 });
+  const coconutGeo = new THREE.SphereGeometry(0.14, 10, 10);
   for (let c = 0; c < 3; c++) {
     const cAng = (c / 3) * Math.PI * 2 + 0.4;
-    const coconut = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), coconutMat);
-    coconut.name = `Coconut_${c + 1}`;
-    coconut.scale.set(0.95, 1.12, 0.95);
-    coconut.position.set(
-      crownPos.x + Math.cos(cAng) * 0.16,
-      crownPos.y - 0.1,
-      crownPos.z + Math.sin(cAng) * 0.16
+    batch.add(
+      coconutGeo,
+      coconutMat,
+      'Coconuts',
+      {
+        position: [
+          crownPos.x + Math.cos(cAng) * 0.16,
+          crownPos.y - 0.1,
+          crownPos.z + Math.sin(cAng) * 0.16,
+        ],
+        scale: [0.95, 1.12, 0.95],
+      },
+      false
     );
-    tree.add(coconut);
   }
+  coconutGeo.dispose();
 
   const frondMat = new THREE.MeshStandardMaterial({
     color: 0x16a34a,
@@ -112,22 +126,23 @@ export function buildPalmTreeMesh(leanDir = 1): THREE.Group {
 
   for (let f = 0; f < frondCount; f++) {
     const angle = (f / frondCount) * Math.PI * 2 + (f % 2) * 0.14;
-    const frondGroup = new THREE.Group();
-    frondGroup.name = `Frond_${f + 1}`;
-    frondGroup.position.copy(crownPos);
-    frondGroup.rotation.y = angle;
-    frondGroup.rotation.z = f % 2 === 0 ? 0.2 : -0.05;
-
-    const spine = new THREE.Mesh(spineGeo, stemMat);
-    spine.name = `FrondSpine_${f + 1}`;
-    frondGroup.add(spine);
-
-    const blade = new THREE.Mesh(frondBladeGeo, f % 2 === 0 ? frondMat : frondHighlightMat);
-    blade.name = `FrondBlade_${f + 1}`;
-    frondGroup.add(blade);
-
-    tree.add(frondGroup);
+    const rotZ = f % 2 === 0 ? 0.2 : -0.05;
+    const transform = {
+      position: crownPos,
+      rotation: [0, angle, rotZ] as [number, number, number],
+    };
+    batch.add(spineGeo, stemMat, 'FrondSpines', transform, false);
+    batch.add(
+      frondBladeGeo,
+      f % 2 === 0 ? frondMat : frondHighlightMat,
+      f % 2 === 0 ? 'FrondBladesPrimary' : 'FrondBladesHighlight',
+      transform,
+      false
+    );
   }
+  frondBladeGeo.dispose();
+  spineGeo.dispose();
 
+  batch.flushInto(tree);
   return tree;
 }
