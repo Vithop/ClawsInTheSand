@@ -3,7 +3,15 @@
  * Zero external audio assets required; synthesized in real-time.
  */
 
-import { createNoiseBuffer, playSparkleChime } from './proceduralAudioHelpers';
+import {
+  createNoiseBuffer,
+  playBallBounceSynth,
+  playCatMeowSynth,
+  playCatPurrSynth,
+  playCrabSnapSynth,
+  playDogBarkSynth,
+  playSparkleChime,
+} from './proceduralAudioHelpers';
 
 class SoundManager {
   private ctx: AudioContext | null = null;
@@ -377,62 +385,17 @@ class SoundManager {
     if (this.isMuted || !this.canPlayVocal('cat')) return;
     const ctx = this.initContext();
     if (!ctx) return;
-
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.type = 'sine';
-    // Frequency glide mimicking a friendly meow
-    osc.frequency.setValueAtTime(520, now);
-    osc.frequency.exponentialRampToValueAtTime(820, now + 0.15);
-    osc.frequency.exponentialRampToValueAtTime(560, now + 0.4);
-
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.24, now + 0.08);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-
-    osc.connect(gain);
-    gain.connect(this.getMasterOutput());
-    osc.start(now);
-    osc.stop(now + 0.45);
+    playCatMeowSynth(ctx, this.getMasterOutput());
   }
 
   /**
-   * Warm feline purr + soft chirp when petting Whiskers or Whiskers' 3D paws
+   * Warm feline purr + soft chirp when petting Taboon
    */
   public playCatPurr() {
     if (this.isMuted || !this.canPlayVocal('purr', 220)) return;
     const ctx = this.initContext();
     if (!ctx) return;
-
-    const now = ctx.currentTime;
-    const purrOsc = ctx.createOscillator();
-    const lfo = ctx.createOscillator();
-    const lfoGain = ctx.createGain();
-    const masterGain = ctx.createGain();
-
-    purrOsc.type = 'triangle';
-    purrOsc.frequency.setValueAtTime(115, now);
-
-    lfo.type = 'sine';
-    lfo.frequency.setValueAtTime(24, now);
-    lfoGain.gain.setValueAtTime(0.07, now);
-
-    masterGain.gain.setValueAtTime(0.001, now);
-    masterGain.gain.linearRampToValueAtTime(0.16, now + 0.08);
-    masterGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
-
-    lfo.connect(lfoGain);
-    lfoGain.connect(masterGain.gain);
-    purrOsc.connect(masterGain);
-    masterGain.connect(this.getMasterOutput());
-
-    purrOsc.start(now);
-    lfo.start(now);
-    purrOsc.stop(now + 0.56);
-    lfo.stop(now + 0.56);
-
+    playCatPurrSynth(ctx, this.getMasterOutput());
     this.playCatMeow();
   }
 
@@ -443,23 +406,7 @@ class SoundManager {
     if (this.isMuted || !this.canPlayVocal('crab', 160)) return;
     const ctx = this.initContext();
     if (!ctx) return;
-
-    const now = ctx.currentTime;
-    [0, 0.09].forEach((offset) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(920, now + offset);
-      osc.frequency.exponentialRampToValueAtTime(420, now + offset + 0.045);
-
-      gain.gain.setValueAtTime(0.15, now + offset);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.055);
-
-      osc.connect(gain);
-      gain.connect(this.getMasterOutput());
-      osc.start(now + offset);
-      osc.stop(now + offset + 0.06);
-    });
+    playCrabSnapSynth(ctx, this.getMasterOutput());
   }
 
   /**
@@ -469,23 +416,7 @@ class SoundManager {
     if (this.isMuted) return;
     const ctx = this.initContext();
     if (!ctx) return;
-
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(190, now);
-    osc.frequency.exponentialRampToValueAtTime(340, now + 0.08);
-    osc.frequency.exponentialRampToValueAtTime(150, now + 0.22);
-
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.22, now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-
-    osc.connect(gain);
-    gain.connect(this.getMasterOutput());
-    osc.start(now);
-    osc.stop(now + 0.25);
+    playBallBounceSynth(ctx, this.getMasterOutput());
   }
 
   /**
@@ -496,30 +427,7 @@ class SoundManager {
     if (timeOffset === undefined && !this.canPlayVocal('dog')) return;
     const ctx = this.initContext();
     if (!ctx) return;
-
-    const now = timeOffset || ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(260, now);
-    osc.frequency.exponentialRampToValueAtTime(130, now + 0.14);
-
-    gain.gain.setValueAtTime(0.3, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-
-    // Subtle nasal bark rasp
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(450, now);
-    filter.Q.setValueAtTime(2.0, now);
-
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.getMasterOutput());
-
-    osc.start(now);
-    osc.stop(now + 0.16);
+    playDogBarkSynth(ctx, this.getMasterOutput(), timeOffset);
   }
 
   /**

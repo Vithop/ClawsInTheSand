@@ -57,3 +57,134 @@ export function playSparkleChime(
     osc.stop(startTime + idx * 0.05 + 0.4);
   });
 }
+
+/**
+ * Cat meow vocoder synthesis.
+ */
+export function playCatMeowSynth(ctx: AudioContext, masterOutput: AudioNode): void {
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(520, now);
+  osc.frequency.exponentialRampToValueAtTime(820, now + 0.15);
+  osc.frequency.exponentialRampToValueAtTime(560, now + 0.4);
+
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(0.24, now + 0.08);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+  osc.connect(gain);
+  gain.connect(masterOutput);
+  osc.start(now);
+  osc.stop(now + 0.45);
+}
+
+/**
+ * Warm feline purr LFO synth used when petting Taboon.
+ */
+export function playCatPurrSynth(ctx: AudioContext, masterOutput: AudioNode): void {
+  const now = ctx.currentTime;
+  const purrOsc = ctx.createOscillator();
+  const lfo = ctx.createOscillator();
+  const lfoGain = ctx.createGain();
+  const masterGain = ctx.createGain();
+
+  purrOsc.type = 'triangle';
+  purrOsc.frequency.setValueAtTime(115, now);
+
+  lfo.type = 'sine';
+  lfo.frequency.setValueAtTime(24, now);
+  lfoGain.gain.setValueAtTime(0.07, now);
+
+  masterGain.gain.setValueAtTime(0.001, now);
+  masterGain.gain.linearRampToValueAtTime(0.16, now + 0.08);
+  masterGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+  lfo.connect(lfoGain);
+  lfoGain.connect(masterGain.gain);
+  purrOsc.connect(masterGain);
+  masterGain.connect(masterOutput);
+
+  purrOsc.start(now);
+  lfo.start(now);
+  purrOsc.stop(now + 0.56);
+  lfo.stop(now + 0.56);
+}
+
+/**
+ * Playful tiny shell/pincer double clack when clicking the beach crab.
+ */
+export function playCrabSnapSynth(ctx: AudioContext, masterOutput: AudioNode): void {
+  const now = ctx.currentTime;
+  for (const offset of [0, 0.09]) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(920, now + offset);
+    osc.frequency.exponentialRampToValueAtTime(420, now + offset + 0.045);
+
+    gain.gain.setValueAtTime(0.15, now + offset);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.055);
+
+    osc.connect(gain);
+    gain.connect(masterOutput);
+    osc.start(now + offset);
+    osc.stop(now + offset + 0.06);
+  }
+}
+
+/**
+ * Bouncy hollow rubber thump when clicking the 3D beach ball.
+ */
+export function playBallBounceSynth(ctx: AudioContext, masterOutput: AudioNode): void {
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(190, now);
+  osc.frequency.exponentialRampToValueAtTime(340, now + 0.08);
+  osc.frequency.exponentialRampToValueAtTime(150, now + 0.22);
+
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(0.22, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+  osc.connect(gain);
+  gain.connect(masterOutput);
+  osc.start(now);
+  osc.stop(now + 0.25);
+}
+
+/**
+ * Dog happy bark synthesis.
+ */
+export function playDogBarkSynth(
+  ctx: AudioContext,
+  masterOutput: AudioNode,
+  timeOffset?: number
+): void {
+  const now = timeOffset || ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(260, now);
+  osc.frequency.exponentialRampToValueAtTime(130, now + 0.14);
+
+  gain.gain.setValueAtTime(0.3, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(450, now);
+  filter.Q.setValueAtTime(2.0, now);
+
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(masterOutput);
+
+  osc.start(now);
+  osc.stop(now + 0.16);
+}
