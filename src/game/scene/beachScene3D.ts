@@ -55,6 +55,10 @@ export class BeachScene3D {
   public hoveredCell: number | null = null;
   public isSoftwareGl: boolean;
 
+  private readonly _projVec = new THREE.Vector3();
+  private viewportWidth = 0;
+  private viewportHeight = 0;
+
   private readonly orbit = new BoardOrbitController();
   private readonly souvenirs: SouvenirSceneController;
   private readonly sandEffects: SandEffectsController;
@@ -113,6 +117,8 @@ export class BeachScene3D {
 
   constructor(container: HTMLElement) {
     this.container = container;
+    this.viewportWidth = container.clientWidth;
+    this.viewportHeight = container.clientHeight;
     this.isSoftwareGl = detectSoftwareGl();
 
     const core = createBeachSceneCore(container, this.isSoftwareGl);
@@ -330,16 +336,20 @@ export class BeachScene3D {
     }
   }
 
-  public getCellWorldPos(index: number): THREE.Vector3 {
+  private writeCellWorldPos(index: number, out: THREE.Vector3): THREE.Vector3 {
     const safeIdx = Math.max(0, Math.min(8, Math.trunc(index)));
-    if (this.cellBoxes[safeIdx]) return this.cellBoxes[safeIdx].position.clone();
+    if (this.cellBoxes[safeIdx]) return out.copy(this.cellBoxes[safeIdx].position);
     const size = 1.85;
     const { x, y } = this.boardTexture.getCellCenter(safeIdx);
-    return new THREE.Vector3(
+    return out.set(
       (x / this.boardTexture.size - 0.5) * size,
       0.03,
       -0.2 + (y / this.boardTexture.size - 0.5) * size
     );
+  }
+
+  public getCellWorldPos(index: number): THREE.Vector3 {
+    return this.writeCellWorldPos(index, new THREE.Vector3());
   }
 
   public emitSandParticles(pos: THREE.Vector3, dir: THREE.Vector3, count = 8) {
@@ -393,10 +403,10 @@ export class BeachScene3D {
   }
 
   public getCellScreenPosition(index: number, out: { x: number; y: number }): boolean {
-    const w = this.container.clientWidth;
-    const h = this.container.clientHeight;
+    const w = this.viewportWidth;
+    const h = this.viewportHeight;
     if (w <= 0 || h <= 0) return false;
-    const v = this.getCellWorldPos(index);
+    const v = this.writeCellWorldPos(index, this._projVec);
     v.y = 0.03;
     v.project(this.camera);
     out.x = (v.x * 0.5 + 0.5) * w;
@@ -415,6 +425,8 @@ export class BeachScene3D {
   }
 
   public resize(w: number, h: number) {
+    this.viewportWidth = w;
+    this.viewportHeight = h;
     const aspect = w / (h || 1);
     this.camera.aspect = aspect;
     if (this.cameraMode === 'board') {

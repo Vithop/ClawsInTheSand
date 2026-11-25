@@ -148,16 +148,26 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
   }, [timeOfDay, sceneRef]);
 
   useEffect(() => {
+    if (cameraMode !== 'board') return;
     let raf = 0;
     const pt = { x: 0, y: 0 };
+    const lastX = new Float32Array(9).fill(Number.NaN);
+    const lastY = new Float32Array(9).fill(Number.NaN);
+
     const tick = () => {
       const scene = sceneRef.current;
-      if (scene && cameraMode === 'board') {
+      if (scene) {
         for (let i = 0; i < 9; i++) {
           const el = badgeRefs.current[i];
           if (!el) continue;
           if (scene.getCellScreenPosition(i, pt)) {
-            el.style.transform = `translate(${pt.x - el.offsetWidth / 2}px, ${pt.y - el.offsetHeight / 2}px)`;
+            const dx = Math.abs(pt.x - lastX[i]);
+            const dy = Math.abs(pt.y - lastY[i]);
+            if (Number.isNaN(lastX[i]) || dx >= 0.5 || dy >= 0.5) {
+              lastX[i] = pt.x;
+              lastY[i] = pt.y;
+              el.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+            }
           }
         }
       }
