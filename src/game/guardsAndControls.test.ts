@@ -288,6 +288,14 @@ describe('persistence and telemetry helpers', () => {
         roundsPlayed: 0,
         winStreak: 0,
       });
+      mockStorage.setItem('beach_tictactoe_game_stats_v1', '{}');
+      expect(loadScoreStats()).toEqual({
+        catWins: 0,
+        dogWins: 0,
+        ties: 0,
+        roundsPlayed: 0,
+        winStreak: 0,
+      });
 
       // Storage write failures are swallowed cleanly
       const throwingStorage = {

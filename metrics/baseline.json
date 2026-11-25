@@ -1,14 +1,14 @@
 {
   "meta": {
-    "timestamp": "2026-11-20T20:17:03.800Z",
-    "gitSha": "7efe239",
-    "label": "initial baseline"
+    "timestamp": "2026-11-25T19:48:44.004Z",
+    "gitSha": "c9c027d",
+    "label": "threeJSAssets refactor, devtools tree-shake & draw-call batching"
   },
   "regressionGates": {
     "unitTestsPassed": true,
     "personaExceptions": 0,
-    "coverageStatementsPct": 94.36,
-    "coverageBranchesPct": 89.03,
+    "coverageStatementsPct": 93.94,
+    "coverageBranchesPct": 88.78,
     "consoleAndPageErrors": 0,
     "mobileMaxOverflowPx": 0,
     "a11yCriticalSerious": 0,
@@ -24,19 +24,19 @@
     "hardVsBeginnerDogWinRate": 0.81,
     "threatTensionRate": 0.9975,
     "avgPlies": 7.4339,
-    "benchHardMidOpsPerSec": 15298.67,
-    "benchMediumMidOpsPerSec": 1398725.38,
-    "benchCheckGameResultOpsPerSec": 9234842.06,
-    "inputLatencyP95Ms": 92.6,
-    "timeToCanvasReadyMs": 2470,
-    "webglBoardFrameP95Ms": 216.5,
-    "webglBoardDrawCalls": 428,
-    "webglBoardTriangles": 77738,
-    "webglFpFrameP95Ms": 134,
-    "bundleJsGzipKb": 312.79,
-    "bundleCssGzipKb": 11.16,
+    "benchHardMidOpsPerSec": 15098.77,
+    "benchMediumMidOpsPerSec": 1348893.44,
+    "benchCheckGameResultOpsPerSec": 8991200.19,
+    "inputLatencyP95Ms": 13.6,
+    "timeToCanvasReadyMs": 2636,
+    "webglBoardFrameP95Ms": 156.9,
+    "webglBoardDrawCalls": 113,
+    "webglBoardTriangles": 78042,
+    "webglFpFrameP95Ms": 149.7,
+    "bundleJsGzipKb": 279.95,
+    "bundleCssGzipKb": 11.41,
     "a11yTotalViolationsAllSeverities": 0,
-    "filesOver500Lines": 7,
-    "maxFileLines": 1239
+    "filesOver500Lines": 0,
+    "maxFileLines": 495
   }
 }
