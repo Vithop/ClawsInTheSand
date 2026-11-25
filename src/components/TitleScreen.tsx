@@ -55,7 +55,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
-          {onOpenAnimalEditor && (
+          {__ENABLE_DEVTOOLS__ && onOpenAnimalEditor && (
             <button
               type="button"
               data-testid="open-animal-editor-btn"
@@ -108,7 +108,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
           </button>
 
-          {onOpenDebugDump && (
+          {__ENABLE_DEVTOOLS__ && onOpenDebugDump && (
             <button
               type="button"
               data-testid="title-debug-dump-btn"

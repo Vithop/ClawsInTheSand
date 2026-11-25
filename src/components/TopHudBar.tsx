@@ -258,7 +258,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
           )}
 
           {/* Debug Dump Trigger Button */}
-          {onOpenDebugDump && (
+          {__ENABLE_DEVTOOLS__ && onOpenDebugDump && (
             <button
               type="button"
               data-testid="debug-dump-btn"
@@ -391,7 +391,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
                     Reset Score
                   </button>
                 )}
-                {onOpenAnimalEditor && (
+                {__ENABLE_DEVTOOLS__ && onOpenAnimalEditor && (
                   <button
                     type="button"
                     data-testid="hud-animal-editor-btn"
