@@ -355,8 +355,16 @@ export function stepTaboonFpAction(
       _grabR.set(s.eatTargetPos.x + 0.19, s.eatTargetPos.y + 0.02, s.eatTargetPos.z + 0.04);
       rig.leftPaw.position.lerpVectors(REST_PAW_LEFT, _grabL, ease);
       rig.rightPaw.position.lerpVectors(REST_PAW_RIGHT, _grabR, ease);
-      rig.leftPaw.rotation.set(THREE.MathUtils.lerp(0, 0.2, ease), 0, THREE.MathUtils.lerp(0, -0.25, ease));
-      rig.rightPaw.rotation.set(THREE.MathUtils.lerp(0, 0.2, ease), 0, THREE.MathUtils.lerp(0, 0.25, ease));
+      rig.leftPaw.rotation.set(
+        THREE.MathUtils.lerp(0, 0.2, ease),
+        0,
+        THREE.MathUtils.lerp(0, -0.25, ease)
+      );
+      rig.rightPaw.rotation.set(
+        THREE.MathUtils.lerp(0, 0.2, ease),
+        0,
+        THREE.MathUtils.lerp(0, 0.25, ease)
+      );
       rig.setClawExtension(ease * 0.35);
       if (progress >= 1) {
         s.phase = 'eating_pickup';
@@ -371,8 +379,16 @@ export function stepTaboonFpAction(
       _grabR.set(s.eatTargetPos.x + 0.19, s.eatTargetPos.y + 0.02, s.eatTargetPos.z + 0.04);
       rig.leftPaw.position.lerpVectors(_grabL, MOUTH_LEFT, ease);
       rig.rightPaw.position.lerpVectors(_grabR, MOUTH_RIGHT, ease);
-      rig.leftPaw.rotation.set(THREE.MathUtils.lerp(0.2, -0.35, ease), 0, THREE.MathUtils.lerp(-0.25, -0.38, ease));
-      rig.rightPaw.rotation.set(THREE.MathUtils.lerp(0.2, -0.35, ease), 0, THREE.MathUtils.lerp(0.25, 0.38, ease));
+      rig.leftPaw.rotation.set(
+        THREE.MathUtils.lerp(0.2, -0.35, ease),
+        0,
+        THREE.MathUtils.lerp(-0.25, -0.38, ease)
+      );
+      rig.rightPaw.rotation.set(
+        THREE.MathUtils.lerp(0.2, -0.35, ease),
+        0,
+        THREE.MathUtils.lerp(0.25, 0.38, ease)
+      );
       if (!s.eatPickupFired && progress >= 0.15) {
         s.eatPickupFired = true;
         rig.rightPaw.updateMatrixWorld(true);
@@ -414,8 +430,16 @@ export function stepTaboonFpAction(
     case 'eating_return': {
       rig.leftPaw.position.lerpVectors(MOUTH_LEFT, REST_PAW_LEFT, ease);
       rig.rightPaw.position.lerpVectors(MOUTH_RIGHT, REST_PAW_RIGHT, ease);
-      rig.leftPaw.rotation.set(THREE.MathUtils.lerp(-0.35, 0, ease), 0, THREE.MathUtils.lerp(-0.38, 0, ease));
-      rig.rightPaw.rotation.set(THREE.MathUtils.lerp(-0.35, 0, ease), 0, THREE.MathUtils.lerp(0.38, 0, ease));
+      rig.leftPaw.rotation.set(
+        THREE.MathUtils.lerp(-0.35, 0, ease),
+        0,
+        THREE.MathUtils.lerp(-0.38, 0, ease)
+      );
+      rig.rightPaw.rotation.set(
+        THREE.MathUtils.lerp(-0.35, 0, ease),
+        0,
+        THREE.MathUtils.lerp(0.38, 0, ease)
+      );
       rig.setClawExtension(0);
       return { done: progress >= 1, resetAfterEat: progress >= 1 };
     }

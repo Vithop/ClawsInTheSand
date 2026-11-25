@@ -46,9 +46,7 @@ export class KittenEscapeController {
     this.startShellYaw = souvenirGroup.rotation.y;
 
     this.worldDir.set(this.dir, 0, 0.05).normalize();
-    this.localLand
-      .set(this.dir * 0.56, -0.028, 0.06)
-      .applyAxisAngle(UP_AXIS, -this.startShellYaw);
+    this.localLand.set(this.dir * 0.56, -0.028, 0.06).applyAxisAngle(UP_AXIS, -this.startShellYaw);
     this.localLand.y = -0.028;
 
     this.localVel
@@ -105,7 +103,11 @@ export class KittenEscapeController {
       rig.backRightLeg.rotation.x = 0.45 * leapLift;
       rig.torsoGroup.rotation.x = Math.cos(hopP * Math.PI) * 0.24;
 
-      rig.kittenGroup.rotation.y = THREE.MathUtils.lerp(targetLocalYaw * 0.6, targetLocalYaw, easeHop);
+      rig.kittenGroup.rotation.y = THREE.MathUtils.lerp(
+        targetLocalYaw * 0.6,
+        targetLocalYaw,
+        easeHop
+      );
       rig.kittenGroup.position.set(
         this.localLand.x * easeHop,
         THREE.MathUtils.lerp(0.015, this.localLand.y, hopP) + leapLift * 0.22,
@@ -154,8 +156,7 @@ export class KittenEscapeController {
     this._tailWorld.project(camera);
 
     const exitedHoriz =
-      (this.dir > 0 && this._tailWorld.x > 1.06) ||
-      (this.dir < 0 && this._tailWorld.x < -1.06);
+      (this.dir > 0 && this._tailWorld.x > 1.06) || (this.dir < 0 && this._tailWorld.x < -1.06);
     const farWorld = Math.abs(this._worldPos.x) > 3.6;
 
     return (runT > 0.25 && (exitedHoriz || farWorld)) || this.elapsed > 4.5;
