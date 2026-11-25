@@ -5,36 +5,9 @@ import {
   type McpUiHostContext,
 } from '@modelcontextprotocol/ext-apps/app-with-deps';
 import { z } from 'zod';
+import type { LatestPlaytestSnapshot } from '../types.js';
 
-interface ArchivedDump {
-  dumpId: string;
-  capturedAt: string;
-  playtesterNote: string;
-  activeScreen: string;
-  gameOutcome: string;
-  currentTurn: string;
-  jsonPath: string;
-}
-
-interface CompanionStateSnapshot {
-  hasDump: boolean;
-  workspaceRoot: string;
-  dump: Record<string, unknown> | null;
-  summaryText: string;
-  captureSequence: number;
-  sendSequence: number;
-  sentForThisDump: boolean;
-  sendRequestedAt: string | null;
-  screenshotDataUrl: string | null;
-  companionState: {
-    lastForwardedSendSeq: number;
-    lastForwardedDumpId: string | null;
-  };
-  archives: ArchivedDump[];
-  latestJsonAbsPath: string;
-  latestPngAbsPath: string | null;
-}
-
+type CompanionStateSnapshot = LatestPlaytestSnapshot;
 type ViewTab = 'summary' | 'storage' | 'json' | 'history';
 
 const POLL_INTERVAL_MS = 1250;
