@@ -6,11 +6,11 @@ import {
   type PlaytestSettingsSnapshot,
   type PlaytestUiSnapshot,
   type PlaytestUploadResponse,
-} from '../game/debugDump';
-import { captureGameScreenshotDataUrl } from '../game/debugScreenshot';
-import { isEditableEventTarget } from '../game/keyboardActions';
-import { type RoundState } from '../game/roundStateMachine';
-import { type BeachScene3D } from '../game/scene/beachScene3D';
+} from './debugDump';
+import { captureGameScreenshotDataUrl } from './debugScreenshot';
+import { isEditableEventTarget } from '../../src/game/keyboardActions';
+import { type RoundState } from '../../src/game/roundStateMachine';
+import { type BeachScene3D } from '../../src/game/scene/beachScene3D';
 
 interface UsePlaytestDebugDumpOptions {
   sceneRef: React.MutableRefObject<BeachScene3D | null>;

@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import { soundManager } from '../../audio/soundEffects';
 import { clampDeltaTime } from '../interactionGuards';
 import { isEditableEventTarget } from '../keyboardActions';
-import { buildTaboonFrontLimbSegment, buildTaboonPawMesh } from '../../threeJSAssets/characters/taboonLimbBuilder';
+import {
+  buildTaboonFrontLimbSegment,
+  buildTaboonPawMesh,
+} from '../../threeJSAssets/characters/taboonLimbBuilder';
 import { createTaboonMaterials } from '../../threeJSAssets/characters/taboonMeshBuilder';
 
 export interface ObstacleCollider {

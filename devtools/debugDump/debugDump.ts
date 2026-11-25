@@ -1,10 +1,19 @@
-import { type RoundState, type GameOutcome } from './roundStateMachine';
-import { type GameScoreStats, type SouvenirStats, type SouvenirType } from './souvenirs';
-import { type TimeOfDay } from '../threeJSAssets/environment/beachEnvironment';
-import { type BeachSceneDebugState, type CameraMode } from './scene/beachScene3D';
-import { type SceneTelemetrySnapshot } from './scene/sceneTelemetry';
-import { type BoardState, type Difficulty, type Player, type WinningLine } from './ticTacToe';
-import { LATEST_VERSION_LABEL } from './versionHistory';
+import { type RoundState, type GameOutcome } from '../../src/game/roundStateMachine';
+import {
+  type GameScoreStats,
+  type SouvenirStats,
+  type SouvenirType,
+} from '../../src/game/souvenirs';
+import { type TimeOfDay } from '../../src/threeJSAssets/environment/beachEnvironment';
+import { type BeachSceneDebugState, type CameraMode } from '../../src/game/scene/beachScene3D';
+import { type SceneTelemetrySnapshot } from '../../src/game/scene/sceneTelemetry';
+import {
+  type BoardState,
+  type Difficulty,
+  type Player,
+  type WinningLine,
+} from '../../src/game/ticTacToe';
+import { LATEST_VERSION_LABEL } from '../../src/game/versionHistory';
 
 const MAX_CONSOLE_ENTRIES = 60;
 const MAX_ARG_CHARS = 500;

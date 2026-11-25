@@ -5,7 +5,7 @@ import {
   type PoseExportJson,
   type RigControllerHandle,
   type RigJointInfo,
-} from '../threeJSAssets/shared/rigTypes';
+} from '../../src/threeJSAssets/shared/rigTypes';
 
 export type RigInspectableCharacter = RigControllerHandle;
 
@@ -24,7 +24,7 @@ export const AnimationInspector: React.FC<AnimationInspectorProps> = ({
   devMode = false,
   defaultOpen = false,
 }) => {
-  const isEnabled = import.meta.env.DEV || devMode;
+  const isEnabled = __ENABLE_DEVTOOLS__ || devMode;
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [target, setTarget] = useState<'cat' | 'dog'>('cat');
   const [speed, setSpeed] = useState(1.0);

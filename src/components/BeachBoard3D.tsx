@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   getBoardThreatState,
   type BoardState,
@@ -8,7 +8,14 @@ import {
 import { BeachScene3D, type CameraMode } from '../game/scene/beachScene3D';
 import { type TimeOfDay } from '../threeJSAssets/environment/beachEnvironment';
 import { type SouvenirType } from '../game/souvenirs';
-import { AnimationInspector } from './AnimationInspector';
+
+const LazyAnimationInspector = __ENABLE_DEVTOOLS__
+  ? lazy(() =>
+      import('@devtools/rigInspector/AnimationInspector').then((m) => ({
+        default: m.AnimationInspector,
+      }))
+    )
+  : null;
 
 interface BeachBoard3DProps {
   board: BoardState;
@@ -301,7 +308,7 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
       )}
 
       {/* Dev-only Animation Inspector Toggle & Panel */}
-      {import.meta.env.DEV && (
+      {__ENABLE_DEVTOOLS__ && LazyAnimationInspector && (
         <>
           <div className="fixed bottom-20 right-4 z-30 pointer-events-auto">
             <button
@@ -314,11 +321,14 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
             </button>
           </div>
           {showAnimInspector && sceneInstance && (
-            <AnimationInspector
-              catPaws={sceneInstance.catPaws}
-              dog={sceneInstance.dog}
-              defaultOpen={true}
-            />
+            <Suspense fallback={null}>
+              <LazyAnimationInspector
+                catPaws={sceneInstance.catPaws}
+                dog={sceneInstance.dog}
+                devMode={true}
+                defaultOpen={true}
+              />
+            </Suspense>
           )}
         </>
       )}

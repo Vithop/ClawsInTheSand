@@ -4,12 +4,21 @@ import path from 'path';
 import { defineConfig } from 'vite';
 import { playtestDumpPlugin } from './scripts/vitePlaytestDumpPlugin.ts';
 
-export default defineConfig(() => {
+export default defineConfig(({ command, mode }) => {
+  const enableDevtools =
+    process.env.VITE_ENABLE_DEVTOOLS !== undefined
+      ? process.env.VITE_ENABLE_DEVTOOLS === 'true'
+      : command === 'serve' || mode === 'devtools';
+
   return {
     plugins: [react(), tailwindcss(), playtestDumpPlugin()],
+    define: {
+      __ENABLE_DEVTOOLS__: JSON.stringify(enableDevtools),
+    },
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
+        '@devtools': path.resolve(import.meta.dirname, 'devtools'),
       },
     },
     server: {

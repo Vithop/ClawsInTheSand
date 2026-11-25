@@ -1,8 +1,11 @@
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
-import { installDebugConsoleTracker } from './game/debugDump';
 import './index.css';
 
-installDebugConsoleTracker();
+if (__ENABLE_DEVTOOLS__) {
+  void import('@devtools/debugDump/debugDump').then((mod) => {
+    mod.installDebugConsoleTracker();
+  });
+}
 
 createRoot(document.getElementById('root')!).render(<App />);

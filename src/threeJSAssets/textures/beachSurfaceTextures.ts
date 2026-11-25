@@ -211,4 +211,3 @@ export function createFoamNoiseTexture(size = 256): THREE.CanvasTexture {
   texture.needsUpdate = true;
   return texture;
 }
-

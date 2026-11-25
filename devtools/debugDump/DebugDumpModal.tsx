@@ -5,8 +5,8 @@ import {
   triggerFileDownload,
   type PlaytestDumpPayload,
   type PlaytestUploadResponse,
-} from '../game/debugDump';
-import { useModalFocusTrap } from './useModalFocusTrap';
+} from './debugDump';
+import { useModalFocusTrap } from '../../src/components/useModalFocusTrap';
 
 type DumpTab = 'summary' | 'gameplay' | 'storage' | 'scene';
 

@@ -7,7 +7,7 @@ import {
   readBrowserStorageSnapshot,
   sendPlaytestDumpToServer,
 } from './debugDump';
-import { createInitialRoundState } from './roundStateMachine';
+import { createInitialRoundState } from '../../src/game/roundStateMachine';
 
 function makeRoundState(inTitleScreen = false) {
   return createInitialRoundState({

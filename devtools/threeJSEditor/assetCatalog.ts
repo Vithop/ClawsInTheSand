@@ -1,7 +1,10 @@
 import * as THREE from 'three';
-import { DogCharacter } from '../../threeJSAssets/characters/dogCharacter';
-import { TaboonCharacter } from '../../threeJSAssets/characters/taboonCharacter';
-import { buildCrabMesh, buildSeagullMesh } from '../../threeJSAssets/environment/beachEnvironment';
+import { DogCharacter } from '../../src/threeJSAssets/characters/dogCharacter';
+import { TaboonCharacter } from '../../src/threeJSAssets/characters/taboonCharacter';
+import {
+  buildCrabMesh,
+  buildSeagullMesh,
+} from '../../src/threeJSAssets/environment/beachEnvironment';
 import {
   buildBeachBallMesh,
   buildOctopusMesh,
@@ -11,16 +14,22 @@ import {
   buildSpiralConchMesh,
   buildStarfishMesh,
   buildVolleyballNetMesh,
-} from '../../threeJSAssets/environment/beachProps';
-import { populateSouvenirGroup } from '../../threeJSAssets/souvenirs/souvenirMeshBuilder';
-import { createKittenStudioAdapter, type KittenRigController } from '../../threeJSAssets/souvenirs/kittenSouvenirBuilder';
-import { type AnimationPreset, type RigControllerHandle } from '../../threeJSAssets/shared/rigTypes';
+} from '../../src/threeJSAssets/environment/beachProps';
+import { populateSouvenirGroup } from '../../src/threeJSAssets/souvenirs/souvenirMeshBuilder';
+import {
+  createKittenStudioAdapter,
+  type KittenRigController,
+} from '../../src/threeJSAssets/souvenirs/kittenSouvenirBuilder';
+import {
+  type AnimationPreset,
+  type RigControllerHandle,
+} from '../../src/threeJSAssets/shared/rigTypes';
 
 export type { RigControllerHandle };
 
 export type AssetCategory = 'characters' | 'souvenirs' | 'props';
 
-export type AnimalId =
+export type AssetId =
   | 'dog'
   | 'taboon'
   | 'shark'
@@ -37,8 +46,10 @@ export type AnimalId =
   | 'starfish'
   | 'conch';
 
-export interface AnimalMetadata {
-  id: AnimalId;
+export type AnimalId = AssetId;
+
+export interface AssetMetadata {
+  id: AssetId;
   category: AssetCategory;
   label: string;
   emoji: string;
@@ -50,13 +61,15 @@ export interface AnimalMetadata {
   rigPresets?: AnimationPreset[];
 }
 
-export const ANIMAL_CATALOG: AnimalMetadata[] = [
+export type AnimalMetadata = AssetMetadata;
+
+export const ASSET_CATALOG: AssetMetadata[] = [
   {
     id: 'dog',
     category: 'characters',
     label: 'Buster (Dog)',
     emoji: '🐶',
-    sourceFile: 'src/game/three/dogCharacter.ts',
+    sourceFile: 'src/threeJSAssets/characters/dogCharacter.ts',
     defaultCameraPos: [1.35, 0.95, 1.85],
     defaultTarget: [0, 0.55, 0],
     description:
@@ -68,7 +81,7 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     category: 'characters',
     label: 'Taboon (Cat)',
     emoji: '🐆',
-    sourceFile: 'src/game/three/taboonCharacter.ts & taboonMeshBuilder.ts',
+    sourceFile: 'src/threeJSAssets/characters/taboonCharacter.ts',
     defaultCameraPos: [1.35, 0.78, 1.65],
     defaultTarget: [0, 0.32, 0.02],
     description:
@@ -81,7 +94,7 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     category: 'characters',
     label: 'Shark',
     emoji: '🦈',
-    sourceFile: 'src/game/three/beachSeaCreatures.ts',
+    sourceFile: 'src/threeJSAssets/environment/beachSeaCreatures.ts',
     defaultCameraPos: [1.45, 0.85, 1.65],
     defaultTarget: [0, 0.28, 0],
     description:
@@ -92,7 +105,7 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     category: 'characters',
     label: 'Octopus',
     emoji: '🐙',
-    sourceFile: 'src/game/three/beachSeaCreatures.ts',
+    sourceFile: 'src/threeJSAssets/environment/beachSeaCreatures.ts',
     defaultCameraPos: [1.25, 0.8, 1.45],
     defaultTarget: [0, 0.25, 0],
     description:
@@ -103,7 +116,7 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     category: 'characters',
     label: 'Beach Crab',
     emoji: '🦀',
-    sourceFile: 'src/game/three/beachEnvironment.ts',
+    sourceFile: 'src/threeJSAssets/environment/beachEnvironment.ts',
     defaultCameraPos: [0.55, 0.4, 0.65],
     defaultTarget: [0, 0.05, 0],
     description: 'Scuttling red beach companion beside the sandcastle with snap hop reaction.',
@@ -113,7 +126,7 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     category: 'characters',
     label: 'Seagull',
     emoji: '🕊️',
-    sourceFile: 'src/game/three/beachEnvironment.ts',
+    sourceFile: 'src/threeJSAssets/environment/beachEnvironment.ts',
     defaultCameraPos: [0.85, 0.65, 1.05],
     defaultTarget: [0, 0.25, 0],
     description: 'Soaring coastal seagull with animated flapping wings.',
@@ -123,7 +136,7 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     category: 'souvenirs',
     label: 'Kitten in Shell',
     emoji: '🐚',
-    sourceFile: 'src/game/three/kittenSouvenirBuilder.ts',
+    sourceFile: 'src/threeJSAssets/souvenirs/kittenSouvenirBuilder.ts',
     defaultCameraPos: [0.65, 0.45, 0.78],
     defaultTarget: [0, 0.14, 0.08],
     description:
@@ -136,7 +149,7 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     category: 'souvenirs',
     label: 'Fish Souvenir',
     emoji: '🐟',
-    sourceFile: 'src/game/three/souvenirMeshBuilder.ts',
+    sourceFile: 'src/threeJSAssets/souvenirs/souvenirMeshBuilder.ts',
     defaultCameraPos: [0.55, 0.4, 0.65],
     defaultTarget: [0, 0.1, 0],
     description:
@@ -147,7 +160,7 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     category: 'souvenirs',
     label: "Buster's Bone",
     emoji: '🦴',
-    sourceFile: 'src/game/three/souvenirMeshBuilder.ts',
+    sourceFile: 'src/threeJSAssets/souvenirs/souvenirMeshBuilder.ts',
     defaultCameraPos: [0.55, 0.4, 0.65],
     defaultTarget: [0, 0.1, 0],
     description: 'Clean sculpted dog-win biscuit bone souvenir.',
@@ -157,7 +170,7 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     category: 'props',
     label: 'Volleyball Match',
     emoji: '🏐',
-    sourceFile: 'src/game/three/beachSeaCreatures.ts',
+    sourceFile: 'src/threeJSAssets/environment/beachSeaCreatures.ts',
     defaultCameraPos: [3.2, 2.1, 4.6],
     defaultTarget: [0, 0.75, 0],
     description:
@@ -168,7 +181,7 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     category: 'props',
     label: 'Beach Ball',
     emoji: '🏖️',
-    sourceFile: 'src/game/three/beachSceneryMeshes.ts',
+    sourceFile: 'src/threeJSAssets/environment/beachSceneryMeshes.ts',
     defaultCameraPos: [0.85, 0.55, 0.95],
     defaultTarget: [0, 0.22, 0],
     description: 'Striped playground beach ball with bounce and spin animation.',
@@ -178,7 +191,7 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     category: 'props',
     label: 'Sandcastle',
     emoji: '🏰',
-    sourceFile: 'src/game/three/beachSceneryMeshes.ts',
+    sourceFile: 'src/threeJSAssets/environment/beachSceneryMeshes.ts',
     defaultCameraPos: [1.15, 0.78, 1.35],
     defaultTarget: [0, 0.2, 0],
     description:
@@ -189,7 +202,7 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     category: 'props',
     label: 'Palm Tree',
     emoji: '🌴',
-    sourceFile: 'src/game/three/beachSceneryMeshes.ts',
+    sourceFile: 'src/threeJSAssets/environment/palmTreeMeshBuilder.ts',
     defaultCameraPos: [5.8, 4.2, 7.2],
     defaultTarget: [0.25, 2.35, 0],
     description:
@@ -200,7 +213,7 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     category: 'props',
     label: 'Starfish',
     emoji: '⭐',
-    sourceFile: 'src/game/three/beachSceneryMeshes.ts',
+    sourceFile: 'src/threeJSAssets/environment/beachSceneryMeshes.ts',
     defaultCameraPos: [0.45, 0.45, 0.45],
     defaultTarget: [0, 0.02, 0],
     description: 'Pink five-armed coastal starfish sand decoration.',
@@ -210,19 +223,23 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
     category: 'props',
     label: 'Spiral Conch',
     emoji: '🐚',
-    sourceFile: 'src/game/three/beachSceneryMeshes.ts',
+    sourceFile: 'src/threeJSAssets/environment/beachSceneryMeshes.ts',
     defaultCameraPos: [0.45, 0.35, 0.45],
     defaultTarget: [0, 0.05, 0],
     description: 'Pastel spiral conch seashell sand decoration.',
   },
 ];
 
-export interface LoadedAnimalInstance {
+export const ANIMAL_CATALOG = ASSET_CATALOG;
+
+export interface LoadedAssetInstance {
   root: THREE.Group;
   update: (dt: number, totalTime: number) => void;
   rig?: RigControllerHandle;
   dispose?: () => void;
 }
+
+export type LoadedAnimalInstance = LoadedAssetInstance;
 
 function assignFriendlyNames(root: THREE.Object3D) {
   let meshIdx = 0;
@@ -235,9 +252,9 @@ function assignFriendlyNames(root: THREE.Object3D) {
 
 /**
  * Instantiates any game character, souvenir, or beach prop centered near the origin
- * for inspection, animation testing, and design editing in the Three.js Asset Editor.
+ * for inspection, animation testing, and design editing in the Three.js Asset Studio.
  */
-export function createEditorAnimal(id: AnimalId): LoadedAnimalInstance {
+export function createEditorAsset(id: AssetId): LoadedAssetInstance {
   const root = new THREE.Group();
   root.name = `AssetRoot_${id}`;
 
@@ -472,3 +489,5 @@ export function createEditorAnimal(id: AnimalId): LoadedAnimalInstance {
     },
   };
 }
+
+export const createEditorAnimal = createEditorAsset;

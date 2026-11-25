@@ -4,13 +4,17 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   plugins: [react()],
+  define: {
+    __ENABLE_DEVTOOLS__: true,
+  },
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, '.'),
+      '@devtools': path.resolve(import.meta.dirname, 'devtools'),
     },
   },
   test: {
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'devtools/**/*.test.{ts,tsx}'],
     environment: 'node',
     coverage: {
       provider: 'v8',

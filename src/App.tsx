@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import { getBoardThreatState } from './game/ticTacToe';
 import { KEY_HINTS_NOTICES, TIME_MODE_NOTICES } from './game/bannerCopy';
 import { soundManager } from './audio/soundEffects';
@@ -16,32 +16,27 @@ import { TopHudBar } from './components/TopHudBar';
 import { TitleScreen } from './components/TitleScreen';
 import { SouvenirModal } from './components/SouvenirModal';
 import { VersionedImprovementsModal } from './components/VersionedImprovementsModal';
-import { AnimalEditor } from './components/AnimalEditor';
-import { DebugDumpModal } from './components/DebugDumpModal';
-import { ANIMAL_CATALOG, type AnimalId } from './game/three/animalFactory';
 import { useBeachGameControls } from './hooks/useBeachGameControls';
 import { useBeachSettings } from './hooks/useBeachSettings';
 import { useCompanionBond } from './hooks/useCompanionBond';
 import { useMoodEmotes } from './hooks/useMoodEmotes';
-import { usePlaytestDebugDump } from './hooks/usePlaytestDebugDump';
 import { useRoundController } from './hooks/useRoundController';
 
 const TIME_MODES: TimeOfDay[] = ['sunny', 'sunset', 'starlight'];
 
-function getInitialEditorAnimal(): AnimalId {
-  if (typeof window === 'undefined') return 'dog';
-  const raw = new URLSearchParams(window.location.search).get('animal');
-  const param = raw === 'cat' ? 'taboon' : raw;
-  return ANIMAL_CATALOG.some((a) => a.id === param) ? (param as AnimalId) : 'dog';
+const LazyDevToolsHost = __ENABLE_DEVTOOLS__ ? lazy(() => import('@devtools/DevToolsHost')) : null;
+
+interface DevToolsControlBridge {
+  triggerDebugDump: () => void;
+  closeDebugDump: () => void;
 }
 
 export default function App() {
-  const [isAnimalEditorOpen, setIsAnimalEditorOpen] = useState<boolean>(() => {
-    return typeof window !== 'undefined'
-      ? new URLSearchParams(window.location.search).get('editor') === '1'
-      : false;
+  const [isEditorOpen, setIsEditorOpen] = useState<boolean>(() => {
+    if (!__ENABLE_DEVTOOLS__ || typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('editor') === '1';
   });
-  const [initialEditorAnimal] = useState<AnimalId>(getInitialEditorAnimal);
+  const [isDebugModalOpen, setIsDebugModalOpen] = useState(false);
 
   const [inTitleScreen, setInTitleScreen] = useState<boolean>(() => {
     return typeof window !== 'undefined'
@@ -78,10 +73,8 @@ export default function App() {
   const [isImprovementsOpen, setIsImprovementsOpen] = useState(false);
 
   const sceneRef = useRef<BeachScene3D | null>(null);
-  const editorCaptureRef = useRef<(() => string | null) | null>(null);
-  const registerEditorCapture = useCallback((fn: (() => string | null) | null) => {
-    editorCaptureRef.current = fn;
-  }, []);
+  const devtoolsControlsRef = useRef<DevToolsControlBridge | null>(null);
+
   const { emotes, spawnEmotes } = useMoodEmotes();
   const { bondCount, recentlyPetted, handlePetCharacter } = useCompanionBond({
     sceneRef,
@@ -194,54 +187,35 @@ export default function App() {
     });
   }, [setShowKeyHints]);
 
-  const {
-    isDebugModalOpen,
-    isDebugOpenRaw,
-    isUploading,
-    dump,
-    screenshotDataUrl,
-    uploadResult,
-    triggerDebugDump,
-    retakeScreenshot,
-    sendWithNote,
-    closeDebugDump,
-  } = usePlaytestDebugDump({
-    sceneRef,
-    editorCaptureRef,
-    roundStateRef,
-    settings: {
-      difficulty,
-      timeOfDay,
-      isMuted,
-      firstMover,
-      reducedMotion,
-      turboMode,
-      twoPlayerMode,
-      cameraMode,
-      showKeyHints,
-    },
-    ui: {
-      inTitleScreen,
-      isAnimalEditorOpen,
-      photoMode,
-      showInfoBanner,
-      isBagModalOpen,
-      isImprovementsOpen,
-      bannerNotice: bannerNotice ?? '',
-      bondCount,
-      recentlyPetted,
-    },
-    setBannerNotice,
-  });
+  const triggerDebugDump = useCallback(() => {
+    devtoolsControlsRef.current?.triggerDebugDump();
+  }, []);
 
-  const hasModalOpen = isBagModalOpen || isImprovementsOpen || showInfoBanner || isDebugOpenRaw;
+  const handleOpenEditor = useCallback(() => {
+    setIsEditorOpen(true);
+  }, []);
+
+  const handleExitEditor = useCallback(() => {
+    setIsEditorOpen(false);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('editor');
+      url.searchParams.delete('asset');
+      url.searchParams.delete('animal');
+      window.history.replaceState({}, '', url.toString());
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const hasModalOpen = isBagModalOpen || isImprovementsOpen || showInfoBanner || isDebugModalOpen;
   const closeOverlays = useCallback(() => {
     setIsBagModalOpen(false);
     setIsImprovementsOpen(false);
     setShowInfoBanner(false);
     setPhotoMode(false);
-    closeDebugDump();
-  }, [closeDebugDump]);
+    devtoolsControlsRef.current?.closeDebugDump();
+  }, []);
 
   useBeachGameControls({
     inTitleScreen,
@@ -268,54 +242,53 @@ export default function App() {
     onCloseOverlays: closeOverlays,
   });
 
-  const handleExitAnimalEditor = useCallback(() => {
-    setIsAnimalEditorOpen(false);
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('editor');
-      url.searchParams.delete('animal');
-      window.history.replaceState({}, '', url.toString());
-    } catch {
-      // ignore
-    }
-  }, []);
-
-  const debugDumpModalElement = (
-    <DebugDumpModal
-      key={dump?.dumpId ?? 'empty'}
-      isOpen={isDebugModalOpen}
-      dump={dump}
-      screenshotDataUrl={screenshotDataUrl}
-      uploadResult={uploadResult}
-      isUploading={isUploading}
-      onClose={closeDebugDump}
-      onRetakeScreenshot={retakeScreenshot}
-      onSendWithNote={sendWithNote}
-    />
-  );
-
-  if (isAnimalEditorOpen) {
-    return (
-      <>
-        <AnimalEditor
-          initialAnimal={initialEditorAnimal}
-          onExit={handleExitAnimalEditor}
-          onRegisterCapture={registerEditorCapture}
+  const devtoolsOverlay =
+    __ENABLE_DEVTOOLS__ && LazyDevToolsHost ? (
+      <Suspense
+        fallback={
+          isEditorOpen ? (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950 text-amber-300 text-sm font-bold">
+              Loading 3D Asset Studio...
+            </div>
+          ) : null
+        }
+      >
+        <LazyDevToolsHost
+          isEditorOpen={isEditorOpen}
+          onExitEditor={handleExitEditor}
+          sceneRef={sceneRef}
+          roundStateRef={roundStateRef}
+          settings={{
+            difficulty,
+            timeOfDay,
+            isMuted,
+            firstMover,
+            reducedMotion,
+            turboMode,
+            twoPlayerMode,
+            cameraMode,
+            showKeyHints,
+          }}
+          ui={{
+            inTitleScreen,
+            isAnimalEditorOpen: isEditorOpen,
+            photoMode,
+            showInfoBanner,
+            isBagModalOpen,
+            isImprovementsOpen,
+            bannerNotice: bannerNotice ?? '',
+            bondCount,
+            recentlyPetted,
+          }}
+          setBannerNotice={setBannerNotice}
+          controlsRef={devtoolsControlsRef}
+          onDebugOpenChange={setIsDebugModalOpen}
         />
-        <button
-          type="button"
-          data-testid="editor-debug-dump-btn"
-          aria-label="Capture Playtest Debug Dump [Shift+D]"
-          title="Capture Debug Dump + Screenshot [Shift+D / F9]"
-          onClick={triggerDebugDump}
-          className="fixed bottom-3 right-3 z-40 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-900/90 hover:bg-amber-600 text-amber-200 hover:text-stone-950 border border-amber-400/40 text-xs font-bold shadow-lg cursor-pointer"
-        >
-          <span aria-hidden="true">🐞</span>
-          <span>Dump</span>
-        </button>
-        {debugDumpModalElement}
-      </>
-    );
+      </Suspense>
+    ) : null;
+
+  if (__ENABLE_DEVTOOLS__ && isEditorOpen) {
+    return devtoolsOverlay;
   }
 
   if (inTitleScreen) {
@@ -330,10 +303,10 @@ export default function App() {
           totalSouvenirs={roundState.souvenirStats.total}
           twoPlayerMode={twoPlayerMode}
           onToggleTwoPlayerMode={handleToggleTwoPlayerMode}
-          onOpenAnimalEditor={() => setIsAnimalEditorOpen(true)}
-          onOpenDebugDump={triggerDebugDump}
+          onOpenAnimalEditor={__ENABLE_DEVTOOLS__ ? handleOpenEditor : undefined}
+          onOpenDebugDump={__ENABLE_DEVTOOLS__ ? triggerDebugDump : undefined}
         />
-        {debugDumpModalElement}
+        {devtoolsOverlay}
       </>
     );
   }
@@ -418,9 +391,9 @@ export default function App() {
             onRequestHint={handleRequestHint}
             canRequestHint={isInteractive && !twoPlayerMode}
             onTogglePhotoMode={() => setPhotoMode(true)}
-            onOpenAnimalEditor={() => setIsAnimalEditorOpen(true)}
+            onOpenAnimalEditor={__ENABLE_DEVTOOLS__ ? handleOpenEditor : undefined}
             onReturnHome={handleReturnHome}
-            onOpenDebugDump={triggerDebugDump}
+            onOpenDebugDump={__ENABLE_DEVTOOLS__ ? triggerDebugDump : undefined}
           />
 
           <MoodEmoteOverlay emotes={emotes} />
@@ -482,7 +455,7 @@ export default function App() {
         isOpen={isImprovementsOpen}
         onClose={() => setIsImprovementsOpen(false)}
       />
-      {debugDumpModalElement}
+      {devtoolsOverlay}
     </div>
   );
 }

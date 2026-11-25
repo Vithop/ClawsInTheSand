@@ -46,7 +46,7 @@ export default tseslint.config(
   },
   {
     // Dev-only 3D rig/material inspectors intentionally mutate Three.js objects directly
-    files: ['src/components/AnimalEditor.tsx', 'src/components/AnimationInspector.tsx'],
+    files: ['devtools/threeJSEditor/**/*.{ts,tsx}', 'devtools/rigInspector/AnimationInspector.tsx'],
     rules: {
       'react-hooks/refs': 'off',
       'react-hooks/immutability': 'off',

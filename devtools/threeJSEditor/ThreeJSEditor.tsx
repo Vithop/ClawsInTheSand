@@ -4,14 +4,14 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import {
-  ANIMAL_CATALOG,
-  type AnimalId,
+  ASSET_CATALOG,
   type AssetCategory,
-  createEditorAnimal,
-  type LoadedAnimalInstance,
-} from '../game/three/animalFactory';
-import { type AnimationPreset } from '../threeJSAssets/shared/rigTypes';
-import { disposeObject3DResources } from '../threeJSAssets/shared/resourceDisposer';
+  type AssetId,
+  createEditorAsset,
+  type LoadedAssetInstance,
+} from './assetCatalog';
+import { type AnimationPreset } from '../../src/threeJSAssets/shared/rigTypes';
+import { disposeObject3DResources } from '../../src/threeJSAssets/shared/resourceDisposer';
 import {
   ArrowLeft,
   Box,
@@ -33,8 +33,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 
-interface AnimalEditorProps {
-  initialAnimal?: AnimalId;
+interface ThreeJSEditorProps {
+  initialAsset?: AssetId;
   onExit: () => void;
   onRegisterCapture?: (captureFn: (() => string | null) | null) => void;
 }
@@ -92,12 +92,12 @@ function getMeshMaterial(
   return null;
 }
 
-export const AnimalEditor: React.FC<AnimalEditorProps> = ({
-  initialAnimal = 'dog',
+export const ThreeJSEditor: React.FC<ThreeJSEditorProps> = ({
+  initialAsset = 'dog',
   onExit,
   onRegisterCapture,
 }) => {
-  const [animalId, setAnimalId] = useState<AnimalId>(initialAnimal);
+  const [assetId, setAssetId] = useState<AssetId>(initialAsset);
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [gizmoMode, setGizmoMode] = useState<GizmoMode>('translate');
   const [isAnimating, setIsAnimating] = useState(true);
@@ -123,7 +123,7 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const orbitRef = useRef<OrbitControls | null>(null);
   const transformRef = useRef<TransformControls | null>(null);
-  const animalInstanceRef = useRef<LoadedAnimalInstance | null>(null);
+  const assetInstanceRef = useRef<LoadedAssetInstance | null>(null);
   const boxHelperRef = useRef<THREE.BoxHelper | null>(null);
   const gridHelperRef = useRef<THREE.GridHelper | null>(null);
   const axesHelperRef = useRef<THREE.AxesHelper | null>(null);
@@ -136,13 +136,13 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
   const animSpeedRef = useRef(animSpeed);
   useEffect(() => {
     animSpeedRef.current = animSpeed;
-    animalInstanceRef.current?.rig?.setAnimationSpeed(animSpeed);
+    assetInstanceRef.current?.rig?.setAnimationSpeed(animSpeed);
   }, [animSpeed]);
 
   const scrubPhaseRef = useRef(scrubPhase);
   useEffect(() => {
     scrubPhaseRef.current = scrubPhase;
-    const rig = animalInstanceRef.current?.rig;
+    const rig = assetInstanceRef.current?.rig;
     if (rig) {
       rig.setScrubPhase(scrubPhase);
     }
@@ -162,33 +162,34 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
   }, [showBBox, selectedUuid]);
 
   const activeMeta = useMemo(
-    () => ANIMAL_CATALOG.find((a) => a.id === animalId) ?? ANIMAL_CATALOG[0],
-    [animalId]
+    () => ASSET_CATALOG.find((a) => a.id === assetId) ?? ASSET_CATALOG[0],
+    [assetId]
   );
 
   const filteredCatalog = useMemo(
     () =>
       categoryFilter === 'all'
-        ? ANIMAL_CATALOG
-        : ANIMAL_CATALOG.filter((item) => item.category === categoryFilter),
+        ? ASSET_CATALOG
+        : ASSET_CATALOG.filter((item) => item.category === categoryFilter),
     [categoryFilter]
   );
 
-  // Sync URL query param ?animal= for easy sharing/focusing
+  // Sync URL query param ?asset= for easy sharing/focusing
   useEffect(() => {
     try {
       const url = new URL(window.location.href);
       url.searchParams.set('editor', '1');
-      url.searchParams.set('animal', animalId);
+      url.searchParams.set('asset', assetId);
+      url.searchParams.delete('animal');
       window.history.replaceState({}, '', url.toString());
     } catch {
       // ignore
     }
-  }, [animalId]);
+  }, [assetId]);
 
   const selectedObj = useMemo(() => {
-    if (!selectedUuid || !animalInstanceRef.current) return null;
-    return animalInstanceRef.current.root.getObjectByProperty('uuid', selectedUuid) ?? null;
+    if (!selectedUuid || !assetInstanceRef.current) return null;
+    return assetInstanceRef.current.root.getObjectByProperty('uuid', selectedUuid) ?? null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedUuid, treeNodes, inspectorTick]);
 
@@ -286,7 +287,7 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
       const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
       if (moved > 4) return;
       if (transform.dragging) return;
-      const instance = animalInstanceRef.current;
+      const instance = assetInstanceRef.current;
       if (!instance) return;
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -320,7 +321,7 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
     const tick = (now: number) => {
       const rawDt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
-      const instance = animalInstanceRef.current;
+      const instance = assetInstanceRef.current;
 
       if (instance) {
         if (scrubPhaseRef.current !== null) {
@@ -387,14 +388,14 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
     const transform = transformRef.current;
     if (!scene || !camera || !orbit || !transform) return;
 
-    if (animalInstanceRef.current) {
+    if (assetInstanceRef.current) {
       transform.detach();
-      scene.remove(animalInstanceRef.current.root);
-      disposeObject3DResources(animalInstanceRef.current.root);
-      animalInstanceRef.current = null;
+      scene.remove(assetInstanceRef.current.root);
+      disposeObject3DResources(assetInstanceRef.current.root);
+      assetInstanceRef.current = null;
     }
 
-    const instance = createEditorAnimal(animalId);
+    const instance = createEditorAsset(assetId);
     instance.root.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
         obj.castShadow = true;
@@ -402,14 +403,14 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
       }
     });
     scene.add(instance.root);
-    animalInstanceRef.current = instance;
+    assetInstanceRef.current = instance;
 
     // Reset animation state for newly loaded asset
     setScrubPhase(null);
     setActivePreset('idle');
     instance.rig?.setAnimationSpeed(animSpeedRef.current);
 
-    const meta = ANIMAL_CATALOG.find((a) => a.id === animalId) ?? ANIMAL_CATALOG[0];
+    const meta = ASSET_CATALOG.find((a) => a.id === assetId) ?? ASSET_CATALOG[0];
     camera.position.set(...meta.defaultCameraPos);
     orbit.target.set(...meta.defaultTarget);
     orbit.update();
@@ -419,13 +420,13 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
     const firstChild = instance.root.children[0] ?? instance.root;
     setSelectedUuid(firstChild.uuid);
     setInspectorTick((t) => t + 1);
-  }, [animalId, resetNonce]);
+  }, [assetId, resetNonce]);
 
   // Attach TransformControls + BoxHelper to selected object
   useEffect(() => {
     const transform = transformRef.current;
     const boxHelper = boxHelperRef.current;
-    const instance = animalInstanceRef.current;
+    const instance = assetInstanceRef.current;
     if (!transform || !boxHelper || !instance) return;
 
     const obj = selectedUuid ? instance.root.getObjectByProperty('uuid', selectedUuid) : null;
@@ -461,7 +462,7 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
   }, [showAxes]);
 
   useEffect(() => {
-    const instance = animalInstanceRef.current;
+    const instance = assetInstanceRef.current;
     if (!instance) return;
     instance.root.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
@@ -521,13 +522,13 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
     setScrubPhase(null);
     setIsAnimating(true);
     setActivePreset(preset);
-    animalInstanceRef.current?.rig?.triggerPreset(preset);
+    assetInstanceRef.current?.rig?.triggerPreset(preset);
   };
 
   const handleTriggerPet = () => {
     setScrubPhase(null);
     setIsAnimating(true);
-    animalInstanceRef.current?.rig?.triggerPet?.();
+    assetInstanceRef.current?.rig?.triggerPet?.();
   };
 
   const updateTransformField = (
@@ -553,7 +554,7 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
   };
 
   const selectedMaterial = getMeshMaterial(selectedObj);
-  const rigJoints = animalInstanceRef.current?.rig?.getRigJoints() ?? [];
+  const rigJoints = assetInstanceRef.current?.rig?.getRigJoints() ?? [];
 
   const handleCopySnippet = async () => {
     if (!selectedObj) return;
@@ -580,7 +581,7 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
   };
 
   const handleExportGLB = () => {
-    const instance = animalInstanceRef.current;
+    const instance = assetInstanceRef.current;
     if (!instance) return;
     const exporter = new GLTFExporter();
     exporter.parse(
@@ -594,7 +595,7 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `claws-${animalId}.${ext}`;
+        a.download = `claws-${assetId}.${ext}`;
         a.click();
         URL.revokeObjectURL(url);
       },
@@ -604,14 +605,14 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
   };
 
   const handleExportThreeJson = () => {
-    const instance = animalInstanceRef.current;
+    const instance = assetInstanceRef.current;
     if (!instance) return;
     const json = instance.root.toJSON();
     const blob = new Blob([JSON.stringify(json, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `claws-${animalId}-threejs-scene.json`;
+    a.download = `claws-${assetId}-threejs-scene.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -619,7 +620,7 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
   const meshStats = useMemo(() => {
     let meshes = 0;
     let triangles = 0;
-    const target = selectedObj ?? animalInstanceRef.current?.root;
+    const target = selectedObj ?? assetInstanceRef.current?.root;
     target?.traverse((o) => {
       if (o instanceof THREE.Mesh) {
         meshes++;
@@ -633,7 +634,7 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
 
   return (
     <div
-      data-testid="animal-editor-root"
+      data-testid="threejs-editor-root"
       className="fixed inset-0 z-50 flex flex-col bg-slate-950 text-slate-100 select-none overflow-hidden font-sans"
     >
       {/* Top Studio Bar */}
@@ -657,7 +658,7 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
             <div className="flex items-center gap-1 ml-2 bg-slate-950 p-0.5 rounded-lg border border-slate-800">
               {(
                 [
-                  { id: 'all', label: `All (${ANIMAL_CATALOG.length})` },
+                  { id: 'all', label: `All (${ASSET_CATALOG.length})` },
                   { id: 'characters', label: 'Characters' },
                   { id: 'souvenirs', label: 'Souvenirs' },
                   { id: 'props', label: 'Props & Scenery' },
@@ -718,9 +719,9 @@ export const AnimalEditor: React.FC<AnimalEditorProps> = ({
               key={item.id}
               type="button"
               data-testid={`editor-animal-${item.id}`}
-              onClick={() => setAnimalId(item.id)}
+              onClick={() => setAssetId(item.id)}
               className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold whitespace-nowrap transition cursor-pointer ${
-                animalId === item.id
+                assetId === item.id
                   ? 'bg-amber-500 text-slate-950 shadow'
                   : 'bg-slate-950/70 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-800'
               }`}

@@ -19,6 +19,9 @@
     "paths": {
       "@/*": [
         "./*"
+      ],
+      "@devtools/*": [
+        "./devtools/*"
       ]
     },
     "allowImportingTsExtensions": true,
