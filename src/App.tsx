@@ -13,6 +13,7 @@ import { BeachBoard3D } from './components/BeachBoard3D';
 import { MoodEmoteOverlay } from './components/MoodEmoteOverlay';
 import { MinimalGameHud } from './components/MinimalGameHud';
 import { MinigameStationHud } from './components/MinigameStationHud';
+import { NpcDialogueModal } from './components/NpcDialogueModal';
 import { SandTitleScreen } from './components/SandTitleScreen';
 import { SandPauseMenu } from './components/SandPauseMenu';
 import { SandSettingsMenu } from './components/SandSettingsMenu';
@@ -29,11 +30,14 @@ import {
   markFreeRoamDiscovered,
   markRound1Completed,
   REALM_METADATA,
+  recordNpcMemory,
   resetWorldProgress,
   saveWorldProgress,
+  type NpcId,
   type RealmId,
   type WorldProgressState,
 } from './game/worldProgress';
+import { npcAiManager } from './game/ai/npcAiManager';
 import { type MinigameHudState } from './game/minigames/minigameTypes';
 
 const TIME_MODES: TimeOfDay[] = ['sunny', 'sunset', 'starlight'];
@@ -87,6 +91,7 @@ export default function App() {
   const [isBagModalOpen, setIsBagModalOpen] = useState(false);
   const [bannerNotice, setBannerNotice] = useState<string | null>(null);
   const [nearestInteractable, setNearestInteractable] = useState<IslandInteractable | null>(null);
+  const [activeNpcId, setActiveNpcId] = useState<NpcId | null>(null);
   const [activeMinigameHud, setActiveMinigameHud] = useState<MinigameHudState | null>(null);
 
   const sceneRef = useRef<BeachScene3D | null>(null);
@@ -145,6 +150,7 @@ export default function App() {
   const enterFreeRoam = useCallback(() => {
     setCameraMode('firstPersonCat');
     setWorldProgress((prev) => markFreeRoamDiscovered(prev));
+    npcAiManager.warmup();
   }, []);
 
   const toggleCameraMode = useCallback(() => {
@@ -152,6 +158,7 @@ export default function App() {
       const next = prev === 'board' ? 'firstPersonCat' : 'board';
       if (next === 'firstPersonCat') {
         setWorldProgress((wp) => markFreeRoamDiscovered(wp));
+        npcAiManager.warmup();
       }
       return next;
     });
@@ -227,6 +234,7 @@ export default function App() {
     isControlsOpen ||
     isBagModalOpen ||
     isDebugModalOpen ||
+    activeNpcId !== null ||
     activeMinigameHud !== null;
 
   useEffect(() => {
@@ -252,6 +260,10 @@ export default function App() {
   }, [activeMinigameHud]);
 
   const handleEscapeOrClose = useCallback(() => {
+    if (activeNpcId) {
+      setActiveNpcId(null);
+      return;
+    }
     if (activeMinigameHud) {
       sceneRef.current?.exitMinigame();
       setActiveMinigameHud(null);
@@ -279,6 +291,7 @@ export default function App() {
     }
     setIsPauseMenuOpen((prev) => !prev);
   }, [
+    activeNpcId,
     activeMinigameHud,
     isSettingsOpen,
     isControlsOpen,
@@ -294,16 +307,21 @@ export default function App() {
 
   const handleInteractNearest = useCallback(() => {
     if (!nearestInteractable) return;
-    if (nearestInteractable.realmId && nearestInteractable.realmId !== 'sand') {
-      sceneRef.current?.startMinigame(nearestInteractable.realmId);
-      return;
-    }
-    if (nearestInteractable.realmId === 'sand') {
-      setCameraMode('board');
+    if (nearestInteractable.kind === 'npc' && nearestInteractable.npcId) {
+      setActiveNpcId(nearestInteractable.npcId);
       return;
     }
     setBannerNotice(`Interacted with: ${nearestInteractable.label.replace('[E] ', '')}`);
   }, [nearestInteractable]);
+
+  const handlePlayMinigameFromDialogue = useCallback((realmId: RealmId) => {
+    setActiveNpcId(null);
+    if (realmId === 'sand') {
+      setCameraMode('board');
+      return;
+    }
+    sceneRef.current?.startMinigame(realmId);
+  }, []);
 
   useBeachGameControls({
     inTitleScreen,
@@ -473,6 +491,19 @@ export default function App() {
             sceneRef.current?.exitMinigame();
             setActiveMinigameHud(null);
           }}
+        />
+      )}
+
+      {activeNpcId && (
+        <NpcDialogueModal
+          npcId={activeNpcId}
+          worldProgress={worldProgress}
+          timeOfDay={timeOfDay}
+          onSendMemory={(npc, summary) =>
+            setWorldProgress((prev) => recordNpcMemory(prev, npc, summary))
+          }
+          onPlayMinigame={handlePlayMinigameFromDialogue}
+          onClose={() => setActiveNpcId(null)}
         />
       )}
 
