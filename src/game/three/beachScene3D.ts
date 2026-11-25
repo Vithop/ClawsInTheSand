@@ -22,6 +22,11 @@ import { createCellHoverIndicator, type CellHoverIndicator } from './hoverIndica
 import { disposeThreeScene } from './sceneResourceDisposer';
 import { bindBeachScenePointerEvents } from './scenePointerEvents';
 import { FirstPersonCatController } from './firstPersonCatController';
+import { createBeachShrine, type BeachShrineHandle } from './beachShrine';
+import { createIslandLandmarks, type IslandLandmarksHandle } from './islandLandmarks';
+import { IslandInteractionManager, type InteractTarget } from './islandInteractionManager';
+import { type ActiveMinigameId, type MinigameHudState } from '../minigames/minigameTypes';
+import { createDefaultWorldProgress, type WorldProgressState } from '../worldProgress';
 import {
   SceneTelemetryTracker,
   type ClawsTelemetryHandle,
@@ -122,6 +127,17 @@ export class BeachScene3D {
   private souvenirEatCompleteCallback?: () => void;
   private telemetry: SceneTelemetryTracker;
   private telemetryHandle?: ClawsTelemetryHandle;
+  private landmarks: IslandLandmarksHandle;
+  private shrine: BeachShrineHandle;
+  private islandManager: IslandInteractionManager;
+  private worldProgress: WorldProgressState = createDefaultWorldProgress();
+  private lastInteractKey = '';
+  private lastMinigameHudSig = '';
+  private onInteractTargetCallback?: (target: InteractTarget | null) => void;
+  private onInteractTriggerCallback?: (target: InteractTarget) => void;
+  private onMinigameWinCallback?: (id: ActiveMinigameId) => void;
+  private onMinigameHudCallback?: (hud: MinigameHudState | null) => void;
+  private cleanupStationEvents?: () => void;
 
   // Bounded orbit: Yaw ±18° (±0.314 rad), Pitch 28°–58° (0.4886–1.0123 rad) (HIGH-10)
   private static readonly NEUTRAL_PITCH = 0.5984; // ~34.3° neutral tilt atan2(1.20, 1.76)
@@ -171,7 +187,7 @@ export class BeachScene3D {
 
     this.scene = new THREE.Scene();
     const aspect = container.clientWidth / (container.clientHeight || 1);
-    this.camera = new THREE.PerspectiveCamera(54, aspect, 0.1, 50);
+    this.camera = new THREE.PerspectiveCamera(54, aspect, 0.1, 100);
     this.camera.position.set(0, 1.22, 1.56);
     this.camera.lookAt(0, 0.32, -0.72);
 
@@ -239,6 +255,25 @@ export class BeachScene3D {
     this.particles = createParticlePool3D(this.scene);
     this.boardTexture.drawGrid(1.0);
 
+    this.landmarks = createIslandLandmarks(this.scene, this.isSoftwareGl);
+    this.shrine = createBeachShrine(this.scene, this.isSoftwareGl, (pos, count) =>
+      this.emitSandParticles(pos, new THREE.Vector3(0, 1, 0), count ?? 8)
+    );
+    this.islandManager = new IslandInteractionManager({
+      scene: this.scene,
+      camera: this.camera,
+      domElement: this.renderer.domElement,
+      props: this.env.props,
+      landmarks: this.landmarks,
+      shrine: this.shrine,
+      onEmitParticles: (pos, count) =>
+        this.emitSandParticles(pos, new THREE.Vector3(0, 1, 0), count ?? 8),
+      onMinigameWin: (id) => {
+        this.emitMinigameHudIfChanged();
+        this.onMinigameWinCallback?.(id);
+      },
+    });
+
     this.fpCat = new FirstPersonCatController({
       scene: this.scene,
       camera: this.camera,
@@ -252,9 +287,14 @@ export class BeachScene3D {
         },
         { id: 'sandcastle', getPosition: (out) => out.set(1.48, 0, -1.42), radius: 0.5 },
         { id: 'crab', getPosition: (out) => out.copy(this.env.crabGroup.position), radius: 0.28 },
+        ...this.landmarks.colliders,
+        ...this.shrine.colliders,
       ],
       onScratchEmit: (pos, dir) => this.emitSandParticles(pos, dir, 6),
+      onInteract: () => this.triggerCurrentInteract(),
     });
+
+    this.cleanupStationEvents = this.bindStationInputEvents();
 
     this.cleanupEvents = bindBeachScenePointerEvents({
       dom: this.renderer.domElement,
@@ -353,7 +393,7 @@ export class BeachScene3D {
     };
   }
 
-  public setCameraMode(mode: CameraMode) {
+  public setCameraMode(mode: CameraMode, preservePose = false) {
     if (this.cameraMode === mode) return;
     this.cameraMode = mode;
     if (mode === 'firstPersonCat') {
@@ -362,9 +402,17 @@ export class BeachScene3D {
       this.catPaws.setMouseTrackPoint(null, false);
       this.dog.setCursorLookTarget(null);
       this.catPaws.group.visible = false;
-      this.fpCat.activate();
+      this.fpCat.activate(preservePose);
+      const tgt = this.islandManager.computeInteractTarget(
+        this.fpCat.getPosition(),
+        this.worldProgress
+      );
+      this.emitInteractTargetIfChanged(tgt);
     } else {
+      this.islandManager.stopMinigame();
+      this.emitMinigameHudIfChanged();
       this.fpCat.deactivate();
+      this.emitInteractTargetIfChanged(null);
       this.catPaws.group.visible = true;
       this.isDraggingOrbit = false;
       this.targetYaw = 0;
@@ -375,6 +423,149 @@ export class BeachScene3D {
       this.camera.lookAt(0, 0.32, -0.72);
       this.resize(this.container.clientWidth, this.container.clientHeight);
     }
+  }
+
+  public syncWorldProgress(state: WorldProgressState): void {
+    this.worldProgress = state;
+    this.shrine.syncWorldProgress(state);
+    if (this.cameraMode === 'firstPersonCat') {
+      const tgt = this.islandManager.computeInteractTarget(this.fpCat.getPosition(), state);
+      this.emitInteractTargetIfChanged(tgt);
+    }
+  }
+
+  public setInputPaused(paused: boolean): void {
+    this.fpCat.setInputPaused(paused);
+  }
+
+  public teleportCatTo(x: number, z: number, yaw?: number): void {
+    this.fpCat.setPose(x, z, yaw);
+    if (this.cameraMode === 'firstPersonCat') {
+      const tgt = this.islandManager.computeInteractTarget(
+        this.fpCat.getPosition(),
+        this.worldProgress
+      );
+      this.emitInteractTargetIfChanged(tgt);
+    }
+  }
+
+  public startMinigame(id: ActiveMinigameId): void {
+    if (this.cameraMode !== 'firstPersonCat') {
+      this.setCameraMode('firstPersonCat', true);
+    }
+    this.fpCat.setInputPaused(true);
+    this.emitInteractTargetIfChanged(null);
+    this.islandManager.startMinigame(id);
+    this.emitMinigameHudIfChanged();
+  }
+
+  public stopMinigame(): void {
+    this.islandManager.stopMinigame();
+    this.emitMinigameHudIfChanged();
+    if (this.cameraMode === 'firstPersonCat') {
+      this.fpCat.setInputPaused(false);
+      const tgt = this.islandManager.computeInteractTarget(
+        this.fpCat.getPosition(),
+        this.worldProgress
+      );
+      this.emitInteractTargetIfChanged(tgt);
+    }
+  }
+
+  public retryActiveMinigame(): void {
+    this.islandManager.retryActiveMinigame();
+    this.emitMinigameHudIfChanged();
+  }
+
+  public triggerCoronationSequence(onComplete: () => void): void {
+    if (this.cameraMode !== 'firstPersonCat') {
+      this.setCameraMode('firstPersonCat', true);
+    }
+    this.fpCat.setInputPaused(true);
+    this.emitInteractTargetIfChanged(null);
+    this.setTimeOfDay('starlight');
+    this.islandManager.startCoronationGlide(() => {
+      this.fpCat.setInputPaused(false);
+      onComplete();
+    });
+  }
+
+  public triggerCurrentInteract(): void {
+    if (this.cameraMode !== 'firstPersonCat' || this.islandManager.isControllingCamera()) return;
+    const tgt =
+      this.islandManager.getCurrentTarget() ??
+      this.islandManager.computeInteractTarget(this.fpCat.getPosition(), this.worldProgress);
+    if (!tgt) return;
+    if (tgt.kind === 'kitten') {
+      soundManager.playCatMeow();
+      this.emitSandParticles(this.fpCat.getPosition(), new THREE.Vector3(0, 1, 0), 8);
+    }
+    this.onInteractTriggerCallback?.(tgt);
+  }
+
+  public onInteractTargetChange(cb: (target: InteractTarget | null) => void): void {
+    this.onInteractTargetCallback = cb;
+  }
+
+  public onInteractTrigger(cb: (target: InteractTarget) => void): void {
+    this.onInteractTriggerCallback = cb;
+  }
+
+  public onMinigameWin(cb: (id: ActiveMinigameId) => void): void {
+    this.onMinigameWinCallback = cb;
+  }
+
+  public onMinigameHudUpdate(cb: (hud: MinigameHudState | null) => void): void {
+    this.onMinigameHudCallback = cb;
+  }
+
+  private emitInteractTargetIfChanged(target: InteractTarget | null): void {
+    const key = target ? `${target.kind}:${target.label}` : '';
+    if (key === this.lastInteractKey) return;
+    this.lastInteractKey = key;
+    this.onInteractTargetCallback?.(target);
+  }
+
+  private emitMinigameHudIfChanged(): void {
+    const hud = this.islandManager.getMinigameHudState();
+    const sig = hud
+      ? `${hud.minigameId}|${hud.phase}|${hud.roundLabel}|${hud.scoreLabel}|${hud.statusText}|${hud.canRetry}|${hud.actionButtons.map((b) => `${b.id}:${Boolean(b.disabled)}:${Boolean(b.active)}`).join(',')}`
+      : '';
+    if (sig === this.lastMinigameHudSig) return;
+    this.lastMinigameHudSig = sig;
+    this.onMinigameHudCallback?.(hud);
+  }
+
+  private bindStationInputEvents(): () => void {
+    const dom = this.renderer.domElement;
+    const onPointerMove = (e: PointerEvent) => {
+      if (this.islandManager.getActiveMinigameId()) {
+        this.islandManager.handleStationPointerMove(e);
+      }
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if (this.islandManager.getActiveMinigameId()) {
+        this.islandManager.handleStationPointerDown(e);
+        this.emitMinigameHudIfChanged();
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!this.islandManager.getActiveMinigameId() || e.repeat) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.('input, textarea, select') || target?.isContentEditable) return;
+      if (this.islandManager.handleStationKeyDown(e.key)) {
+        if (e.key === ' ') e.preventDefault();
+        this.emitMinigameHudIfChanged();
+      }
+    };
+    dom.addEventListener('pointermove', onPointerMove);
+    dom.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      dom.removeEventListener('pointermove', onPointerMove);
+      dom.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }
 
   public setTimeOfDay(mode: TimeOfDay) {
@@ -792,7 +983,22 @@ export class BeachScene3D {
       this.catPaws.update(dt, totalTime);
       this.dog.update(dt, totalTime);
       this.env.update(totalTime, dt);
+      this.landmarks.update(dt, totalTime);
+      this.shrine.update(dt, totalTime);
+      this.islandManager.update(dt, totalTime);
       updateParticlePool3D(this.particles, dt);
+
+      if (this.cameraMode === 'firstPersonCat') {
+        if (this.islandManager.getActiveMinigameId()) {
+          this.emitMinigameHudIfChanged();
+        } else if (!this.islandManager.isControllingCamera()) {
+          const tgt = this.islandManager.computeInteractTarget(
+            this.fpCat.getPosition(),
+            this.worldProgress
+          );
+          this.emitInteractTargetIfChanged(tgt);
+        }
+      }
 
       // Elevated hover indicator (y=0.035) with smooth cell lerping (MED-7)
       const hasHover =
@@ -888,6 +1094,8 @@ export class BeachScene3D {
     }
     this.cleanupOrbitControls?.();
     this.cleanupEvents?.();
+    this.cleanupStationEvents?.();
+    this.islandManager.stopMinigame();
     this.fpCat.dispose();
     disposeThreeScene(this.scene, this.renderer, [this.boardTexture.texture]);
   }

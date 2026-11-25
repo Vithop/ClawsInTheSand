@@ -4,18 +4,38 @@
  */
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { getBoardThreatState } from './game/ticTacToe';
 import { KEY_HINTS_NOTICES, TIME_MODE_NOTICES } from './game/bannerCopy';
 import { soundManager } from './audio/soundEffects';
 import { BeachScene3D, type CameraMode } from './game/three/beachScene3D';
 import { type TimeOfDay } from './game/three/beachEnvironment';
+import { type InteractTarget } from './game/three/islandInteractionManager';
+import { type ActiveMinigameId, type MinigameHudState } from './game/minigames/minigameTypes';
+import { type GameOutcome } from './game/roundStateMachine';
+import { npcAiManager } from './game/ai/npcAiManager';
+import { NPC_PERSONAS } from './game/ai/npcPersonas';
+import {
+  HIDDEN_KITTEN_LOCATIONS,
+  REALM_METADATA,
+  appendNpcMemory,
+  awardRealmVictory,
+  loadWorldProgress,
+  markDiscoveryNudgeSeen,
+  markExplorationDiscovered,
+  markKittenFound,
+  placeCarriedRunesAtShrine,
+  recordBoardRoundCompleted,
+  resetWorldProgress,
+  saveWorldProgress,
+  type NpcId,
+  type WorldProgressState,
+} from './game/worldProgress';
 import { BeachBoard3D } from './components/BeachBoard3D';
-import { CharacterAvatars } from './components/CharacterAvatars';
+import { MinimalGameHud } from './components/MinimalGameHud';
+import { MinigameStationHud } from './components/MinigameStationHud';
 import { MoodEmoteOverlay } from './components/MoodEmoteOverlay';
-import { TopHudBar } from './components/TopHudBar';
-import { TitleScreen } from './components/TitleScreen';
-import { SouvenirModal } from './components/SouvenirModal';
-import { VersionedImprovementsModal } from './components/VersionedImprovementsModal';
+import { NpcDialogueModal } from './components/NpcDialogueModal';
+import { SandPauseMenu } from './components/SandPauseMenu';
+import { SandTitleScreen } from './components/SandTitleScreen';
 import { AnimalEditor } from './components/AnimalEditor';
 import { DebugDumpModal } from './components/DebugDumpModal';
 import { ANIMAL_CATALOG, type AnimalId } from './game/three/animalFactory';
@@ -72,10 +92,34 @@ export default function App() {
 
   const [photoMode, setPhotoMode] = useState(false);
   const [cameraMode, setCameraMode] = useState<CameraMode>('board');
-  const [isBagModalOpen, setIsBagModalOpen] = useState(false);
-  const [showInfoBanner, setShowInfoBanner] = useState(false);
+  const [isPauseMenuOpen, setIsPauseMenuOpen] = useState(false);
   const [bannerNotice, setBannerNotice] = useState<string | null>(null);
-  const [isImprovementsOpen, setIsImprovementsOpen] = useState(false);
+  const [worldProgress, setWorldProgress] = useState<WorldProgressState>(() => loadWorldProgress());
+  const worldProgressRef = useRef<WorldProgressState>(worldProgress);
+  const [interactTarget, setInteractTarget] = useState<InteractTarget | null>(null);
+  const [activeNpcId, setActiveNpcId] = useState<NpcId | null>(null);
+  const [minigameHud, setMinigameHud] = useState<MinigameHudState | null>(null);
+  const [isCoronationPlaying, setIsCoronationPlaying] = useState(false);
+  const [showCoronationBanner, setShowCoronationBanner] = useState(false);
+
+  const commitWorldProgress = useCallback(
+    (updater: (current: WorldProgressState) => WorldProgressState) => {
+      const next = updater(worldProgressRef.current);
+      worldProgressRef.current = next;
+      setWorldProgress(next);
+      saveWorldProgress(next);
+      return next;
+    },
+    []
+  );
+
+  const handleSouvenirCollected = useCallback(
+    (outcome: GameOutcome) => {
+      const catWon = outcome === 'cat_win';
+      commitWorldProgress((prev) => recordBoardRoundCompleted(prev, catWon));
+    },
+    [commitWorldProgress]
+  );
 
   const sceneRef = useRef<BeachScene3D | null>(null);
   const editorCaptureRef = useRef<(() => string | null) | null>(null);
@@ -110,6 +154,7 @@ export default function App() {
     sceneRef,
     spawnEmotes,
     setBannerNotice,
+    onSouvenirCollected: handleSouvenirCollected,
   });
 
   const toggleCameraMode = useCallback(() => {
@@ -142,6 +187,13 @@ export default function App() {
   }, [startNewRound]);
 
   const handleReturnHome = useCallback(() => {
+    setIsPauseMenuOpen(false);
+    setActiveNpcId(null);
+    setShowCoronationBanner(false);
+    setInteractTarget(null);
+    setPhotoMode(false);
+    sceneRef.current?.stopMinigame();
+    setCameraMode('board');
     returnHome();
     setInTitleScreen(true);
     try {
@@ -224,9 +276,9 @@ export default function App() {
       inTitleScreen,
       isAnimalEditorOpen,
       photoMode,
-      showInfoBanner,
-      isBagModalOpen,
-      isImprovementsOpen,
+      showInfoBanner: false,
+      isBagModalOpen: isPauseMenuOpen,
+      isImprovementsOpen: Boolean(activeNpcId),
       bannerNotice: bannerNotice ?? '',
       bondCount,
       recentlyPetted,
@@ -234,20 +286,194 @@ export default function App() {
     setBannerNotice,
   });
 
-  const hasModalOpen = isBagModalOpen || isImprovementsOpen || showInfoBanner || isDebugOpenRaw;
+  useEffect(() => {
+    npcAiManager.warmUpAfterDiscovery(worldProgress.hasDiscoveredExploration);
+  }, [worldProgress.hasDiscoveredExploration]);
+
+  const handleExploreToggle = useCallback(() => {
+    if (cameraMode === 'board') {
+      commitWorldProgress(markExplorationDiscovered);
+    }
+    toggleCameraMode();
+  }, [cameraMode, commitWorldProgress, toggleCameraMode]);
+
+  const handleSecretExploreStandUp = useCallback(() => {
+    soundManager.playPawScrape(true);
+    commitWorldProgress(markExplorationDiscovered);
+    if (cameraMode === 'board') {
+      toggleCameraMode();
+    }
+    setBannerNotice('🐾 Whiskers stood up! WASD to roam the 5 Realms, [E] to talk or play.');
+  }, [cameraMode, commitWorldProgress, setBannerNotice, toggleCameraMode]);
+
+  const handleExploreFromNudge = useCallback(() => {
+    soundManager.playPawScrape(true);
+    commitWorldProgress(markExplorationDiscovered);
+    if (cameraMode === 'board') {
+      toggleCameraMode();
+    }
+    setBannerNotice('🐾 Welcome to Sunny Beach Cove! Visit all 5 Realms & the Eastern Shrine.');
+  }, [cameraMode, commitWorldProgress, setBannerNotice, toggleCameraMode]);
+
+  const handleDismissNudge = useCallback(() => {
+    commitWorldProgress(markDiscoveryNudgeSeen);
+  }, [commitWorldProgress]);
+
+  const handleMinigameWin = useCallback(
+    (id: ActiveMinigameId) => {
+      soundManager.playRuneChime(Object.values(worldProgressRef.current.runesCollected).filter(Boolean).length + 1);
+      spawnEmotes(['✨', '🏆'], 'center');
+      const next = commitWorldProgress((prev) => awardRealmVictory(prev, id));
+      const meta = REALM_METADATA[id];
+      const count = Object.values(next.runesCollected).filter(Boolean).length;
+      setBannerNotice(
+        `${meta.emoji} ${meta.runeName} claimed! (${count}/5 Runes — bring them to the Eastern Cat-Ear Shrine)`
+      );
+    },
+    [commitWorldProgress, spawnEmotes, setBannerNotice]
+  );
+
+  const handleInteractTrigger = useCallback(
+    (target: InteractTarget) => {
+      commitWorldProgress(markExplorationDiscovered);
+      if (target.kind === 'npc') {
+        setActiveNpcId(target.npcId);
+        return;
+      }
+      if (target.kind === 'kitten') {
+        const res = markKittenFound(worldProgressRef.current, target.kittenId);
+        worldProgressRef.current = res.nextState;
+        setWorldProgress(res.nextState);
+        saveWorldProgress(res.nextState);
+        sceneRef.current?.syncWorldProgress(res.nextState);
+        spawnEmotes(['🐱', '💕'], 'center');
+        const kittenMeta = HIDDEN_KITTEN_LOCATIONS[target.kittenId];
+        setBannerNotice(
+          res.totalFound >= 5
+            ? `🐱 Rescued ${kittenMeta.name}! All 5 beach kittens are cheering at the Eastern Shrine!`
+            : `🐱 Petted ${kittenMeta.name}! (${res.totalFound}/5 rescued — hopping to the Shrine)`
+        );
+        return;
+      }
+      if (target.kind === 'shrine') {
+        const placed = placeCarriedRunesAtShrine(worldProgressRef.current);
+        worldProgressRef.current = placed.nextState;
+        setWorldProgress(placed.nextState);
+        saveWorldProgress(placed.nextState);
+        sceneRef.current?.syncWorldProgress(placed.nextState);
+
+        if (placed.newlyPlaced.length > 0) {
+          soundManager.playRuneChime(placed.totalPlaced);
+          spawnEmotes(['✨', '🐚'], 'center');
+          if (placed.justCrowned) {
+            setIsCoronationPlaying(true);
+            setTimeOfDay('starlight');
+            setBannerNotice('✨ All 5 Shell Runes awakened the Sunken Cat Kingdom! ✨');
+            sceneRef.current?.triggerCoronationSequence(() => {
+              setIsCoronationPlaying(false);
+              setShowCoronationBanner(true);
+              soundManager.playCoronationFanfare();
+            });
+          } else {
+            setBannerNotice(
+              `🐚 Socketed ${placed.newlyPlaced.length} Shell Rune${placed.newlyPlaced.length > 1 ? 's' : ''} (${placed.totalPlaced}/5 at Cat-Ear Shrine)!`
+            );
+          }
+        } else if (placed.allFivePlaced) {
+          setShowCoronationBanner(true);
+        } else {
+          setBannerNotice(
+            `🏛️ Cat-Ear Shrine: ${placed.totalPlaced}/5 Runes placed. Beat each Realm champion & collect their Rune!`
+          );
+        }
+      }
+    },
+    [commitWorldProgress, sceneRef, setBannerNotice, setTimeOfDay, spawnEmotes]
+  );
+
+  const handlePlayMinigameFromNpc = useCallback(
+    (npcId: NpcId) => {
+      setActiveNpcId(null);
+      if (npcId === 'buster') {
+        if (cameraMode !== 'board') {
+          toggleCameraMode();
+        }
+        if (roundState.gameOutcome !== 'playing') {
+          startNewRound(false);
+        }
+        return;
+      }
+      const stationMap: Record<Exclude<NpcId, 'buster'>, ActiveMinigameId> = {
+        pinchy: 'castle',
+        chompers_inky: 'surf',
+        squawk: 'sky',
+        barnacle: 'deep',
+      };
+      sceneRef.current?.startMinigame(stationMap[npcId]);
+    },
+    [cameraMode, roundState.gameOutcome, sceneRef, startNewRound, toggleCameraMode]
+  );
+
+  const handleRecordNpcMemory = useCallback(
+    (npcId: NpcId, note: string) => {
+      commitWorldProgress((prev) => appendNpcMemory(prev, npcId, `${NPC_PERSONAS[npcId].name}: ${note}`));
+    },
+    [commitWorldProgress]
+  );
+
+  const handleResetAdventure = useCallback(() => {
+    const fresh = resetWorldProgress();
+    worldProgressRef.current = fresh;
+    setWorldProgress(fresh);
+    sceneRef.current?.syncWorldProgress(fresh);
+    setShowCoronationBanner(false);
+    setInteractTarget(null);
+    if (cameraMode === 'firstPersonCat') {
+      toggleCameraMode();
+    }
+    setIsPauseMenuOpen(false);
+    setBannerNotice('🌊 Tide washed the island clean! Fresh adventure awaits.');
+  }, [cameraMode, sceneRef, setBannerNotice, toggleCameraMode]);
+
+  const hasModalOpen =
+    isPauseMenuOpen ||
+    Boolean(activeNpcId) ||
+    Boolean(minigameHud) ||
+    isCoronationPlaying ||
+    isDebugOpenRaw;
+
+  const isInputPaused =
+    inTitleScreen ||
+    isPauseMenuOpen ||
+    Boolean(activeNpcId) ||
+    Boolean(minigameHud) ||
+    isCoronationPlaying ||
+    photoMode ||
+    isDebugOpenRaw;
+
   const closeOverlays = useCallback(() => {
-    setIsBagModalOpen(false);
-    setIsImprovementsOpen(false);
-    setShowInfoBanner(false);
-    setPhotoMode(false);
-    closeDebugDump();
-  }, [closeDebugDump]);
+    if (photoMode) {
+      setPhotoMode(false);
+      return;
+    }
+    if (isDebugOpenRaw) {
+      closeDebugDump();
+      return;
+    }
+    if (minigameHud) {
+      sceneRef.current?.stopMinigame();
+      return;
+    }
+    if (!isPauseMenuOpen && !activeNpcId) {
+      setIsPauseMenuOpen(true);
+    }
+  }, [activeNpcId, closeDebugDump, isDebugOpenRaw, isPauseMenuOpen, minigameHud, photoMode, sceneRef]);
 
   useBeachGameControls({
     inTitleScreen,
     hasModalOpen,
-    isBagModalOpen,
-    isImprovementsOpen,
+    isBagModalOpen: isPauseMenuOpen,
+    isImprovementsOpen: Boolean(activeNpcId),
     isAnimatingMove: roundState.isAnimatingMove,
     gameOutcome: roundState.gameOutcome,
     cameraMode,
@@ -263,8 +489,9 @@ export default function App() {
     onCycleTimeOfDay: cycleTimeOfDay,
     onPetCharacter: handlePetCharacter,
     onToggleKeyHints: toggleKeyHints,
-    onToggleBag: () => setIsBagModalOpen((prev) => !prev),
-    onToggleCameraMode: toggleCameraMode,
+    onToggleBag: () => setIsPauseMenuOpen((prev) => !prev),
+    onToggleCameraMode: handleExploreToggle,
+    onSecretExploreStandUp: handleSecretExploreStandUp,
     onCloseOverlays: closeOverlays,
   });
 
@@ -321,17 +548,18 @@ export default function App() {
   if (inTitleScreen) {
     return (
       <>
-        <TitleScreen
+        <SandTitleScreen
           onStart={handleStartGame}
           difficulty={difficulty}
           onSetDifficulty={setDifficulty}
           isMuted={isMuted}
           onToggleMute={handleToggleMute}
           totalSouvenirs={roundState.souvenirStats.total}
+          roundsPlayed={worldProgress.roundsCompleted}
           twoPlayerMode={twoPlayerMode}
           onToggleTwoPlayerMode={handleToggleTwoPlayerMode}
+          reducedMotion={reducedMotion}
           onOpenAnimalEditor={() => setIsAnimalEditorOpen(true)}
-          onOpenDebugDump={triggerDebugDump}
         />
         {debugDumpModalElement}
       </>
@@ -352,7 +580,6 @@ export default function App() {
     souvenirStats,
   } = roundState;
 
-  const hasThreat = gameOutcome === 'playing' && getBoardThreatState(board).hasThreat;
   const isInteractive =
     cameraMode === 'board' &&
     gameOutcome === 'playing' &&
@@ -376,112 +603,95 @@ export default function App() {
         souvenirCollected={souvenirCollected}
         timeOfDay={timeOfDay}
         cameraMode={cameraMode}
-        onToggleCameraMode={toggleCameraMode}
+        showExploreToggle={
+          worldProgress.hasDiscoveredExploration || cameraMode === 'firstPersonCat'
+        }
+        worldProgress={worldProgress}
+        isInputPaused={isInputPaused}
+        onToggleCameraMode={handleExploreToggle}
         onCellClick={handleCellClick}
         onCollectSouvenir={handleTriggerSouvenirEat}
         onNextRound={() => startNewRound(false)}
         onPetCharacter={handlePetCharacter}
+        onInteractTargetChange={setInteractTarget}
+        onInteractTrigger={handleInteractTrigger}
+        onMinigameWin={handleMinigameWin}
+        onMinigameHudUpdate={setMinigameHud}
         sceneRef={sceneRef}
       />
 
-      {!photoMode && (
-        <>
-          <TopHudBar
-            bannerNotice={bannerNotice}
-            difficulty={difficulty}
-            onSetDifficulty={setDifficulty}
-            timeOfDay={timeOfDay}
-            onCycleTimeOfDay={cycleTimeOfDay}
-            onRestartRound={() => startNewRound(false)}
-            isMuted={isMuted}
-            onToggleMute={handleToggleMute}
-            showKeyHints={showKeyHints}
-            onToggleKeyHints={toggleKeyHints}
-            isFullscreen={isFullscreen}
-            onToggleFullscreen={toggleFullscreen}
-            onOpenImprovements={() => setIsImprovementsOpen(true)}
-            showInfoBanner={showInfoBanner}
-            onToggleInfo={() => setShowInfoBanner((prev) => !prev)}
-            souvenirTotal={souvenirStats.total}
-            roundsPlayed={scoreStats.roundsPlayed}
-            ties={scoreStats.ties}
-            onOpenBag={() => setIsBagModalOpen(true)}
-            firstMover={firstMover}
-            onToggleFirstMover={toggleFirstMover}
-            reducedMotion={reducedMotion}
-            onToggleReducedMotion={toggleReducedMotion}
-            turboMode={turboMode}
-            onToggleTurboMode={toggleTurboMode}
-            twoPlayerMode={twoPlayerMode}
-            onToggleTwoPlayerMode={handleToggleTwoPlayerMode}
-            onResetScore={handleResetScore}
-            onRequestHint={handleRequestHint}
-            canRequestHint={isInteractive && !twoPlayerMode}
-            onTogglePhotoMode={() => setPhotoMode(true)}
-            onOpenAnimalEditor={() => setIsAnimalEditorOpen(true)}
-            onReturnHome={handleReturnHome}
-            onOpenDebugDump={triggerDebugDump}
-          />
-
-          <MoodEmoteOverlay emotes={emotes} />
-
-          <div className="fixed top-14 sm:top-16 inset-x-3 sm:inset-x-6 z-20 pointer-events-none flex flex-col items-center gap-2">
-            <div className="pointer-events-auto md:hidden inline-flex items-center gap-1.5 px-3.5 py-1 bg-stone-900/75 rounded-full border border-amber-400/30 text-amber-200 shadow-md text-xs font-bold">
-              <span className="text-xs">🌊</span>
-              <span>{bannerNotice || 'Carve 3 in a row in the sand!'}</span>
-            </div>
-            <div className="w-full max-w-2xl pointer-events-none">
-              <CharacterAvatars
-                currentTurn={currentTurn}
-                isThinking={isDogThinking}
-                gameOutcome={gameOutcome}
-                catScore={scoreStats.catWins}
-                dogScore={scoreStats.dogWins}
-                winStreak={scoreStats.winStreak}
-                bondCount={bondCount}
-                hasThreat={hasThreat}
-                recentlyPetted={recentlyPetted}
-                onPetCharacter={handlePetCharacter}
-              />
-            </div>
-            {gameOutcome !== 'playing' && (
-              <div className="pointer-events-auto">
-                <button
-                  type="button"
-                  data-testid="share-result-btn"
-                  onClick={handleShareResult}
-                  className="px-4 py-1.5 rounded-full bg-stone-900/85 hover:bg-stone-800 text-amber-200 border border-amber-400/40 text-xs font-bold shadow-lg cursor-pointer touch-manipulation focus-visible:ring-4 focus-visible:ring-amber-400 focus-visible:outline-none"
-                >
-                  📋 Share Result
-                </button>
-              </div>
-            )}
-          </div>
-        </>
-      )}
-
-      {photoMode && (
-        <div className="fixed bottom-5 right-5 z-50 pointer-events-auto">
-          <button
-            type="button"
-            data-testid="exit-photo-mode-btn"
-            onClick={() => setPhotoMode(false)}
-            className="px-4 py-2 rounded-full bg-stone-900/80 hover:bg-stone-800 text-amber-200 border border-amber-400/40 text-xs font-bold shadow-xl cursor-pointer touch-manipulation"
-          >
-            📷 Exit Photo Mode
-          </button>
-        </div>
-      )}
-
-      <SouvenirModal
-        isOpen={isBagModalOpen}
-        onClose={() => setIsBagModalOpen(false)}
-        stats={souvenirStats}
+      <MinimalGameHud
+        cameraMode={cameraMode}
+        photoMode={photoMode}
+        bannerNotice={bannerNotice}
+        currentTurn={currentTurn}
+        gameOutcome={gameOutcome}
+        isDogThinking={isDogThinking}
+        isInteractive={isInteractive}
+        twoPlayerMode={twoPlayerMode}
+        catWins={scoreStats.catWins}
+        dogWins={scoreStats.dogWins}
+        ties={scoreStats.ties}
+        worldProgress={worldProgress}
+        interactTarget={interactTarget}
+        isMinigameActive={Boolean(minigameHud) || isCoronationPlaying}
+        showCoronationBanner={showCoronationBanner}
+        onDismissCoronationBanner={() => setShowCoronationBanner(false)}
+        onOpenPauseMenu={() => setIsPauseMenuOpen(true)}
+        onRequestHint={handleRequestHint}
+        onShareResult={handleShareResult}
+        onTriggerInteract={() => sceneRef.current?.triggerCurrentInteract()}
+        onExploreFromNudge={handleExploreFromNudge}
+        onDismissNudge={handleDismissNudge}
+        onExitPhotoMode={() => setPhotoMode(false)}
       />
-      <VersionedImprovementsModal
-        isOpen={isImprovementsOpen}
-        onClose={() => setIsImprovementsOpen(false)}
+
+      {!photoMode && <MoodEmoteOverlay emotes={emotes} />}
+
+      <MinigameStationHud
+        hud={minigameHud}
+        onExit={() => sceneRef.current?.stopMinigame()}
+        onRetry={() => sceneRef.current?.retryActiveMinigame()}
       />
+
+      <NpcDialogueModal
+        npcId={activeNpcId}
+        worldProgress={worldProgress}
+        onClose={() => setActiveNpcId(null)}
+        onPlayMinigame={handlePlayMinigameFromNpc}
+        onRecordMemory={handleRecordNpcMemory}
+      />
+
+      <SandPauseMenu
+        isOpen={isPauseMenuOpen}
+        onClose={() => setIsPauseMenuOpen(false)}
+        onNewBoard={() => startNewRound(false)}
+        onEnterPhotoMode={() => setPhotoMode(true)}
+        onReturnTitle={handleReturnHome}
+        difficulty={difficulty}
+        onSetDifficulty={setDifficulty}
+        timeOfDay={timeOfDay}
+        onCycleTimeOfDay={cycleTimeOfDay}
+        isMuted={isMuted}
+        onToggleMute={handleToggleMute}
+        firstMover={firstMover}
+        onToggleFirstMover={toggleFirstMover}
+        twoPlayerMode={twoPlayerMode}
+        onToggleTwoPlayerMode={handleToggleTwoPlayerMode}
+        showKeyHints={showKeyHints}
+        onToggleKeyHints={toggleKeyHints}
+        reducedMotion={reducedMotion}
+        onToggleReducedMotion={toggleReducedMotion}
+        turboMode={turboMode}
+        onToggleTurboMode={toggleTurboMode}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
+        onResetScore={handleResetScore}
+        onResetAdventure={handleResetAdventure}
+        souvenirStats={souvenirStats}
+        worldProgress={worldProgress}
+      />
+
       {debugDumpModalElement}
     </div>
   );

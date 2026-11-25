@@ -26,6 +26,7 @@ interface BeachGameControlsOptions {
   onToggleKeyHints: () => void;
   onToggleBag: () => void;
   onToggleCameraMode?: () => void;
+  onSecretExploreStandUp?: () => void;
   onCloseOverlays: () => void;
 }
 
@@ -55,6 +56,7 @@ export function useBeachGameControls({
   onToggleKeyHints,
   onToggleBag,
   onToggleCameraMode,
+  onSecretExploreStandUp,
   onCloseOverlays,
 }: BeachGameControlsOptions) {
   useEffect(() => {
@@ -67,6 +69,31 @@ export function useBeachGameControls({
           target.tagName === 'TEXTAREA' ||
           target.isContentEditable)
       );
+
+      // Secret discovery hook: pressing WASD while seated at Buster's board stands Whiskers up to explore
+      if (
+        !inTitleScreen &&
+        !hasModalOpen &&
+        !e.repeat &&
+        !isFormTarget &&
+        !e.shiftKey &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        cameraMode === 'board' &&
+        onSecretExploreStandUp &&
+        (e.key === 'w' ||
+          e.key === 'W' ||
+          e.key === 'a' ||
+          e.key === 'A' ||
+          e.key === 's' ||
+          e.key === 'S' ||
+          e.key === 'd' ||
+          e.key === 'D')
+      ) {
+        onSecretExploreStandUp();
+        return;
+      }
 
       const action = resolveKeyboardAction({
         key: e.key,
@@ -153,6 +180,7 @@ export function useBeachGameControls({
     onToggleKeyHints,
     onToggleBag,
     onToggleCameraMode,
+    onSecretExploreStandUp,
     onCloseOverlays,
   ]);
 }

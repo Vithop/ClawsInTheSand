@@ -137,18 +137,20 @@ export function createBeachEnvironment(
 
   // Reusable sky & fog instances so Time-of-Day transitions never reallocate
   const bgColor = new THREE.Color(0x7dd3fc);
-  const fogInstance = new THREE.Fog(0x7dd3fc, 12, 38);
+  const fogInstance = new THREE.Fog(0x7dd3fc, 24, 72);
   scene.background = bgColor;
   scene.fog = fogInstance;
 
-  // 2. Sand Ground Plane with synchronized Wet-Sand Swash (z ∈ [-3.2, -1.85])
+  // 2. Sand Ground Plane (120x120) with 8x8 tiled maps & synchronized Wet-Sand Swash
   const { colorMap, bumpMap } = createSandTexture(512);
+  colorMap.repeat.set(8, 8);
+  bumpMap.repeat.set(8, 8);
   const swashUniforms = {
     uTime: { value: 0 },
     uTideSurge: { value: 0 },
     uStarlightFactor: { value: 0 },
   };
-  const groundGeo = new THREE.PlaneGeometry(60, 60, 2, 2);
+  const groundGeo = new THREE.PlaneGeometry(120, 120, 2, 2);
   const groundMat = new THREE.MeshStandardMaterial({
     map: colorMap,
     bumpMap: bumpMap,
@@ -221,15 +223,15 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
   ground.receiveShadow = !isSoftwareGl;
   scene.add(ground);
 
-  // 3. Subdivided Stylized Ocean Mesh (140x84 HW / 72x40 SW)
+  // 3. Subdivided Stylized Ocean Mesh (140x52 spanning full island horizon)
   const foamNoiseMap = createFoamNoiseTexture(256);
   const segX = isSoftwareGl ? 72 : 140;
   const segZ = isSoftwareGl ? 40 : 84;
-  const oceanGeo = new THREE.PlaneGeometry(90, 46.7, segX, segZ);
+  const oceanGeo = new THREE.PlaneGeometry(140, 52, segX, segZ);
   const oceanMat = createStylizedWaterMaterial(foamNoiseMap, isSoftwareGl);
   const ocean = new THREE.Mesh(oceanGeo, oceanMat);
   ocean.rotation.x = -Math.PI / 2;
-  ocean.position.set(0, 0.015, -25.15);
+  ocean.position.set(0, 0.015, -27.8);
   scene.add(ocean);
 
   const rollingWaveMeshes: RollingWaveItem[] = [];

@@ -7,6 +7,9 @@ import {
 } from '../game/ticTacToe';
 import { BeachScene3D, type CameraMode } from '../game/three/beachScene3D';
 import { type TimeOfDay } from '../game/three/beachEnvironment';
+import { type InteractTarget } from '../game/three/islandInteractionManager';
+import { type ActiveMinigameId, type MinigameHudState } from '../game/minigames/minigameTypes';
+import { type WorldProgressState } from '../game/worldProgress';
 import { type SouvenirType } from '../game/souvenirs';
 import { AnimationInspector } from './AnimationInspector';
 
@@ -22,11 +25,18 @@ interface BeachBoard3DProps {
   souvenirCollected: boolean;
   timeOfDay?: TimeOfDay;
   cameraMode?: CameraMode;
+  showExploreToggle?: boolean;
+  worldProgress?: WorldProgressState;
+  isInputPaused?: boolean;
   onToggleCameraMode?: () => void;
   onCellClick: (index: number) => void;
   onCollectSouvenir: (type: SouvenirType) => void;
   onNextRound: () => void;
   onPetCharacter?: (who: 'cat' | 'dog') => void;
+  onInteractTargetChange?: (target: InteractTarget | null) => void;
+  onInteractTrigger?: (target: InteractTarget) => void;
+  onMinigameWin?: (id: ActiveMinigameId) => void;
+  onMinigameHudUpdate?: (hud: MinigameHudState | null) => void;
   sceneRef: React.MutableRefObject<BeachScene3D | null>;
 }
 
@@ -41,11 +51,18 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
   souvenirCollected: _souvenirCollected,
   timeOfDay = 'sunny',
   cameraMode = 'board',
+  showExploreToggle = true,
+  worldProgress,
+  isInputPaused = false,
   onToggleCameraMode,
   onCellClick,
   onCollectSouvenir,
   onNextRound,
   onPetCharacter,
+  onInteractTargetChange,
+  onInteractTrigger,
+  onMinigameWin,
+  onMinigameHudUpdate,
   sceneRef,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -56,12 +73,28 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
   const onCellClickRef = useRef(onCellClick);
   const onCollectSouvenirRef = useRef(onCollectSouvenir);
   const onPetCharacterRef = useRef(onPetCharacter);
+  const onInteractTargetChangeRef = useRef(onInteractTargetChange);
+  const onInteractTriggerRef = useRef(onInteractTrigger);
+  const onMinigameWinRef = useRef(onMinigameWin);
+  const onMinigameHudUpdateRef = useRef(onMinigameHudUpdate);
 
   useEffect(() => {
     onCellClickRef.current = onCellClick;
     onCollectSouvenirRef.current = onCollectSouvenir;
     onPetCharacterRef.current = onPetCharacter;
-  }, [onCellClick, onCollectSouvenir, onPetCharacter]);
+    onInteractTargetChangeRef.current = onInteractTargetChange;
+    onInteractTriggerRef.current = onInteractTrigger;
+    onMinigameWinRef.current = onMinigameWin;
+    onMinigameHudUpdateRef.current = onMinigameHudUpdate;
+  }, [
+    onCellClick,
+    onCollectSouvenir,
+    onPetCharacter,
+    onInteractTargetChange,
+    onInteractTrigger,
+    onMinigameWin,
+    onMinigameHudUpdate,
+  ]);
 
   useEffect(() => {
     if (!mountRef.current) return;
@@ -81,6 +114,22 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
 
     scene3D.onCharacterPet((who) => {
       onPetCharacterRef.current?.(who);
+    });
+
+    scene3D.onInteractTargetChange((target) => {
+      onInteractTargetChangeRef.current?.(target);
+    });
+
+    scene3D.onInteractTrigger((target) => {
+      onInteractTriggerRef.current?.(target);
+    });
+
+    scene3D.onMinigameWin((id) => {
+      onMinigameWinRef.current?.(id);
+    });
+
+    scene3D.onMinigameHudUpdate((hud) => {
+      onMinigameHudUpdateRef.current?.(hud);
     });
 
     const ro = new ResizeObserver((entries) => {
@@ -122,9 +171,21 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
 
   useEffect(() => {
     if (sceneRef.current) {
-      sceneRef.current.setCameraMode(cameraMode);
+      sceneRef.current.setCameraMode(cameraMode, true);
     }
   }, [cameraMode, sceneRef]);
+
+  useEffect(() => {
+    if (sceneRef.current && worldProgress) {
+      sceneRef.current.syncWorldProgress(worldProgress);
+    }
+  }, [worldProgress, sceneRef, sceneInstance]);
+
+  useEffect(() => {
+    if (sceneRef.current) {
+      sceneRef.current.setInputPaused(isInputPaused);
+    }
+  }, [isInputPaused, sceneRef]);
 
   useEffect(() => {
     if (sceneRef.current) {
@@ -258,29 +319,22 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
         </div>
       )}
 
-      {/* First-Person Cat Mode Controls Hint */}
-      {cameraMode === 'firstPersonCat' && (
-        <div className="fixed bottom-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
-          <div className="px-4 py-1.5 rounded-full bg-slate-900/80 text-amber-200 border border-amber-400/40 text-xs font-semibold shadow-lg backdrop-blur-sm whitespace-nowrap">
-            WASD / Arrows Move • Drag / Mouse Look • Space / Click Scratch • [V] Board View
-          </div>
-        </div>
-      )}
-
-      {/* First-Person Cat POV Toggle */}
-      {onToggleCameraMode && (
-        <div className="fixed bottom-14 left-4 z-30 pointer-events-auto">
+      {/* First-Person Cat / Board POV Toggle (only shown after discovery or while roaming) */}
+      {onToggleCameraMode && showExploreToggle && !isInputPaused && (
+        <div className="fixed bottom-12 sm:bottom-5 left-4 z-30 pointer-events-auto">
           <button
             type="button"
             data-testid="toggle-fp-cat"
             onClick={onToggleCameraMode}
-            className={`px-3.5 py-2 rounded-full text-xs font-bold shadow-lg border transition-all cursor-pointer flex items-center gap-1.5 backdrop-blur-md ${
+            className={`px-3.5 py-2 rounded-full text-xs font-bold shadow-lg border transition-all cursor-pointer flex items-center gap-1.5 ${
               cameraMode === 'firstPersonCat'
-                ? 'bg-amber-500 text-slate-950 border-amber-300 hover:bg-amber-400'
-                : 'bg-slate-900/85 text-amber-200 border-amber-400/40 hover:bg-slate-800'
+                ? 'bg-amber-400 text-amber-950 border-amber-700/50 hover:bg-amber-300'
+                : 'bg-amber-100/95 text-amber-950 border-amber-800/40 hover:bg-amber-50'
             }`}
           >
-            <span>{cameraMode === 'firstPersonCat' ? '📋 Board View [V]' : '🐱 Cat POV [V]'}</span>
+            <span>
+              {cameraMode === 'firstPersonCat' ? '📋 Board View [V]' : '🐾 Stand Up & Explore [V]'}
+            </span>
           </button>
         </div>
       )}

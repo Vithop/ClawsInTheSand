@@ -3,7 +3,13 @@
  * Zero external audio assets required; synthesized in real-time.
  */
 
-import { createNoiseBuffer, playSparkleChime } from './proceduralAudioHelpers';
+import {
+  createNoiseBuffer,
+  playConchHornNote,
+  playCoronationArpeggio,
+  playRuneSocketChime,
+  playSparkleChime,
+} from './proceduralAudioHelpers';
 
 class SoundManager {
   private ctx: AudioContext | null = null;
@@ -556,6 +562,61 @@ class SoundManager {
     } catch {
       // Handled gracefully if browser policy blocks autoplay before interaction
     }
+  }
+
+  /**
+   * Warm conch-shell horn note (indices 0..3) for Sky Realm Conch Melody
+   */
+  public playConchNote(noteIndex: number) {
+    if (this.isMuted) return;
+    const ctx = this.initContext();
+    if (!ctx) return;
+    playConchHornNote(ctx, this.getMasterOutput(), noteIndex);
+  }
+
+  /**
+   * Crisp hollow seashell tap for Shell Shuffle swaps and Connect-4 shell drops
+   */
+  public playShellClack(pitch = 1.0) {
+    if (this.isMuted) return;
+    const ctx = this.initContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const safePitch = Math.max(0.5, Math.min(2.2, pitch));
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(760 * safePitch, now);
+    osc.frequency.exponentialRampToValueAtTime(340 * safePitch, now + 0.06);
+
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+
+    osc.connect(gain);
+    gain.connect(this.getMasterOutput());
+    osc.start(now);
+    osc.stop(now + 0.08);
+  }
+
+  /**
+   * Ascending rune chime as Shell Runes are socketed at the Shrine (1..5)
+   */
+  public playRuneChime(socketNumber: number) {
+    if (this.isMuted) return;
+    const ctx = this.initContext();
+    if (!ctx) return;
+    playRuneSocketChime(ctx, this.getMasterOutput(), socketNumber);
+  }
+
+  /**
+   * Majestic ascending arpeggio fanfare for the Sunken Cat Kingdom Coronation
+   */
+  public playCoronationFanfare() {
+    if (this.isMuted) return;
+    const ctx = this.initContext();
+    if (!ctx) return;
+    playCoronationArpeggio(ctx, this.getMasterOutput());
   }
 }
 

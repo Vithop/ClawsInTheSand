@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DogCharacter } from './dogCharacter';
 import { TaboonCharacter } from './taboonCharacter';
+import { TurtleCharacter } from './turtleCharacter';
 import { buildCrabMesh, buildSeagullMesh } from './beachEnvironment';
 import {
   buildBeachBallMesh,
@@ -21,6 +22,7 @@ export type AssetCategory = 'characters' | 'souvenirs' | 'props';
 export type AnimalId =
   | 'dog'
   | 'taboon'
+  | 'turtle'
   | 'shark'
   | 'octopus'
   | 'crab'
@@ -84,6 +86,19 @@ export const ANIMAL_CATALOG: AnimalMetadata[] = [
       'Player spotted tabby cat with sculpted feline anatomy, articulated knees & hocks, glossy eyes, and 4-segment ringed tail.',
     hasRigPresets: true,
     rigPresets: ['idle', 'walk', 'run', 'scratch', 'wave', 'eat'],
+  },
+  {
+    id: 'turtle',
+    category: 'characters',
+    label: 'Barnacle (Turtle)',
+    emoji: '🐢',
+    sourceFile: 'src/game/three/turtleCharacter.ts',
+    defaultCameraPos: [1.35, 0.75, 1.65],
+    defaultTarget: [0, 0.24, 0.05],
+    description:
+      'Wise Deep Realm sea turtle with emerald scute carapace, golden spectacles, cyan scarf, and paddling flippers.',
+    hasRigPresets: true,
+    rigPresets: ['idle', 'wave'],
   },
   {
     id: 'shark',
@@ -296,6 +311,28 @@ export function createEditorAnimal(id: AnimalId): LoadedAnimalInstance {
         setAnimationSpeed: (speed) => taboon.setAnimationSpeed(speed),
         getAnimationSpeed: () => taboon.getAnimationSpeed(),
         triggerPet: () => taboon.triggerPetReaction(),
+      },
+    };
+  }
+
+  if (id === 'turtle') {
+    const turtle = new TurtleCharacter();
+    assignFriendlyNames(turtle.group);
+    root.add(turtle.group);
+    return {
+      root,
+      update: (dt, totalTime) => {
+        turtle.update(dt, totalTime);
+      },
+      rig: {
+        getRigJoints: () => turtle.getRigJoints(),
+        setJointOverride: (name, euler) => turtle.setJointOverride(name, euler),
+        clearJointOverrides: () => turtle.clearJointOverrides(),
+        setScrubPhase: (phase) => turtle.setScrubPhase(phase),
+        triggerPreset: (preset) => turtle.triggerPreset(preset),
+        setAnimationSpeed: (speed) => turtle.setAnimationSpeed(speed),
+        getAnimationSpeed: () => turtle.getAnimationSpeed(),
+        triggerPet: () => turtle.triggerWiseNod(),
       },
     };
   }

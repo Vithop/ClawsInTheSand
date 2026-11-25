@@ -19,6 +19,12 @@ export {
   buildStarfishMesh,
 };
 
+export interface VolleyballOverride {
+  ballPos: THREE.Vector3;
+  octopusY?: number;
+  sharkY?: number;
+}
+
 export interface BeachPropsHandle {
   beachBall: THREE.Group;
   sandcastleFlag: THREE.Mesh;
@@ -31,7 +37,12 @@ export interface BeachPropsHandle {
   octopus: THREE.Group;
   shark: THREE.Group;
   volleyball: THREE.Group;
+  volleyballNet: THREE.Group;
+  setVolleyballOverride: (override: VolleyballOverride | null) => void;
 }
+
+const VOLLEYBALL_CENTER_X = -7.8;
+const VOLLEYBALL_CENTER_Z = -4.6;
 
 /**
  * Populates the coastal cove with palm trees, a playful beach ball, turreted sandcastle
@@ -96,23 +107,29 @@ export function populateBeachProps(scene: THREE.Scene): BeachPropsHandle {
   const stars = buildStarfieldPoints(starsMat);
   scene.add(stars);
 
-  // Octopus & Shark playing beach volleyball in the water
+  // Octopus (Inky) & Shark (Chompers) playing beach volleyball at Surf Realm (-7.8, 0, -4.6)
   const octopus = buildOctopusMesh();
-  octopus.position.set(-2.2, 0.05, -5.2);
+  octopus.position.set(VOLLEYBALL_CENTER_X - 1.9, 0.05, VOLLEYBALL_CENTER_Z);
   scene.add(octopus);
 
   const shark = buildSharkMesh();
-  shark.position.set(2.2, 0.05, -5.2);
+  shark.position.set(VOLLEYBALL_CENTER_X + 1.9, 0.05, VOLLEYBALL_CENTER_Z);
   scene.add(shark);
 
   const volleyballNet = buildVolleyballNetMesh();
-  volleyballNet.position.set(0, 0, -5.2);
+  volleyballNet.position.set(VOLLEYBALL_CENTER_X, 0, VOLLEYBALL_CENTER_Z);
   scene.add(volleyballNet);
 
   const volleyball = buildBeachBallMesh();
   volleyball.scale.setScalar(0.9);
-  volleyball.position.set(0, 1.2, -5.2);
+  volleyball.position.set(VOLLEYBALL_CENTER_X, 1.2, VOLLEYBALL_CENTER_Z);
   scene.add(volleyball);
+
+  let activeOverride: VolleyballOverride | null = null;
+  const setVolleyballOverride = (override: VolleyballOverride | null) => {
+    activeOverride = override;
+  };
+  volleyball.userData.getOverride = () => activeOverride;
 
   return {
     beachBall,
@@ -126,6 +143,8 @@ export function populateBeachProps(scene: THREE.Scene): BeachPropsHandle {
     octopus,
     shark,
     volleyball,
+    volleyballNet,
+    setVolleyballOverride,
   };
 }
 
@@ -161,11 +180,21 @@ export function updateBeachProps(
   const twinkle = 0.8 + Math.sin(totalTime * 2.2) * 0.2;
   props.starsMat.opacity = starlightFactor * 0.9 * twinkle;
 
-  // Octopus vs Shark water volleyball rally
+  const override = (props.volleyball.userData.getOverride as (() => VolleyballOverride | null) | undefined)?.();
+  if (override) {
+    props.volleyball.position.copy(override.ballPos);
+    props.volleyball.rotation.z -= 0.08;
+    props.volleyball.rotation.x += 0.05;
+    props.octopus.position.y = override.octopusY ?? 0.05;
+    props.shark.position.y = override.sharkY ?? 0.05;
+    return;
+  }
+
+  // Idle Octopus vs Shark water volleyball rally
   const rallyT = totalTime * 1.8;
-  const ballX = Math.sin(rallyT) * 2.0;
+  const ballX = VOLLEYBALL_CENTER_X + Math.sin(rallyT) * 1.8;
   const ballY = 0.75 + Math.abs(Math.cos(rallyT)) * 1.15;
-  props.volleyball.position.set(ballX, ballY, -5.2);
+  props.volleyball.position.set(ballX, ballY, VOLLEYBALL_CENTER_Z);
   props.volleyball.rotation.z -= 0.06;
   props.volleyball.rotation.x += 0.04;
 

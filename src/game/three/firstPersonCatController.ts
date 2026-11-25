@@ -16,6 +16,7 @@ export interface FirstPersonCatOptions {
   domElement: HTMLElement;
   colliders: ObstacleCollider[];
   onScratchEmit?: (worldPos: THREE.Vector3, dir: THREE.Vector3) => void;
+  onInteract?: () => void;
 }
 
 interface SandDecalSlot {
@@ -29,9 +30,13 @@ const DECAL_POOL_SIZE = 64;
 const DECAL_LIFETIME_SEC = 12.0;
 const CAT_EYE_HEIGHT = 0.34;
 const CAT_RADIUS = 0.24;
-const WALK_SPEED = 2.4;
-const SPRINT_SPEED = 3.6;
+const WALK_SPEED = 4.4;
+const SPRINT_SPEED = 6.8;
 const PAW_STEP_DIST = 0.42;
+const MIN_WALK_X = -18.5;
+const MAX_WALK_X = 19.5;
+const MIN_WALK_Z = -1.85;
+const MAX_WALK_Z = 12.2;
 
 export class FirstPersonCatController {
   private readonly scene: THREE.Scene;
@@ -39,8 +44,11 @@ export class FirstPersonCatController {
   private readonly domElement: HTMLElement;
   private readonly colliders: ObstacleCollider[];
   private readonly onScratchEmit?: (worldPos: THREE.Vector3, dir: THREE.Vector3) => void;
+  private readonly onInteract?: () => void;
 
   private active = false;
+  private inputPaused = false;
+  private hasActivatedOnce = false;
   private savedFov = 54;
   private readonly position = new THREE.Vector3(0, CAT_EYE_HEIGHT, 1.56);
   private yaw = 0;
@@ -52,7 +60,6 @@ export class FirstPersonCatController {
   private lastPointerY = 0;
   private dragMoved = false;
 
-  // Viewmodel front paws attached to camera
   private readonly fpPawsGroup = new THREE.Group();
   private readonly leftFpArm: THREE.Group;
   private readonly rightFpArm: THREE.Group;
@@ -66,7 +73,6 @@ export class FirstPersonCatController {
   private scratchTimer = 0;
   private readonly scratchDuration = 0.32;
 
-  // Pooled 64-decal ring buffer
   private readonly decalPool: SandDecalSlot[] = [];
   private decalHead = 0;
   private readonly pawPrintTex: THREE.CanvasTexture;
@@ -80,8 +86,9 @@ export class FirstPersonCatController {
   private readonly _euler = new THREE.Euler(0, 0, 0, 'YXZ');
 
   private readonly onKeyDown = (e: KeyboardEvent) => {
-    if (!this.active) return;
-    if ((e.target as HTMLElement | null)?.closest?.('input, textarea, select')) return;
+    if (!this.active || this.inputPaused) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest?.('input, textarea, select') || target?.isContentEditable) return;
     const code = e.code;
     if (e.shiftKey && code === 'KeyD') return;
     if (
@@ -97,7 +104,10 @@ export class FirstPersonCatController {
       code === 'ShiftRight'
     ) {
       this.keys.add(code);
-    } else if (code === 'Space') {
+    } else if (code === 'KeyE' && !e.repeat) {
+      e.preventDefault();
+      this.onInteract?.();
+    } else if (code === 'Space' && !e.repeat) {
       e.preventDefault();
       this.triggerScratch();
     }
@@ -108,7 +118,7 @@ export class FirstPersonCatController {
   };
 
   private readonly onPointerDown = (e: PointerEvent) => {
-    if (!this.active || e.button !== 0) return;
+    if (!this.active || this.inputPaused || e.button !== 0) return;
     this.isDraggingLook = true;
     this.dragMoved = false;
     this.lastPointerX = e.clientX;
@@ -123,7 +133,7 @@ export class FirstPersonCatController {
   };
 
   private readonly onPointerMove = (e: PointerEvent) => {
-    if (!this.active) return;
+    if (!this.active || this.inputPaused) return;
     const sensitivity = 0.0024;
     if (document.pointerLockElement === this.domElement) {
       this.yaw -= e.movementX * sensitivity;
@@ -131,9 +141,7 @@ export class FirstPersonCatController {
     } else if (this.isDraggingLook) {
       const dx = e.clientX - this.lastPointerX;
       const dy = e.clientY - this.lastPointerY;
-      if (Math.abs(dx) + Math.abs(dy) > 2) {
-        this.dragMoved = true;
-      }
+      if (Math.abs(dx) + Math.abs(dy) > 2) this.dragMoved = true;
       this.lastPointerX = e.clientX;
       this.lastPointerY = e.clientY;
       this.yaw -= dx * sensitivity * 1.4;
@@ -142,12 +150,10 @@ export class FirstPersonCatController {
   };
 
   private readonly onPointerUp = (e: PointerEvent) => {
-    if (!this.active || e.button !== 0) return;
+    if (!this.active || this.inputPaused || e.button !== 0) return;
     const wasClick = this.isDraggingLook && !this.dragMoved;
     this.isDraggingLook = false;
-    if (wasClick) {
-      this.triggerScratch();
-    }
+    if (wasClick) this.triggerScratch();
   };
 
   constructor(options: FirstPersonCatOptions) {
@@ -156,6 +162,7 @@ export class FirstPersonCatController {
     this.domElement = options.domElement;
     this.colliders = options.colliders;
     this.onScratchEmit = options.onScratchEmit;
+    this.onInteract = options.onInteract;
 
     // Build FP viewmodel paws attached to camera
     this.fpPawsGroup.visible = false;
@@ -280,27 +287,68 @@ export class FirstPersonCatController {
   }
 
   public triggerScratch(): void {
-    if (!this.active || this.scratchTimer > 0) return;
+    if (!this.active || this.inputPaused || this.scratchTimer > 0) return;
     this.scratchTimer = this.scratchDuration;
     soundManager.playPawScrape(true);
 
     const dir = new THREE.Vector3(-Math.sin(this.yaw), 0.35, -Math.cos(this.yaw)).normalize();
-    const targetX = THREE.MathUtils.clamp(this.position.x - Math.sin(this.yaw) * 0.52, -4.5, 4.5);
-    const targetZ = THREE.MathUtils.clamp(this.position.z - Math.cos(this.yaw) * 0.52, -2.1, 4.0);
+    const targetX = THREE.MathUtils.clamp(
+      this.position.x - Math.sin(this.yaw) * 0.52,
+      MIN_WALK_X,
+      MAX_WALK_X
+    );
+    const targetZ = THREE.MathUtils.clamp(
+      this.position.z - Math.cos(this.yaw) * 0.52,
+      MIN_WALK_Z,
+      MAX_WALK_Z
+    );
     this.stampDecal(targetX, targetZ, this.yaw, true);
     this.onScratchEmit?.(new THREE.Vector3(targetX, 0.04, targetZ), dir);
   }
 
-  public activate(): void {
+  public setInputPaused(paused: boolean): void {
+    this.inputPaused = paused;
+    if (paused) {
+      this.keys.clear();
+      this.isDraggingLook = false;
+      this.fpPawsGroup.visible = false;
+      if (document.pointerLockElement === this.domElement) {
+        document.exitPointerLock?.();
+      }
+    } else if (this.active) {
+      this.fpPawsGroup.visible = true;
+      this.syncCamera();
+    }
+  }
+
+  public setPose(x: number, z: number, yaw = this.yaw, pitch = this.pitch): void {
+    this.position.set(
+      THREE.MathUtils.clamp(x, MIN_WALK_X, MAX_WALK_X),
+      CAT_EYE_HEIGHT,
+      THREE.MathUtils.clamp(z, MIN_WALK_Z, MAX_WALK_Z)
+    );
+    this.yaw = yaw;
+    this.pitch = THREE.MathUtils.clamp(pitch, -0.55, 0.75);
+    this.hasActivatedOnce = true;
+    if (this.active && !this.inputPaused) {
+      this.syncCamera();
+    }
+  }
+
+  public activate(preservePose = false): void {
     if (this.active) return;
     this.active = true;
+    this.inputPaused = false;
     this.savedFov = this.camera.fov;
     this.camera.fov = 68;
     this.camera.updateProjectionMatrix();
 
-    this.position.set(0, CAT_EYE_HEIGHT, 1.56);
-    this.yaw = 0;
-    this.pitch = -0.06;
+    if (!preservePose || !this.hasActivatedOnce) {
+      this.position.set(0, CAT_EYE_HEIGHT, 1.56);
+      this.yaw = 0;
+      this.pitch = -0.06;
+    }
+    this.hasActivatedOnce = true;
     this.walkCycle = 0;
     this.stepAccumDist = 0;
     this.scratchTimer = 0;
@@ -314,6 +362,7 @@ export class FirstPersonCatController {
   public deactivate(): void {
     if (!this.active) return;
     this.active = false;
+    this.inputPaused = false;
     this.keys.clear();
     this.isDraggingLook = false;
     this.fpPawsGroup.visible = false;
@@ -354,7 +403,7 @@ export class FirstPersonCatController {
       }
     }
 
-    if (!this.active) return;
+    if (!this.active || this.inputPaused) return;
 
     // 1. Horizontal locomotion from WASD / Arrow keys
     let moveForward = 0;
@@ -397,9 +446,9 @@ export class FirstPersonCatController {
         }
       }
 
-      // Clamp to walkable beach bounds
-      this.position.x = THREE.MathUtils.clamp(this.position.x, -4.5, 4.5);
-      this.position.z = THREE.MathUtils.clamp(this.position.z, -2.1, 4.0);
+      // Clamp to expanded 45m x 35m island walkable bounds
+      this.position.x = THREE.MathUtils.clamp(this.position.x, MIN_WALK_X, MAX_WALK_X);
+      this.position.z = THREE.MathUtils.clamp(this.position.z, MIN_WALK_Z, MAX_WALK_Z);
 
       const horizDist = Math.hypot(stepX, stepZ);
       this.walkCycle += clampedDt * (sprinting ? 14 : 10);

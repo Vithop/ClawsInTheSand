@@ -6,7 +6,11 @@ import { playtestDumpPlugin } from './scripts/vitePlaytestDumpPlugin.ts';
 
 export default defineConfig(() => {
   return {
+    base: './',
     plugins: [react(), tailwindcss(), playtestDumpPlugin()],
+    worker: {
+      format: 'es' as const,
+    },
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),

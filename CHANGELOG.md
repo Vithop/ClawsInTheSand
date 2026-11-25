@@ -2,6 +2,35 @@
 
 All notable changes to **Claws in the Sand** are documented in this file.
 
+## [1.9.1] - 2026-11-25 — Diegetic Sand-Drawn Menu, 5-Realm Island Explorer, Tiny-AI NPCs & itch.io Packaging *(Unvalidated Release)*
+
+### Overview
+Expands **Claws in the Sand** from 3D Beach Tic-Tac-Toe into a surprise **First-Person Cat Beach RPG Mini-Game Explorer** with a full-screen stick-drawn-in-sand UI, 5 coastal realms with custom in-world 3D mini-games, embedded browser Tiny-AI NPC conversations, hidden kittens, a secret **Sunken Cat Kingdom Starlight Coronation** ending, and itch.io HTML5 distribution packaging.
+
+### Major Additions
+- **Full-Screen Diegetic Sand-Drawn UI & Minimal HUD**:
+  - Replaced legacy `TopHudBar`, `TitleScreen`, and `CharacterAvatars` with `SandMenuShell`, `SandTitleScreen`, `SandPauseMenu`, and `MinimalGameHud` using self-hosted `@fontsource/architects-daughter` and `@fontsource/patrick-hand` fonts.
+  - Recessed stick-carved sand typography, animated lapping turquoise surf header, frosted tide-wash transitions, single-active carved sand oval selection, and an uncluttered ESC seashell HUD.
+- **Organic Discovery Hook & Deterministic World Progress (`src/game/worldProgress.ts`)**:
+  - Preserves a 100% straight-faced Tic-Tac-Toe surface on launch and Round 1, unlocking free-roam exploration after the first completed round (or secretly when pressing `WASD` at Buster's board).
+  - Auto-saves realms won, collected/placed Shell Runes, rescued kittens, coronation state, and rolling NPC memory in `localStorage`.
+- **Expanded 45m × 35m Island, 5 Realms & 4 New 3D Mini-Games**:
+  - Expanded `beachEnvironment`, `beachScene3D`, and `FirstPersonCatController` (`x ∈ [-18.5, 19.5], z ∈ [-1.85, 12.2]`) with `setInputPaused`, `setPose`, `activate(preservePose)`, and `[E]` interact detection.
+  - **Sand Realm (Buster)**: Classic Sand Tic-Tac-Toe → *Amber Sand Rune*.
+  - **Castle Realm (Pinchy at Grand Sandcastle Ruins)**: 3D Shell Shuffle (`shellShuffle3D.ts`) → *Coral Castle Rune*.
+  - **Surf Realm (Chompers & Inky at Shoreline Court)**: 3D Beach Volleyball (`beachVolleyball3D.ts`) → *Azure Surf Rune*.
+  - **Sky Realm (Captain Squawk on Driftwood Pier)**: 4-Conch Simon Melody (`conchMelody3D.ts`) → *Pearl Sky Rune*.
+  - **Deep Realm (Barnacle the Old Sea Turtle at Tide-Pool Lagoon)**: 3D Shell Connect-4 (`connect4Logic.ts` & `connect4Game3D.ts`) → *Emerald Deep Rune*.
+- **5 Hidden Kittens & Sunken Cat Kingdom Starlight Coronation (`src/game/three/beachShrine.ts`)**:
+  - 5 escaped kittens scattered across coastal landmarks gather around the Eastern Headland Cat-Ear Stone Arch & 5-Socket Coral Pedestal when petted.
+  - Socketing all 5 Shell Runes triggers the Starlight Coronation sequence, raising the Sunken Pirate Hoard Chest & Royal Golden Cat Crown from the surf.
+- **Embedded Browser Tiny-AI NPCs (`src/game/ai/*`, `src/components/NpcDialogueModal.tsx`)**:
+  - Lazy Web Worker running `HuggingFaceTB/SmolLM2-135M-Instruct` (`q4`, WebGPU with itch.io-safe WASM fallback) paired with an instant reactive fallback brain and warm sand-parchment free-text chat modal.
+- **itch.io HTML5 Packaging**:
+  - Configured `base: './'` and ES worker bundling in `vite.config.ts`, added `build:itch` zip packaging in `package.json`, and created `ITCH_LAUNCH_KIT.md`.
+
+---
+
 ## [1.9.0] - 2026-11-14 — 26-Issue Playtest Synthesis, Multi-Author Hardening & Zero-Overlap Release
 
 ### 11-Subagent Browser Playtest & Multi-Author Synthesis Summary

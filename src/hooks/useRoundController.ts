@@ -11,6 +11,7 @@ import { loadScoreStats, loadSouvenirs, saveScoreStats, saveSouvenirs } from '..
 import {
   createInitialRoundState,
   reduceRoundState,
+  type GameOutcome,
   type RoundAction,
   type RoundEffect,
   type RoundState,
@@ -29,6 +30,7 @@ interface UseRoundControllerOptions {
   sceneRef: MutableRefObject<BeachScene3D | null>;
   spawnEmotes: (symbols: string[], anchor: 'cat' | 'dog' | 'center') => void;
   setBannerNotice: (msg: string | null) => void;
+  onSouvenirCollected?: (outcome: GameOutcome) => void;
 }
 
 /**
@@ -44,6 +46,7 @@ export function useRoundController({
   sceneRef,
   spawnEmotes,
   setBannerNotice,
+  onSouvenirCollected,
 }: UseRoundControllerOptions) {
   const [roundState, setRoundState] = useState<RoundState>(() =>
     createInitialRoundState({
@@ -219,10 +222,11 @@ export function useRoundController({
           soundManager.playCollectItem(effect.souvenir);
           spawnEmotes(['✨', '❤️'], 'center');
           setBannerNotice(SOUVENIR_COLLECT_NOTICES[effect.souvenir]);
+          onSouvenirCollected?.(roundStateRef.current.gameOutcome);
           break;
       }
     },
-    [resetSceneVisuals, sceneRef, setBannerNotice, spawnEmotes]
+    [onSouvenirCollected, resetSceneVisuals, sceneRef, setBannerNotice, spawnEmotes]
   );
 
   const runRoundAction = useCallback(
