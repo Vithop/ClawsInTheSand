@@ -8,8 +8,12 @@ import {
   playBallBounceSynth,
   playCatMeowSynth,
   playCatPurrSynth,
+  playConchNoteSynth,
+  playCoronationFanfareSynth,
   playCrabSnapSynth,
   playDogBarkSynth,
+  playRuneChimeSynth,
+  playShellTapSynth,
   playSparkleChime,
 } from './proceduralAudioHelpers';
 
@@ -74,6 +78,47 @@ class SoundManager {
 
   public getMuted(): boolean {
     return this.isMuted;
+  }
+
+  public playButtonClick(): void {
+    const ctx = this.initContext();
+    if (!ctx || this.isMuted) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.exponentialRampToValueAtTime(240, now + 0.045);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    osc.connect(gain);
+    gain.connect(this.getMasterOutput());
+    osc.start(now);
+    osc.stop(now + 0.055);
+  }
+
+  public playConchNote(index: number): void {
+    const ctx = this.initContext();
+    if (!ctx || this.isMuted) return;
+    playConchNoteSynth(ctx, this.getMasterOutput(), index);
+  }
+
+  public playShellTap(): void {
+    const ctx = this.initContext();
+    if (!ctx || this.isMuted) return;
+    playShellTapSynth(ctx, this.getMasterOutput());
+  }
+
+  public playRuneChime(step = 0): void {
+    const ctx = this.initContext();
+    if (!ctx || this.isMuted) return;
+    playRuneChimeSynth(ctx, this.getMasterOutput(), step);
+  }
+
+  public playCoronationFanfare(): void {
+    const ctx = this.initContext();
+    if (!ctx || this.isMuted) return;
+    playCoronationFanfareSynth(ctx, this.getMasterOutput());
   }
 
   /**

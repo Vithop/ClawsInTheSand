@@ -6,6 +6,9 @@ import {
   type WinningLine,
 } from '../game/ticTacToe';
 import { BeachScene3D, type CameraMode } from '../game/scene/beachScene3D';
+import { type MinigameHudState } from '../game/minigames/minigameTypes';
+import { type RealmId } from '../game/worldProgress';
+import { type IslandInteractable } from '../threeJSAssets/environment/islandLandmarks';
 import { type TimeOfDay } from '../threeJSAssets/environment/beachEnvironment';
 import { type SouvenirType } from '../game/souvenirs';
 
@@ -34,13 +37,16 @@ interface BeachBoard3DProps {
   onCollectSouvenir: (type: SouvenirType) => void;
   onNextRound: () => void;
   onPetCharacter?: (who: 'cat' | 'dog') => void;
+  onNearestInteractableChange?: (target: IslandInteractable | null) => void;
+  onMinigameHudChange?: (hud: MinigameHudState | null) => void;
+  onWinRealm?: (realm: RealmId) => void;
   sceneRef: React.MutableRefObject<BeachScene3D | null>;
 }
 
 export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
   board,
   isInteractive,
-  isMatchOver = false,
+  isMatchOver: _isMatchOver = false,
   showKeyHints = false,
   winningLine,
   hintCell = null,
@@ -48,11 +54,14 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
   souvenirCollected: _souvenirCollected,
   timeOfDay = 'sunny',
   cameraMode = 'board',
-  onToggleCameraMode,
+  onToggleCameraMode: _onToggleCameraMode,
   onCellClick,
   onCollectSouvenir,
-  onNextRound,
+  onNextRound: _onNextRound,
   onPetCharacter,
+  onNearestInteractableChange,
+  onMinigameHudChange,
+  onWinRealm,
   sceneRef,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -63,12 +72,25 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
   const onCellClickRef = useRef(onCellClick);
   const onCollectSouvenirRef = useRef(onCollectSouvenir);
   const onPetCharacterRef = useRef(onPetCharacter);
+  const onNearestInteractableRef = useRef(onNearestInteractableChange);
+  const onMinigameHudRef = useRef(onMinigameHudChange);
+  const onWinRealmRef = useRef(onWinRealm);
 
   useEffect(() => {
     onCellClickRef.current = onCellClick;
     onCollectSouvenirRef.current = onCollectSouvenir;
     onPetCharacterRef.current = onPetCharacter;
-  }, [onCellClick, onCollectSouvenir, onPetCharacter]);
+    onNearestInteractableRef.current = onNearestInteractableChange;
+    onMinigameHudRef.current = onMinigameHudChange;
+    onWinRealmRef.current = onWinRealm;
+  }, [
+    onCellClick,
+    onCollectSouvenir,
+    onPetCharacter,
+    onNearestInteractableChange,
+    onMinigameHudChange,
+    onWinRealm,
+  ]);
 
   useEffect(() => {
     if (!mountRef.current) return;
@@ -89,6 +111,15 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
     scene3D.onCharacterPet((who) => {
       onPetCharacterRef.current?.(who);
     });
+
+    scene3D.onNearestInteractableChange((target) => {
+      onNearestInteractableRef.current?.(target);
+    });
+
+    scene3D.setMinigameCallbacks(
+      (hud) => onMinigameHudRef.current?.(hud),
+      (realm) => onWinRealmRef.current?.(realm)
+    );
 
     const ro = new ResizeObserver((entries) => {
       for (const entry of entries) {
@@ -275,52 +306,10 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
         </div>
       )}
 
-      {/* First-Person Cat Mode Controls Hint */}
-      {cameraMode === 'firstPersonCat' && (
-        <div className="fixed bottom-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
-          <div className="px-4 py-1.5 rounded-full bg-slate-900/80 text-amber-200 border border-amber-400/40 text-xs font-semibold shadow-lg backdrop-blur-sm whitespace-nowrap">
-            WASD / Arrows Move • Drag / Mouse Look • Space / Click Scratch • [V] Board View
-          </div>
-        </div>
-      )}
-
-      {/* First-Person Cat POV Toggle */}
-      {onToggleCameraMode && (
-        <div className="fixed bottom-14 left-4 z-30 pointer-events-auto">
-          <button
-            type="button"
-            data-testid="toggle-fp-cat"
-            onClick={onToggleCameraMode}
-            className={`px-3.5 py-2 rounded-full text-xs font-bold shadow-lg border transition-all cursor-pointer flex items-center gap-1.5 backdrop-blur-md ${
-              cameraMode === 'firstPersonCat'
-                ? 'bg-amber-500 text-slate-950 border-amber-300 hover:bg-amber-400'
-                : 'bg-slate-900/85 text-amber-200 border-amber-400/40 hover:bg-slate-800'
-            }`}
-          >
-            <span>{cameraMode === 'firstPersonCat' ? '📋 Board View [V]' : '🐱 Cat POV [V]'}</span>
-          </button>
-        </div>
-      )}
-
-      {/* Non-blocking Bottom-Center New Round Pill */}
-      {isMatchOver && cameraMode === 'board' && (
-        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-auto animate-fade-in">
-          <button
-            type="button"
-            data-testid="new-round-btn"
-            data-start="true"
-            onClick={onNextRound}
-            className="px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 active:scale-95 text-white font-bold text-sm shadow-xl border border-amber-200/60 transition-all cursor-pointer flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
-          >
-            <span>🐾 Carve New Board</span>
-          </button>
-        </div>
-      )}
-
       {/* Dev-only Animation Inspector Toggle & Panel */}
-      {__ENABLE_DEVTOOLS__ && LazyAnimationInspector && (
+      {__ENABLE_DEVTOOLS__ && LazyAnimationInspector && cameraMode !== 'menu' && (
         <>
-          <div className="fixed bottom-20 right-4 z-30 pointer-events-auto">
+          <div className="fixed bottom-14 right-4 z-30 pointer-events-auto">
             <button
               type="button"
               data-testid="toggle-anim-inspector"

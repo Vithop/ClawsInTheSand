@@ -30,6 +30,7 @@ export interface BeachEnvironmentController {
   seagullGroups: THREE.Group[];
   props: BeachPropsHandle;
   setTimeOfDay: (mode: TimeOfDay) => void;
+  setShadowFocus?: (x: number, z: number) => void;
   setTideSurge?: (progress: number) => void;
   triggerCrabReaction: () => void;
   triggerBallBounce: () => void;
@@ -135,13 +136,14 @@ export function createBeachEnvironment(
   sunLight.shadow.bias = -0.0005;
   sunLight.shadow.camera.updateProjectionMatrix();
   scene.add(sunLight);
+  scene.add(sunLight.target);
 
   const hemiLight = new THREE.HemisphereLight(0xbae6fd, 0xfde047, 0.85);
   scene.add(hemiLight);
 
   // Reusable sky & fog instances so Time-of-Day transitions never reallocate
   const bgColor = new THREE.Color(0x7dd3fc);
-  const fogInstance = new THREE.Fog(0x7dd3fc, 12, 38);
+  const fogInstance = new THREE.Fog(0x7dd3fc, 22, 62);
   scene.background = bgColor;
   scene.fog = fogInstance;
 
@@ -152,7 +154,18 @@ export function createBeachEnvironment(
     uTideSurge: { value: 0 },
     uStarlightFactor: { value: 0 },
   };
-  const groundGeo = new THREE.PlaneGeometry(60, 60, 2, 2);
+  const groundGeo = new THREE.PlaneGeometry(90, 38, 2, 24);
+  // Gently slope the northern seabed below the shoreline so ocean wave troughs never clip sand
+  const gPos = groundGeo.attributes.position;
+  for (let i = 0; i < gPos.count; i++) {
+    const localY = gPos.getY(i);
+    const worldZ = 15.65 - localY;
+    if (worldZ < -2.65) {
+      const dip = Math.min(1, (-2.65 - worldZ) / 0.7);
+      gPos.setZ(i, -dip * 0.42);
+    }
+  }
+  groundGeo.computeVertexNormals();
   const groundMat = new THREE.MeshStandardMaterial({
     map: colorMap,
     bumpMap: bumpMap,
@@ -222,6 +235,7 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
   };
   const ground = new THREE.Mesh(groundGeo, groundMat);
   ground.rotation.x = -Math.PI / 2;
+  ground.position.set(0, 0, 15.65);
   ground.receiveShadow = !isSoftwareGl;
   scene.add(ground);
 
@@ -229,11 +243,11 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
   const foamNoiseMap = createFoamNoiseTexture(256);
   const segX = isSoftwareGl ? 72 : 140;
   const segZ = isSoftwareGl ? 40 : 84;
-  const oceanGeo = new THREE.PlaneGeometry(90, 46.7, segX, segZ);
+  const oceanGeo = new THREE.PlaneGeometry(120, 56, segX, segZ);
   const oceanMat = createStylizedWaterMaterial(foamNoiseMap, isSoftwareGl);
   const ocean = new THREE.Mesh(oceanGeo, oceanMat);
   ocean.rotation.x = -Math.PI / 2;
-  ocean.position.set(0, 0.015, -25.15);
+  ocean.position.set(0, 0.015, -29.8);
   scene.add(ocean);
 
   const rollingWaveMeshes: RollingWaveItem[] = [];
@@ -259,6 +273,8 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
   seagullGroups.forEach((g) => scene.add(g));
 
   let targetMode: TimeOfDay = 'sunny';
+  const shadowFocus = new THREE.Vector3(0, 0, 0);
+  const desiredSunPos = new THREE.Vector3();
   let currentSunsetFactor = 0;
   let currentStarlightFactor = 0;
   let currentEmissiveBase = 0.04;
@@ -278,6 +294,10 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
       sunLight.shadow.camera.far = b.far;
       sunLight.shadow.camera.updateProjectionMatrix();
     }
+  };
+
+  const setShadowFocus = (x: number, z: number) => {
+    shadowFocus.set(x, 0, z);
   };
 
   const setTideSurge = (progress: number) => {
@@ -301,7 +321,10 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
     fogInstance.color.lerp(target.fog, lerpAlpha);
     sunLight.color.lerp(target.sunColor, lerpAlpha);
     sunLight.intensity = THREE.MathUtils.lerp(sunLight.intensity, target.sunIntensity, lerpAlpha);
-    sunLight.position.lerp(target.sunPos, lerpAlpha);
+    desiredSunPos.copy(target.sunPos).add(shadowFocus);
+    sunLight.position.lerp(desiredSunPos, lerpAlpha);
+    sunLight.target.position.lerp(shadowFocus, lerpAlpha);
+    sunLight.target.updateMatrixWorld();
     hemiLight.color.lerp(target.hemiSky, lerpAlpha);
     hemiLight.groundColor.lerp(target.hemiGround, lerpAlpha);
     hemiLight.intensity = THREE.MathUtils.lerp(
@@ -432,6 +455,7 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
     seagullGroups,
     props,
     setTimeOfDay,
+    setShadowFocus,
     setTideSurge,
     triggerCrabReaction,
     triggerBallBounce,

@@ -10,6 +10,7 @@ vi.mock('../audio/soundEffects', () => ({
     getMuted: () => false,
     toggleMute: () => false,
     startBeachAmbiance: vi.fn(),
+    playButtonClick: vi.fn(),
     playCatMeow: vi.fn(),
     playDogBark: vi.fn(),
     playCollectItem: vi.fn(),
@@ -26,26 +27,23 @@ vi.mock('../components/BeachBoard3D', () => {
     onCellClick: (index: number) => void;
     onCollectSouvenir: (type: SouvenirType) => void;
     onNextRound: () => void;
-    onToggleCameraMode?: () => void;
     sceneRef: React.MutableRefObject<Record<string, unknown> | null>;
   }
 
   const MockBeachBoard3D: React.FC<MockBoardProps> = ({
     board,
     isInteractive,
-    isMatchOver,
     souvenir,
     souvenirCollected,
     onCellClick,
     onCollectSouvenir,
-    onNextRound,
-    onToggleCameraMode,
     sceneRef,
   }) => {
     useEffect(() => {
       sceneRef.current = {
         resetAnimations: vi.fn(),
         setBoardState: vi.fn(),
+        setFirstPersonInputPaused: vi.fn(),
         dog: { setBoardThreat: vi.fn(), triggerPetReaction: vi.fn() },
         catPaws: { triggerHappyWave: vi.fn() },
         boardTexture: { clear: vi.fn(), drawGrid: vi.fn() },
@@ -86,16 +84,6 @@ vi.mock('../components/BeachBoard3D', () => {
             Collect {souvenir}
           </button>
         )}
-        {onToggleCameraMode && (
-          <button type="button" data-testid="toggle-fp-cat" onClick={onToggleCameraMode}>
-            Toggle POV
-          </button>
-        )}
-        {isMatchOver && (
-          <button type="button" data-testid="new-round-btn" onClick={onNextRound}>
-            New Round
-          </button>
-        )}
       </div>
     );
   };
@@ -119,13 +107,15 @@ describe('App React integration (happy-dom + fake timers)', () => {
     cleanup();
   });
 
-  it('plays a 1P round through tide wash and souvenir collection, then resets score', () => {
+  it('plays a 1P round through tide wash and souvenir collection, then resets adventure', () => {
     render(<App />);
     expect(document.body.dataset.state).toBe('title');
 
-    // Start 1P match on Easy via TitleScreen
-    fireEvent.click(screen.getByText('Puppy (Easy)'));
-    fireEvent.click(screen.getByText('Step onto the Beach'));
+    // Start 1P match via SandTitleScreen (click Play and advance past 220ms tide wipe)
+    fireEvent.click(screen.getByTestId('sand-title-play'));
+    act(() => {
+      vi.advanceTimersByTime(260);
+    });
     expect(document.body.dataset.state).toBe('playing');
 
     // Play until game over (cat or dog wins or tie)
@@ -147,13 +137,14 @@ describe('App React integration (happy-dom + fake timers)', () => {
       vi.advanceTimersByTime(2200);
     });
 
-    expect(screen.getByTestId('corner-hud-counter').textContent).toContain('1');
     expect(
       JSON.parse(localStorage.getItem('beach_tictactoe_game_stats_v1') || '{}').roundsPlayed
     ).toBe(1);
 
-    // Open info panel and reset score
-    fireEvent.click(screen.getByLabelText('Game rules and souvenir info'));
+    // Open Pause Menu -> Settings -> Reset Adventure (two-click confirm)
+    fireEvent.click(screen.getByTestId('seashell-esc-btn'));
+    fireEvent.click(screen.getByTestId('pause-settings-btn'));
+    fireEvent.click(screen.getByTestId('reset-score-btn'));
     fireEvent.click(screen.getByTestId('reset-score-btn'));
     expect(
       JSON.parse(localStorage.getItem('beach_tictactoe_game_stats_v1') || '{}').roundsPlayed
@@ -163,7 +154,10 @@ describe('App React integration (happy-dom + fake timers)', () => {
   it('supports 2-Player Pass & Play alternation, modal Escape, and Home cancellation of pending AI', () => {
     render(<App />);
     fireEvent.click(screen.getByTestId('title-mode-2p'));
-    fireEvent.click(screen.getByText('Step onto the Beach'));
+    fireEvent.click(screen.getByTestId('sand-title-play'));
+    act(() => {
+      vi.advanceTimersByTime(260);
+    });
 
     // Cat wins 0,1,2 against Dog 3,4 in 2P mode
     for (const cell of [0, 3, 1, 4, 2]) {
@@ -179,14 +173,17 @@ describe('App React integration (happy-dom + fake timers)', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
 
-    // Switch back to 1P, trigger Cat move -> Dog thinking timer -> click Home before timer fires
-    fireEvent.click(screen.getByLabelText('Game rules and souvenir info'));
+    // Switch back to 1P, trigger Cat move -> Dog thinking timer -> click Title Screen before timer fires
+    fireEvent.click(screen.getByTestId('seashell-esc-btn'));
+    fireEvent.click(screen.getByTestId('pause-settings-btn'));
     fireEvent.click(screen.getByTestId('two-player-toggle'));
+    fireEvent.keyDown(window, { key: 'Escape' });
     fireEvent.keyDown(window, { key: 'Escape' });
     fireEvent.click(screen.getByTestId('new-round-btn'));
     fireEvent.click(screen.getByTestId('cell-0'));
 
     // Return home before AI 450ms timer completes; advancing time must NOT throw or play Dog move
+    fireEvent.click(screen.getByTestId('seashell-esc-btn'));
     fireEvent.click(screen.getByTestId('home-btn'));
     expect(document.body.dataset.state).toBe('title');
     act(() => {
@@ -195,35 +192,29 @@ describe('App React integration (happy-dom + fake timers)', () => {
     expect(document.body.dataset.state).toBe('title');
   });
 
-  it('exercises keyboard shortcuts, companion bond combos, hint, share, and settings toggles', () => {
+  it('exercises keyboard shortcuts, hint, secret WASD explore, and settings toggles', () => {
     window.history.replaceState({}, '', '/?autostart=1');
     render(<App />);
     expect(document.body.dataset.state).toBe('playing');
 
-    // Keyboard shortcuts: mute, time-of-day, hints, fullscreen, Cat POV toggle, pet
+    // Keyboard shortcuts: mute, time-of-day, hints, fullscreen, Cat POV toggle
     fireEvent.keyDown(window, { key: 'm' });
     fireEvent.keyDown(window, { key: 't' });
     fireEvent.keyDown(window, { key: 'h' });
     fireEvent.keyDown(window, { key: 'f' });
     fireEvent.keyDown(window, { key: 'v' });
+    expect(screen.getByTestId('stand-explore-btn').textContent).toContain('Return to Board');
     fireEvent.keyDown(window, { key: 'v' });
 
-    // Companion petting via [P] and alternating Buster click across cooldown
-    fireEvent.keyDown(window, { key: 'p' });
-    act(() => vi.advanceTimersByTime(400));
-    fireEvent.click(screen.getByRole('button', { name: /Buster.*Click to pet/i }));
-    act(() => vi.advanceTimersByTime(400));
-    fireEvent.keyDown(window, { key: 'p' });
-    act(() => vi.advanceTimersByTime(1700));
-
-    // Hint + Share + Settings toggles inside Info panel
+    // Hint + Settings toggles inside SandPauseMenu -> SandSettingsMenu
     fireEvent.click(screen.getByTestId('hint-btn'));
-    fireEvent.change(screen.getByLabelText('Select AI Difficulty'), { target: { value: 'hard' } });
-    fireEvent.click(screen.getByLabelText('Game rules and souvenir info'));
+    fireEvent.click(screen.getByTestId('seashell-esc-btn'));
+    fireEvent.click(screen.getByTestId('pause-settings-btn'));
     fireEvent.click(screen.getByTestId('first-mover-toggle'));
     fireEvent.click(screen.getByTestId('reduced-motion-toggle'));
     fireEvent.click(screen.getByTestId('turbo-mode-toggle'));
     fireEvent.click(screen.getByTestId('two-player-toggle'));
+    fireEvent.keyDown(window, { key: 'Escape' });
     fireEvent.keyDown(window, { key: 'Escape' });
 
     // Restart with [R] (now Dog goes first in 2P mode) and play a Dog win: 3,0,4,1,5
@@ -232,12 +223,11 @@ describe('App React integration (happy-dom + fake timers)', () => {
       fireEvent.keyDown(window, { key: k });
     }
     expect(document.body.dataset.state).toBe('gameover');
-    fireEvent.click(screen.getByTestId('share-result-btn'));
 
     // Pre-buffer souvenir eat with Space during turbo tide, then advance past 250ms restart debounce
     fireEvent.keyDown(window, { key: ' ' });
     act(() => vi.advanceTimersByTime(300));
-    expect(screen.getByTestId('corner-hud-counter').textContent).toContain('1');
+    expect(screen.getByTestId('corner-hud-counter').textContent).toContain('0');
 
     // Space after souvenir collected starts next round
     fireEvent.keyDown(window, { key: ' ' });

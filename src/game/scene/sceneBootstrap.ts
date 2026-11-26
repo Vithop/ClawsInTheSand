@@ -4,7 +4,7 @@ import { type TimeOfDay } from '../../threeJSAssets/environment/beachEnvironment
 import { type SouvenirType } from '../souvenirs';
 import { type TideWavePhase } from './sandEffectsController';
 
-export type CameraMode = 'board' | 'firstPersonCat';
+export type CameraMode = 'menu' | 'board' | 'firstPersonCat';
 
 export interface BeachSceneDebugState {
   isDestroyed: boolean;
@@ -52,7 +52,7 @@ export function createBeachSceneCore(
 } {
   const scene = new THREE.Scene();
   const aspect = container.clientWidth / (container.clientHeight || 1);
-  const camera = new THREE.PerspectiveCamera(54, aspect, 0.1, 50);
+  const camera = new THREE.PerspectiveCamera(54, aspect, 0.1, 100);
   camera.position.set(0, 1.22, 1.56);
   camera.lookAt(0, 0.32, -0.72);
 

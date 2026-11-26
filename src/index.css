@@ -35,6 +35,35 @@
   }
 }
 
+@keyframes shoreline-drift {
+  0%,
+  100% {
+    transform: translateY(0px) translateX(0px);
+  }
+  50% {
+    transform: translateY(5px) translateX(-12px);
+  }
+}
+
+@keyframes tide-wipe-sweep {
+  0% {
+    transform: translateY(-108%);
+    opacity: 0.96;
+  }
+  42% {
+    transform: translateY(0%);
+    opacity: 1;
+  }
+  65% {
+    transform: translateY(4%);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-108%);
+    opacity: 0;
+  }
+}
+
 .animate-float-emote {
   animation: float-emote 1.25s ease-out forwards;
 }
@@ -47,6 +76,14 @@
   animation: scale-up 0.22s ease-out forwards;
 }
 
+.animate-shoreline {
+  animation: shoreline-drift 6.5s ease-in-out infinite;
+}
+
+.animate-tide-wipe {
+  animation: tide-wipe-sweep 0.56s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
 @keyframes pet-jiggle {
   0% { transform: scale(1); }
   25% { transform: scale(0.94) rotate(-3deg); }
@@ -57,6 +94,72 @@
 
 .animate-pet-jiggle {
   animation: pet-jiggle 0.32s ease-out forwards;
+}
+
+/* Diegetic 3D-Lit Stick-in-Sand Typography */
+.font-sand-title {
+  font-family: 'Architects Daughter', 'Patrick Hand', 'Comic Sans MS', cursive;
+}
+
+.font-sand-hand {
+  font-family: 'Patrick Hand', 'Architects Daughter', 'Comic Sans MS', cursive;
+}
+
+.sand-carved-title {
+  color: #6e3f16;
+  text-shadow:
+    -1px -2px 2px rgba(68, 34, 8, 0.72),
+    1.5px 2px 0 rgba(255, 246, 214, 0.85),
+    0 3px 6px rgba(105, 62, 22, 0.32);
+  letter-spacing: 0.04em;
+}
+
+.sand-carved-item {
+  color: #5f3612;
+  text-shadow:
+    -0.5px -1.5px 1.5px rgba(62, 31, 8, 0.65),
+    1px 1.5px 0 rgba(255, 245, 212, 0.82),
+    0 2px 4px rgba(105, 62, 22, 0.25);
+  transition:
+    color 0.14s ease,
+    transform 0.14s ease,
+    text-shadow 0.14s ease;
+}
+
+.sand-carved-item:hover,
+.sand-carved-item:focus-visible,
+.sand-carved-item[data-selected='true'] {
+  color: #422208;
+  transform: scale(1.045);
+  text-shadow:
+    -1px -2px 2px rgba(56, 26, 6, 0.78),
+    1.5px 2px 0 rgba(255, 250, 228, 0.92),
+    0 0 14px rgba(251, 191, 36, 0.45);
+}
+
+/* Starlight bioluminescent sand-carving contrast */
+[data-sky='starlight'] .sand-carved-title {
+  color: #cffafe;
+  text-shadow:
+    -1px -2px 2px rgba(15, 23, 42, 0.88),
+    1.5px 2px 0 rgba(34, 211, 238, 0.55),
+    0 0 18px rgba(34, 211, 238, 0.45);
+}
+
+[data-sky='starlight'] .sand-carved-item {
+  color: #e0f2fe;
+  text-shadow:
+    -0.5px -1.5px 2px rgba(15, 23, 42, 0.9),
+    1px 1.5px 0 rgba(56, 189, 248, 0.5);
+}
+
+[data-sky='starlight'] .sand-carved-item:hover,
+[data-sky='starlight'] .sand-carved-item:focus-visible,
+[data-sky='starlight'] .sand-carved-item[data-selected='true'] {
+  color: #ffffff;
+  text-shadow:
+    -1px -2px 2px rgba(15, 23, 42, 0.95),
+    0 0 16px rgba(56, 189, 248, 0.8);
 }
 
 @media (prefers-reduced-motion: reduce) {

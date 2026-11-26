@@ -113,8 +113,9 @@ describe('ticTacToe core rules', () => {
   });
 
   it('versionHistory exposes latest version label and preserves 1.9.x revisions', () => {
-    expect(LATEST_VERSION_ID).toBe('v1.9.0');
-    expect(LATEST_VERSION_LABEL).toBe('v1.9');
+    expect(LATEST_VERSION_ID).toBe('v1.9.1');
+    expect(LATEST_VERSION_LABEL).toBe('v1.9.1');
+    expect(formatVersionLabel('v1.9.0')).toBe('v1.9');
     expect(formatVersionLabel('v1.9.1')).toBe('v1.9.1');
     expect(formatVersionLabel('v1.9.11')).toBe('v1.9.11');
   });

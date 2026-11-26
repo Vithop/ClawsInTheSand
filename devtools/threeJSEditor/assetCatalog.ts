@@ -8,6 +8,7 @@ import {
 import { buildOctopusMesh } from '../../src/threeJSAssets/characters/octopus/octopusMeshBuilder';
 import { buildSeagullMesh } from '../../src/threeJSAssets/characters/seagull/seagullMeshBuilder';
 import { buildSharkMesh } from '../../src/threeJSAssets/characters/shark/sharkMeshBuilder';
+import { buildTurtleMesh } from '../../src/threeJSAssets/characters/turtle/turtleCharacter';
 import { TaboonCharacter } from '../../src/threeJSAssets/characters/taboon/taboonCharacter';
 import {
   buildBeachBallMesh,
@@ -34,6 +35,7 @@ export type AssetId =
   | 'octopus'
   | 'crab'
   | 'seagull'
+  | 'turtle'
   | 'kitten'
   | 'fish'
   | 'bone'
@@ -128,6 +130,17 @@ export const ASSET_CATALOG: AssetMetadata[] = [
     defaultCameraPos: [0.85, 0.65, 1.05],
     defaultTarget: [0, 0.25, 0],
     description: 'Soaring coastal seagull with animated flapping wings.',
+  },
+  {
+    id: 'turtle',
+    category: 'characters',
+    label: 'Barnacle (Sea Turtle)',
+    emoji: '🐢',
+    sourceFile: 'src/threeJSAssets/characters/turtle/turtleCharacter.ts',
+    defaultCameraPos: [1.35, 0.85, 1.55],
+    defaultTarget: [0, 0.25, 0],
+    description:
+      'Wise Deep Realm sea turtle with domed emerald carapace, scute ridges, and four paddle flippers.',
   },
   {
     id: 'kitten',
@@ -359,6 +372,18 @@ export function createEditorAsset(id: AssetId): LoadedAssetInstance {
           const side = i === 0 ? -1 : 1;
           wing.rotation.z = side * flap;
         });
+      },
+    };
+  }
+
+  if (id === 'turtle') {
+    const turtle = buildTurtleMesh();
+    root.add(turtle);
+    return {
+      root,
+      update: (_dt, totalTime) => {
+        turtle.position.y = Math.sin(totalTime * 1.6) * 0.02;
+        turtle.rotation.y = Math.sin(totalTime * 0.6) * 0.14;
       },
     };
   }

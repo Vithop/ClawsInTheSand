@@ -22,6 +22,10 @@ import { type BoardState, type WinningLine } from '../ticTacToe';
 import { BoardOrbitController } from './boardOrbitController';
 import { FirstPersonCatController } from './firstPersonCatController';
 import { createCellHoverIndicator, type CellHoverIndicator } from './hoverIndicator';
+import { type IslandInteractable } from '../../threeJSAssets/environment/islandLandmarks';
+import { IslandRuntimeController } from './islandRuntimeController';
+import { type MinigameHudState } from '../minigames/minigameTypes';
+import { type RealmId, type WorldProgressState } from '../worldProgress';
 import { SandEffectsController, type TideWavePhase } from './sandEffectsController';
 import {
   createBeachSceneCore,
@@ -78,6 +82,8 @@ export class BeachScene3D {
   private currentTimeOfDay: TimeOfDay = 'sunny';
   private cameraMode: CameraMode = 'board';
   private fpCat: FirstPersonCatController;
+  public readonly island: IslandRuntimeController;
+  private readonly fpPosTmp = new THREE.Vector3();
   private telemetry: SceneTelemetryTracker;
   private telemetryHandle?: ClawsTelemetryHandle;
 
@@ -158,6 +164,13 @@ export class BeachScene3D {
     this.scene.add(this.dog.group);
     this.souvenirs = new SouvenirSceneController(this.scene);
     this.sandEffects = new SandEffectsController(this.scene);
+    this.island = new IslandRuntimeController(
+      this.scene,
+      this.camera,
+      this.env,
+      this.isSoftwareGl,
+      (pos, dir, count) => this.emitSandParticles(pos, dir, count)
+    );
     this.boardTexture.drawGrid(1.0);
 
     this.fpCat = new FirstPersonCatController({
@@ -173,6 +186,7 @@ export class BeachScene3D {
         },
         { id: 'sandcastle', getPosition: (out) => out.set(1.48, 0, -1.42), radius: 0.5 },
         { id: 'crab', getPosition: (out) => out.copy(this.env.crabGroup.position), radius: 0.28 },
+        ...this.island.getObstacleColliders(),
       ],
       onScratchEmit: (pos, dir) => this.emitSandParticles(pos, dir, 6),
     });
@@ -277,7 +291,17 @@ export class BeachScene3D {
   public setCameraMode(mode: CameraMode) {
     if (this.cameraMode === mode) return;
     this.cameraMode = mode;
-    if (mode === 'firstPersonCat') {
+    const aspect = this.viewportWidth / (this.viewportHeight || 1);
+    if (mode === 'menu') {
+      this.orbit.stopDrag();
+      this.fpCat.deactivate();
+      this.hoveredCell = null;
+      this.catPaws.setMouseTrackPoint(null, false);
+      this.dog.setCursorLookTarget(null);
+      this.catPaws.group.visible = false;
+      this.island.sandMenu.setActive(true, this.camera, aspect);
+    } else if (mode === 'firstPersonCat') {
+      this.island.sandMenu.setActive(false, this.camera, aspect);
       this.orbit.stopDrag();
       this.hoveredCell = null;
       this.catPaws.setMouseTrackPoint(null, false);
@@ -285,6 +309,7 @@ export class BeachScene3D {
       this.catPaws.group.visible = false;
       this.fpCat.activate();
     } else {
+      this.island.sandMenu.setActive(false, this.camera, aspect);
       this.fpCat.deactivate();
       this.catPaws.group.visible = true;
       this.orbit.resetToNeutral();
@@ -423,6 +448,41 @@ export class BeachScene3D {
   public onCharacterPet(cb: (who: 'cat' | 'dog') => void) {
     this.onCharacterPetCallback = cb;
   }
+  public onNearestInteractableChange(cb: (target: IslandInteractable | null) => void) {
+    this.island.onNearestInteractableChange(cb);
+  }
+  public setFirstPersonInputPaused(paused: boolean) {
+    this.fpCat.setInputPaused(paused);
+  }
+  public setMinigameCallbacks(
+    onHud: (h: MinigameHudState | null) => void,
+    onWin: (r: RealmId) => void
+  ) {
+    this.island.setMinigameCallbacks(onHud, onWin);
+  }
+  public startMinigame(realmId: RealmId): boolean {
+    this.fpCat.setInputPaused(true);
+    return this.island.startMinigame(realmId, this.camera);
+  }
+  public exitMinigame() {
+    this.island.exitMinigame(this.camera, this.fpCat, this.cameraMode === 'firstPersonCat');
+  }
+  public handleMinigameKeyDown(e: KeyboardEvent) {
+    this.island.minigames.handleKeyDown(e);
+  }
+  public handleMinigameAction(actionId: string) {
+    this.island.minigames.handleAction(actionId);
+  }
+  public handleMinigameClick(clientX: number, clientY: number) {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    this.mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    this.mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.mouse, this.camera);
+    this.island.minigames.handlePointerClick(this.raycaster);
+  }
+  public syncWorldProgress(progress: WorldProgressState) {
+    this.island.syncWorldProgress(progress);
+  }
 
   public resize(w: number, h: number) {
     this.viewportWidth = w;
@@ -446,11 +506,19 @@ export class BeachScene3D {
       this.totalElapsedTime += dt;
       const totalTime = this.totalElapsedTime;
 
-      if (this.cameraMode === 'board') {
+      if (this.cameraMode === 'board' && !this.island.cameraGlide.isGliding()) {
         this.orbit.updateCamera(this.camera, dt, totalTime, this.mouse, this.isInteractive);
       }
 
       this.fpCat.update(dt, totalTime);
+      this.island.update(
+        this.camera,
+        dt,
+        totalTime,
+        this.cameraMode === 'firstPersonCat',
+        this.fpCat.getPosition(this.fpPosTmp),
+        this.viewportWidth / (this.viewportHeight || 1)
+      );
       this.catPaws.update(dt, totalTime);
       this.dog.update(dt, totalTime);
       this.env.update(totalTime, dt);

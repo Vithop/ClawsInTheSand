@@ -26,6 +26,8 @@ interface BeachGameControlsOptions {
   onToggleKeyHints: () => void;
   onToggleBag: () => void;
   onToggleCameraMode?: () => void;
+  onSecretWasdExplore?: () => void;
+  onInteractNearest?: () => void;
   onCloseOverlays: () => void;
 }
 
@@ -55,6 +57,8 @@ export function useBeachGameControls({
   onToggleKeyHints,
   onToggleBag,
   onToggleCameraMode,
+  onSecretWasdExplore,
+  onInteractNearest,
   onCloseOverlays,
 }: BeachGameControlsOptions) {
   useEffect(() => {
@@ -91,6 +95,12 @@ export function useBeachGameControls({
           break;
         case 'TOGGLE_CAMERA_MODE':
           onToggleCameraMode?.();
+          break;
+        case 'SECRET_WASD_EXPLORE':
+          onSecretWasdExplore?.();
+          break;
+        case 'INTERACT_NEAREST':
+          onInteractNearest?.();
           break;
         case 'TOGGLE_MUTE':
           onToggleMute();
@@ -146,6 +156,8 @@ export function useBeachGameControls({
     onToggleKeyHints,
     onToggleBag,
     onToggleCameraMode,
+    onSecretWasdExplore,
+    onInteractNearest,
     onCloseOverlays,
   ]);
 }

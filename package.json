@@ -1,11 +1,12 @@
 {
   "name": "react-example",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.9.1",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
+    "build:itch": "vite build && tsx scripts/package_itch.ts",
     "build:devtools": "vite build --mode devtools",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
@@ -28,7 +29,10 @@
     "scorecard:promote": "tsx scripts/scorecard.ts --promote"
   },
   "dependencies": {
+    "@fontsource/architects-daughter": "^5.3.0",
+    "@fontsource/patrick-hand": "^5.3.0",
     "@google/genai": "^2.4.0",
+    "@huggingface/transformers": "^4.3.2",
     "@tailwindcss/vite": "^4.3.3",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.1.1",

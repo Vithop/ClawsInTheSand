@@ -371,6 +371,42 @@ export const VERSION_IMPROVEMENTS: ImprovementCycle[] = [
       ],
     },
   },
+  {
+    version: 'v1.9.1',
+    cycleName: '3D Diegetic Sand Menu, 5-Realm Island Expansion & Embedded Local Tiny-AI',
+    difficulty: 'all',
+    roundsPlayed: 1000,
+    stats: {
+      catWins: 341,
+      dogWins: 335,
+      ties: 324,
+      souvenirsEarned: {
+        fish: 341,
+        kitten: 324,
+        bone: 335,
+      },
+    },
+    summary:
+      'Replaced the legacy flat Title Screen and TopHudBar with a live Three.js 3D Diegetic Sand-Drawn Menu System, expanded the cove into a 45m × 35m 5-Realm island with 4 new in-world 3D mini-games, Barnacle the Old Sea Turtle, lazy-loaded in-browser SmolLM2 AI NPCs with instant fallback, 5 escaped kittens, and the Beach Shrine Starlight Coronation finale.',
+    reflections: {
+      animation: [
+        'Live 3D Sand Menu Stage: Title, Pause, Settings, Controls, and Souvenirs render directly over a sunlit 3D shoreline alcove with animated waves, 3D starfish/shells/driftwood casting PCF shadows, and Whiskers’ resting 3D Taboon paws with hover paw-taps and sand puffs.',
+        'Camera Glide & Sloped Seabed: Added smooth CameraGlideController transitions into all 5 Realm stations and sloped northern sand vertices below the shoreline so ocean wave troughs never clip sand.',
+      ],
+      controls: [
+        'Organic Discovery & Unified Non-Overlapping HUD: Scrapped TopHudBar for a single seashell ESC badge and minimal score strip; consolidated Carve New Board and Stand Up & Explore [V] into one responsive flex row with zero overlap.',
+        '4 New In-World 3D Mini-Games: Implemented 3D Shell Shuffle (Pinchy), Beach Volleyball Rally (Chompers & Inky), Conch Shell Melody (Captain Squawk), and 3D Sand Connect-4 (Barnacle) with mouse + keyboard parity.',
+      ],
+      ui: [
+        'Consistent Sand-Drawn Sub-Screens: Replaced legacy white card modals with diegetic sand-drawn Controls and Souvenirs screens plus bioluminescent Starlight typography contrast.',
+        'Free-Text Local AI Chat & Devtools Restoration: Added NpcDialogueModal with Play Mini-Game CTA, restored dev-only 3D Asset Studio (with Barnacle registered) and Debug Dump buttons, and fixed SVG screenshot animation capture.',
+      ],
+      codebase: [
+        'Deterministic Progression & itch.io Packaging: Added localStorage-backed worldProgress store, lazy-loaded @huggingface/transformers SmolLM2 worker with crossOriginIsolated thread gating, relative base "./" build, and npm run build:itch packaging.',
+        'Zero-Warning Hygiene: Replaced deprecated PCFSoftShadowMap in studio viewport, extracted useIslandAdventure and fpCatDecalTextures, and verified all tests and builds.',
+      ],
+    },
+  },
 ];
 
 /**
