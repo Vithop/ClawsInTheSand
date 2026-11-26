@@ -147,7 +147,7 @@ function buildDomSvgDataUrl(
   syncFormValuesAndSanitizeClone(sourceRoot, clone, webglDataUrl, targetCanvas);
 
   const styleEl = document.createElementNS('http://www.w3.org/1999/xhtml', 'style');
-  styleEl.textContent = collectDocumentCss();
+  styleEl.textContent = `${collectDocumentCss()}\n*, *::before, *::after { animation: none !important; transition: none !important; }`;
   xhtmlWrapper.appendChild(styleEl);
   xhtmlWrapper.appendChild(clone);
 

@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { type Difficulty } from '../game/ticTacToe';
 import { type TimeOfDay } from '../threeJSAssets/environment/beachEnvironment';
 import { soundManager } from '../audio/soundEffects';
-import { HowToPlayModal } from './HowToPlayModal';
 import { SandMenuOption, SandMenuShell } from './SandMenuShell';
 
 const DIFFICULTY_LABELS: Record<Difficulty, string> = {
@@ -26,6 +25,7 @@ interface SandTitleScreenProps {
   reducedMotion?: boolean;
   onPointerMoveNormalized?: (nx: number, ny: number) => void;
   onMenuPawTap?: () => void;
+  onOpenControls: () => void;
   onOpenAnimalEditor?: () => void;
   onOpenDebugDump?: () => void;
 }
@@ -47,11 +47,11 @@ export const SandTitleScreen: React.FC<SandTitleScreenProps> = ({
   reducedMotion = false,
   onPointerMoveNormalized,
   onMenuPawTap,
+  onOpenControls,
   onOpenAnimalEditor,
   onOpenDebugDump,
 }) => {
   const [selectedIdx, setSelectedIdx] = useState(0);
-  const [isControlsOpen, setIsControlsOpen] = useState(false);
   const [tideWipeKey, setTideWipeKey] = useState(0);
 
   const cycleDifficulty = () => {
@@ -105,7 +105,7 @@ export const SandTitleScreen: React.FC<SandTitleScreenProps> = ({
       action: () => {
         soundManager.playButtonClick();
         onMenuPawTap?.();
-        setIsControlsOpen(true);
+        onOpenControls();
       },
     },
     {
@@ -121,7 +121,6 @@ export const SandTitleScreen: React.FC<SandTitleScreenProps> = ({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isControlsOpen) return;
       if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
         e.preventDefault();
         setSelectedIdx((prev) => (prev + 1) % items.length);
@@ -201,8 +200,6 @@ export const SandTitleScreen: React.FC<SandTitleScreenProps> = ({
           />
         ))}
       </nav>
-
-      <HowToPlayModal isOpen={isControlsOpen} onClose={() => setIsControlsOpen(false)} />
     </SandMenuShell>
   );
 };

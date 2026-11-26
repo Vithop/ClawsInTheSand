@@ -154,7 +154,18 @@ export function createBeachEnvironment(
     uTideSurge: { value: 0 },
     uStarlightFactor: { value: 0 },
   };
-  const groundGeo = new THREE.PlaneGeometry(90, 38, 2, 2);
+  const groundGeo = new THREE.PlaneGeometry(90, 38, 2, 24);
+  // Gently slope the northern seabed below the shoreline so ocean wave troughs never clip sand
+  const gPos = groundGeo.attributes.position;
+  for (let i = 0; i < gPos.count; i++) {
+    const localY = gPos.getY(i);
+    const worldZ = 15.65 - localY;
+    if (worldZ < -2.65) {
+      const dip = Math.min(1, (-2.65 - worldZ) / 0.7);
+      gPos.setZ(i, -dip * 0.42);
+    }
+  }
+  groundGeo.computeVertexNormals();
   const groundMat = new THREE.MeshStandardMaterial({
     map: colorMap,
     bumpMap: bumpMap,

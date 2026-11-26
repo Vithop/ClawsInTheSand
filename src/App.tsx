@@ -16,8 +16,8 @@ import { NpcDialogueModal } from './components/NpcDialogueModal';
 import { SandTitleScreen } from './components/SandTitleScreen';
 import { SandPauseMenu } from './components/SandPauseMenu';
 import { SandSettingsMenu } from './components/SandSettingsMenu';
-import { HowToPlayModal } from './components/HowToPlayModal';
-import { SouvenirModal } from './components/SouvenirModal';
+import { SandControlsScreen } from './components/SandControlsScreen';
+import { SandSouvenirsScreen } from './components/SandSouvenirsScreen';
 import { useBeachGameControls } from './hooks/useBeachGameControls';
 import { useBeachSettings } from './hooks/useBeachSettings';
 import { useCompanionBond } from './hooks/useCompanionBond';
@@ -306,7 +306,8 @@ export default function App() {
     onCloseOverlays: handleEscapeOrClose,
   });
 
-  const isSandMenuActive = inTitleScreen || isPauseMenuOpen || isSettingsOpen;
+  const isSandMenuActive =
+    inTitleScreen || isPauseMenuOpen || isSettingsOpen || isControlsOpen || isBagModalOpen;
   const effectiveCameraMode: CameraMode = isSandMenuActive ? 'menu' : cameraMode;
 
   const devtoolsOverlay =
@@ -335,6 +336,9 @@ export default function App() {
             showInfoBanner: false,
             isBagModalOpen,
             isImprovementsOpen: false,
+            isPauseMenuOpen,
+            isSettingsOpen,
+            isControlsOpen,
             bannerNotice: bannerNotice ?? '',
             bondCount,
             recentlyPetted,
@@ -403,7 +407,7 @@ export default function App() {
         sceneRef={sceneRef}
       />
 
-      {inTitleScreen && (
+      {inTitleScreen && !isControlsOpen && (
         <SandTitleScreen
           onStart={handleStartGame}
           hasSavedProgress={hasSaved}
@@ -417,6 +421,7 @@ export default function App() {
           reducedMotion={reducedMotion}
           onPointerMoveNormalized={handleMenuPointerMove}
           onMenuPawTap={handleMenuPawTap}
+          onOpenControls={() => setIsControlsOpen(true)}
           onOpenAnimalEditor={__ENABLE_DEVTOOLS__ ? handleOpenEditor : undefined}
           onOpenDebugDump={__ENABLE_DEVTOOLS__ ? triggerDebugDump : undefined}
         />
@@ -531,13 +536,33 @@ export default function App() {
             />
           )}
 
-          <HowToPlayModal isOpen={isControlsOpen} onClose={() => setIsControlsOpen(false)} />
-          <SouvenirModal
-            isOpen={isBagModalOpen}
-            onClose={() => setIsBagModalOpen(false)}
-            stats={souvenirStats}
-          />
+          {isBagModalOpen && (
+            <SandSouvenirsScreen
+              stats={souvenirStats}
+              worldProgress={worldProgress}
+              timeOfDay={timeOfDay}
+              reducedMotion={reducedMotion}
+              onBack={() => setIsBagModalOpen(false)}
+              onPointerMoveNormalized={handleMenuPointerMove}
+              onMenuPawTap={handleMenuPawTap}
+              onOpenAnimalEditor={__ENABLE_DEVTOOLS__ ? handleOpenEditor : undefined}
+              onOpenDebugDump={__ENABLE_DEVTOOLS__ ? triggerDebugDump : undefined}
+            />
+          )}
         </>
+      )}
+
+      {isControlsOpen && (
+        <SandControlsScreen
+          onBack={() => setIsControlsOpen(false)}
+          timeOfDay={timeOfDay}
+          reducedMotion={reducedMotion}
+          showFreeRoamControls={!inTitleScreen && worldProgress.discoveredFreeRoam}
+          onPointerMoveNormalized={handleMenuPointerMove}
+          onMenuPawTap={handleMenuPawTap}
+          onOpenAnimalEditor={__ENABLE_DEVTOOLS__ ? handleOpenEditor : undefined}
+          onOpenDebugDump={__ENABLE_DEVTOOLS__ ? triggerDebugDump : undefined}
+        />
       )}
 
       {devtoolsOverlay}

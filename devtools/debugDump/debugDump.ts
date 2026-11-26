@@ -59,6 +59,9 @@ export interface PlaytestUiSnapshot {
   showInfoBanner: boolean;
   isBagModalOpen: boolean;
   isImprovementsOpen: boolean;
+  isPauseMenuOpen?: boolean;
+  isSettingsOpen?: boolean;
+  isControlsOpen?: boolean;
   bannerNotice: string;
   bondCount: number;
   recentlyPetted: 'cat' | 'dog' | null;
