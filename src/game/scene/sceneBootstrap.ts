@@ -4,7 +4,7 @@ import { type TimeOfDay } from '../../threeJSAssets/environment/beachEnvironment
 import { type SouvenirType } from '../souvenirs';
 import { type TideWavePhase } from './sandEffectsController';
 
-export type CameraMode = 'board' | 'firstPersonCat';
+export type CameraMode = 'menu' | 'board' | 'firstPersonCat';
 
 export interface BeachSceneDebugState {
   isDestroyed: boolean;

@@ -5,6 +5,7 @@ import { type DynamicSandBoardTexture } from '../../threeJSAssets/textures/beach
 import { type BeachEnvironmentController } from '../../threeJSAssets/environment/beachEnvironment';
 import { type TaboonPlayerController } from '../../threeJSAssets/characters/taboon/taboonPlayerController';
 import { type DogCharacter } from '../../threeJSAssets/characters/dog/dogCharacter';
+import { type CameraMode } from './sceneBootstrap';
 
 export interface ScenePointerContext {
   dom: HTMLElement;
@@ -19,7 +20,7 @@ export interface ScenePointerContext {
   env: BeachEnvironmentController;
   souvenirGroup: THREE.Group;
   isInteractive: () => boolean;
-  getCameraMode?: () => 'board' | 'firstPersonCat';
+  getCameraMode?: () => CameraMode;
   isEmptyCell: (cell: number) => boolean;
   getActiveSouvenir: () => SouvenirType | null;
   onHoverCellChange: (cell: number | null) => void;

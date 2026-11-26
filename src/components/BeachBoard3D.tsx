@@ -331,9 +331,9 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
       )}
 
       {/* Dev-only Animation Inspector Toggle & Panel */}
-      {__ENABLE_DEVTOOLS__ && LazyAnimationInspector && (
+      {__ENABLE_DEVTOOLS__ && LazyAnimationInspector && cameraMode !== 'menu' && (
         <>
-          <div className="fixed bottom-20 right-4 z-30 pointer-events-auto">
+          <div className="fixed bottom-14 right-4 z-30 pointer-events-auto">
             <button
               type="button"
               data-testid="toggle-anim-inspector"

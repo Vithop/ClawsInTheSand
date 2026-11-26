@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type { CameraMode } from './sceneBootstrap';
 
 export interface FrameTimeStats {
   p50: number;
@@ -12,7 +13,7 @@ export interface SceneTelemetrySnapshot {
   frameCount: number;
   sampleCount: number;
   isSoftwareGl: boolean;
-  cameraMode: 'board' | 'firstPersonCat';
+  cameraMode: CameraMode;
   frameTimeMs: FrameTimeStats;
   fps: number;
   render: {
@@ -60,7 +61,7 @@ export class SceneTelemetryTracker {
   private writeIndex = 0;
   private sampleCount = 0;
   private frameCount = 0;
-  private lastCameraMode: 'board' | 'firstPersonCat' = 'board';
+  private lastCameraMode: CameraMode = 'board';
   private lastRender = { calls: 0, triangles: 0, lines: 0, points: 0 };
   private lastMemory = { geometries: 0, textures: 0 };
 
@@ -68,11 +69,7 @@ export class SceneTelemetryTracker {
     this.isSoftwareGl = isSoftwareGl;
   }
 
-  public recordFrame(
-    rawDtMs: number,
-    renderer: THREE.WebGLRenderer,
-    cameraMode: 'board' | 'firstPersonCat'
-  ): void {
+  public recordFrame(rawDtMs: number, renderer: THREE.WebGLRenderer, cameraMode: CameraMode): void {
     const safeMs = Number.isFinite(rawDtMs) && rawDtMs > 0 ? rawDtMs : 0;
     this.samples[this.writeIndex] = safeMs;
     this.writeIndex = (this.writeIndex + 1) % BUFFER_CAPACITY;

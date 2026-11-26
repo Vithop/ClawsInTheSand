@@ -22,6 +22,8 @@ interface MinimalGameHudProps {
   onToggleCameraMode: () => void;
   onNextRound: () => void;
   onRequestHint: () => void;
+  onOpenAnimalEditor?: () => void;
+  onOpenDebugDump?: () => void;
 }
 
 /**
@@ -49,7 +51,10 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
   onToggleCameraMode,
   onNextRound,
   onRequestHint,
+  onOpenAnimalEditor,
+  onOpenDebugDump,
 }) => {
+  if (cameraMode === 'menu') return null;
   const showBoardStrip = !photoMode && cameraMode === 'board' && !activeMinigameId;
   const showExploreUnlock =
     !photoMode &&
@@ -174,6 +179,36 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
           Desktop recommended for full beach exploration
         </div>
       </div>
+
+      {/* Dev-only 3D Asset Studio & Debug Dump dock (tree-shaken in production) */}
+      {__ENABLE_DEVTOOLS__ && !photoMode && (onOpenAnimalEditor || onOpenDebugDump) && (
+        <div className="pointer-events-auto fixed bottom-4 right-4 z-30 flex items-center gap-2">
+          {onOpenAnimalEditor && (
+            <button
+              type="button"
+              data-testid="hud-animal-editor-btn"
+              onClick={onOpenAnimalEditor}
+              className="flex items-center gap-1 rounded-full bg-slate-900/85 hover:bg-slate-800 text-amber-300 border border-amber-400/40 px-3 py-1.5 text-xs font-bold shadow-lg backdrop-blur-md cursor-pointer"
+            >
+              <span aria-hidden="true">🛠️</span>
+              <span>3D Asset Studio</span>
+            </button>
+          )}
+          {onOpenDebugDump && (
+            <button
+              type="button"
+              data-testid="hud-debug-dump-btn"
+              aria-label="Capture Playtest Debug Dump [Shift+D]"
+              title="Capture Debug Dump + Screenshot [Shift+D / F9]"
+              onClick={onOpenDebugDump}
+              className="flex items-center gap-1 rounded-full bg-amber-50/90 hover:bg-white text-amber-950 border border-amber-400/70 px-3 py-1.5 text-xs font-bold shadow-lg backdrop-blur-md cursor-pointer"
+            >
+              <span aria-hidden="true">🐞</span>
+              <span>Dump</span>
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 };

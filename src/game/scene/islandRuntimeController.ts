@@ -17,24 +17,34 @@ import {
   buildBeachShrineAndKittens,
   type BeachShrineHandle,
 } from '../../threeJSAssets/environment/beachShrine';
+import { type BeachEnvironmentController } from '../../threeJSAssets/environment/beachEnvironment';
+import { SandMenuStage3D } from '../../threeJSAssets/environment/sandMenuStage';
 
 /**
  * Composes the expanded 45m x 35m island landmarks, proximity interactables,
- * in-world 3D mini-game stations, and smooth camera glides.
+ * in-world 3D mini-game stations, 3D Sand Menu stage, and smooth camera glides.
  */
 export class IslandRuntimeController {
   public readonly landmarks: IslandLandmarksHandle;
   public readonly cameraGlide = new CameraGlideController();
   public readonly minigames: MinigameStationManager;
+  public readonly sandMenu: SandMenuStage3D;
   private readonly shrine: BeachShrineHandle;
   private nearestInteractable: IslandInteractable | null = null;
   private onNearestChange?: (target: IslandInteractable | null) => void;
 
-  constructor(scene: THREE.Scene) {
+  constructor(
+    scene: THREE.Scene,
+    camera: THREE.PerspectiveCamera,
+    env: BeachEnvironmentController,
+    isSoftwareGl: boolean,
+    onEmitSand?: (pos: THREE.Vector3, dir: THREE.Vector3, count: number) => void
+  ) {
     this.landmarks = buildIslandLandmarks(scene);
     this.minigames = new MinigameStationManager(scene, this.landmarks);
     this.shrine = buildBeachShrineAndKittens(scene, this.landmarks.shrineAnchor);
     this.landmarks.interactables.push(...this.shrine.kittenInteractables);
+    this.sandMenu = new SandMenuStage3D(scene, camera, env, isSoftwareGl, onEmitSand);
   }
 
   public syncWorldProgress(progress: WorldProgressState): void {
@@ -109,10 +119,12 @@ export class IslandRuntimeController {
     dt: number,
     totalTime: number,
     isFirstPerson: boolean,
-    playerPos: THREE.Vector3
+    playerPos: THREE.Vector3,
+    aspect = 1.6
   ): void {
     this.landmarks.update(totalTime);
     this.shrine.update(dt, totalTime);
+    this.sandMenu.update(camera, dt, totalTime, aspect);
     this.cameraGlide.update(camera, dt);
     this.minigames.update(dt, totalTime);
 

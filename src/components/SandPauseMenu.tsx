@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { FEEDBACK_URL } from '../game/worldProgress';
+import { type TimeOfDay } from '../threeJSAssets/environment/beachEnvironment';
 import { soundManager } from '../audio/soundEffects';
 import { SandMenuOption, SandMenuShell } from './SandMenuShell';
 
@@ -11,11 +12,16 @@ interface SandPauseMenuProps {
   onTogglePhotoMode: () => void;
   photoMode: boolean;
   onReturnTitle: () => void;
+  timeOfDay?: TimeOfDay;
   reducedMotion?: boolean;
+  onPointerMoveNormalized?: (nx: number, ny: number) => void;
+  onMenuPawTap?: () => void;
+  onOpenAnimalEditor?: () => void;
+  onOpenDebugDump?: () => void;
 }
 
 /**
- * Full-screen diegetic sand-drawn Pause Menu opened via ESC or the seashell badge.
+ * Full-screen diegetic 3D sand-drawn Pause Menu opened via ESC or the seashell badge.
  */
 export const SandPauseMenu: React.FC<SandPauseMenuProps> = ({
   onResume,
@@ -25,7 +31,12 @@ export const SandPauseMenu: React.FC<SandPauseMenuProps> = ({
   onTogglePhotoMode,
   photoMode,
   onReturnTitle,
+  timeOfDay = 'sunny',
   reducedMotion = false,
+  onPointerMoveNormalized,
+  onMenuPawTap,
+  onOpenAnimalEditor,
+  onOpenDebugDump,
 }) => {
   const [selectedIdx, setSelectedIdx] = useState(0);
 
@@ -56,12 +67,15 @@ export const SandPauseMenu: React.FC<SandPauseMenuProps> = ({
       if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
         e.preventDefault();
         setSelectedIdx((prev) => (prev + 1) % items.length);
+        onMenuPawTap?.();
       } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
         e.preventDefault();
         setSelectedIdx((prev) => (prev - 1 + items.length) % items.length);
+        onMenuPawTap?.();
       } else if (e.key === 'Enter') {
         e.preventDefault();
         soundManager.playButtonClick();
+        onMenuPawTap?.();
         items[selectedIdx]?.action();
       }
     };
@@ -69,9 +83,44 @@ export const SandPauseMenu: React.FC<SandPauseMenuProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   });
 
+  const devButtons =
+    __ENABLE_DEVTOOLS__ && (onOpenAnimalEditor || onOpenDebugDump) ? (
+      <div className="flex items-center gap-2">
+        {onOpenAnimalEditor && (
+          <button
+            type="button"
+            data-testid="pause-animal-editor-btn"
+            onClick={onOpenAnimalEditor}
+            className="flex items-center gap-1 rounded-full bg-slate-900/90 hover:bg-slate-800 text-amber-300 border border-amber-400/50 px-3 py-1 text-xs font-bold shadow-md cursor-pointer backdrop-blur-xs"
+          >
+            <span aria-hidden="true">🛠️</span>
+            <span>3D Asset Studio</span>
+          </button>
+        )}
+        {onOpenDebugDump && (
+          <button
+            type="button"
+            data-testid="pause-debug-dump-btn"
+            aria-label="Capture Playtest Debug Dump [Shift+D]"
+            title="Capture Debug Dump + Screenshot [Shift+D / F9]"
+            onClick={onOpenDebugDump}
+            className="flex items-center gap-1 rounded-full bg-amber-50/90 hover:bg-white text-amber-950 border border-amber-400/70 px-3 py-1 text-xs font-bold shadow-md cursor-pointer backdrop-blur-xs"
+          >
+            <span aria-hidden="true">🐞</span>
+            <span>Dump</span>
+          </button>
+        )}
+      </div>
+    ) : undefined;
+
   return (
     <div role="dialog" aria-modal="true" aria-label="Pause Menu" className="fixed inset-0 z-50">
-      <SandMenuShell reducedMotion={reducedMotion}>
+      <SandMenuShell
+        timeOfDay={timeOfDay}
+        reducedMotion={reducedMotion}
+        onPointerMoveNormalized={onPointerMoveNormalized}
+        topRightBadge={devButtons}
+      >
         <h2 className="font-sand-title text-4xl sm:text-5xl font-bold sand-carved-title mb-4">
           CLAWS IN THE SAND
         </h2>
@@ -82,9 +131,15 @@ export const SandPauseMenu: React.FC<SandPauseMenuProps> = ({
               testId={item.testId}
               label={item.label}
               selected={selectedIdx === idx}
-              onFocusOrHover={() => setSelectedIdx(idx)}
+              onFocusOrHover={() => {
+                if (selectedIdx !== idx) {
+                  setSelectedIdx(idx);
+                  onMenuPawTap?.();
+                }
+              }}
               onClick={() => {
                 soundManager.playButtonClick();
+                onMenuPawTap?.();
                 item.action();
               }}
             />

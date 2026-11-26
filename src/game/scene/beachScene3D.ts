@@ -164,7 +164,13 @@ export class BeachScene3D {
     this.scene.add(this.dog.group);
     this.souvenirs = new SouvenirSceneController(this.scene);
     this.sandEffects = new SandEffectsController(this.scene);
-    this.island = new IslandRuntimeController(this.scene);
+    this.island = new IslandRuntimeController(
+      this.scene,
+      this.camera,
+      this.env,
+      this.isSoftwareGl,
+      (pos, dir, count) => this.emitSandParticles(pos, dir, count)
+    );
     this.boardTexture.drawGrid(1.0);
 
     this.fpCat = new FirstPersonCatController({
@@ -285,7 +291,17 @@ export class BeachScene3D {
   public setCameraMode(mode: CameraMode) {
     if (this.cameraMode === mode) return;
     this.cameraMode = mode;
-    if (mode === 'firstPersonCat') {
+    const aspect = this.viewportWidth / (this.viewportHeight || 1);
+    if (mode === 'menu') {
+      this.orbit.stopDrag();
+      this.fpCat.deactivate();
+      this.hoveredCell = null;
+      this.catPaws.setMouseTrackPoint(null, false);
+      this.dog.setCursorLookTarget(null);
+      this.catPaws.group.visible = false;
+      this.island.sandMenu.setActive(true, this.camera, aspect);
+    } else if (mode === 'firstPersonCat') {
+      this.island.sandMenu.setActive(false, this.camera, aspect);
       this.orbit.stopDrag();
       this.hoveredCell = null;
       this.catPaws.setMouseTrackPoint(null, false);
@@ -293,6 +309,7 @@ export class BeachScene3D {
       this.catPaws.group.visible = false;
       this.fpCat.activate();
     } else {
+      this.island.sandMenu.setActive(false, this.camera, aspect);
       this.fpCat.deactivate();
       this.catPaws.group.visible = true;
       this.orbit.resetToNeutral();
@@ -499,7 +516,8 @@ export class BeachScene3D {
         dt,
         totalTime,
         this.cameraMode === 'firstPersonCat',
-        this.fpCat.getPosition(this.fpPosTmp)
+        this.fpCat.getPosition(this.fpPosTmp),
+        this.viewportWidth / (this.viewportHeight || 1)
       );
       this.catPaws.update(dt, totalTime);
       this.dog.update(dt, totalTime);

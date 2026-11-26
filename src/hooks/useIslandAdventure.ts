@@ -1,0 +1,176 @@
+import { useState, useEffect, useCallback, type MutableRefObject } from 'react';
+import { soundManager } from '../audio/soundEffects';
+import { npcAiManager } from '../game/ai/npcAiManager';
+import { type MinigameHudState } from '../game/minigames/minigameTypes';
+import { type BeachScene3D, type CameraMode } from '../game/scene/beachScene3D';
+import { type IslandInteractable } from '../threeJSAssets/environment/islandLandmarks';
+import { type TimeOfDay } from '../threeJSAssets/environment/beachEnvironment';
+import { type GameOutcome } from '../game/roundStateMachine';
+import {
+  ALL_KITTENS,
+  ALL_REALMS,
+  collectRune,
+  findKitten,
+  loadWorldProgress,
+  markFreeRoamDiscovered,
+  markRound1Completed,
+  REALM_METADATA,
+  recordNpcMemory,
+  resetWorldProgress,
+  saveWorldProgress,
+  socketNextRunes,
+  type KittenId,
+  type NpcId,
+  type RealmId,
+  type WorldProgressState,
+} from '../game/worldProgress';
+
+interface UseIslandAdventureOptions {
+  sceneRef: MutableRefObject<BeachScene3D | null>;
+  gameOutcome: GameOutcome;
+  setCameraMode: (mode: CameraMode | ((prev: CameraMode) => CameraMode)) => void;
+  setTimeOfDay: (mode: TimeOfDay) => void;
+  setBannerNotice: (msg: string | null) => void;
+}
+
+/**
+ * Composes RPG world progression, 5-Realm mini-games, NPC dialogue,
+ * escaped kittens, and Beach Shrine coronation state.
+ */
+export function useIslandAdventure({
+  sceneRef,
+  gameOutcome,
+  setCameraMode,
+  setTimeOfDay,
+  setBannerNotice,
+}: UseIslandAdventureOptions) {
+  const [worldProgress, setWorldProgress] = useState<WorldProgressState>(() => loadWorldProgress());
+  const [nearestInteractable, setNearestInteractable] = useState<IslandInteractable | null>(null);
+  const [activeNpcId, setActiveNpcId] = useState<NpcId | null>(null);
+  const [activeMinigameHud, setActiveMinigameHud] = useState<MinigameHudState | null>(null);
+
+  useEffect(() => {
+    saveWorldProgress(worldProgress);
+    sceneRef.current?.syncWorldProgress?.(worldProgress);
+  }, [worldProgress, sceneRef]);
+
+  useEffect(() => {
+    if (gameOutcome === 'playing') return;
+    const id = window.setTimeout(() => {
+      setWorldProgress((prev) => {
+        let next = markRound1Completed(prev);
+        if (gameOutcome === 'cat_win') {
+          next = collectRune(next, 'sand');
+        }
+        return next;
+      });
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [gameOutcome]);
+
+  const enterFreeRoam = useCallback(() => {
+    setCameraMode('firstPersonCat');
+    setWorldProgress((prev) => markFreeRoamDiscovered(prev));
+    npcAiManager.warmup();
+  }, [setCameraMode]);
+
+  const toggleCameraMode = useCallback(() => {
+    setCameraMode((prev) => {
+      const next = prev === 'board' ? 'firstPersonCat' : 'board';
+      if (next === 'firstPersonCat') {
+        setWorldProgress((wp) => markFreeRoamDiscovered(wp));
+        npcAiManager.warmup();
+      }
+      return next;
+    });
+  }, [setCameraMode]);
+
+  const handleWinRealm = useCallback(
+    (realm: RealmId) => {
+      setWorldProgress((prev) => collectRune(prev, realm));
+      setBannerNotice(`✨ Earned the ${REALM_METADATA[realm].runeName}!`);
+    },
+    [setBannerNotice]
+  );
+
+  const handleInteractNearest = useCallback(() => {
+    if (!nearestInteractable) return;
+    if (nearestInteractable.kind === 'npc' && nearestInteractable.npcId) {
+      setActiveNpcId(nearestInteractable.npcId);
+      return;
+    }
+    if (nearestInteractable.kind === 'kitten') {
+      const kittenId = nearestInteractable.id as KittenId;
+      soundManager.playCatMeow();
+      setWorldProgress((prev) => {
+        const next = findKitten(prev, kittenId);
+        setBannerNotice(
+          `🐾 Kitten #${next.kittensFound.length}/${ALL_KITTENS.length} hopped over to the Beach Shrine!`
+        );
+        return next;
+      });
+      return;
+    }
+    if (nearestInteractable.kind === 'shrine') {
+      const { nextState, newlySocketed, triggeredCoronation } = socketNextRunes(worldProgress);
+      if (newlySocketed.length === 0) {
+        setBannerNotice(
+          worldProgress.isKingOfTheBeach
+            ? '👑 The Sunken Pirate Hoard gleams! All hail King Whiskers!'
+            : `⛩️ Beach Shrine: ${worldProgress.runesSocketed.length}/${ALL_REALMS.length} Shell Runes socketed.`
+        );
+        return;
+      }
+      setWorldProgress(nextState);
+      if (triggeredCoronation) {
+        setTimeOfDay('starlight');
+        soundManager.playCoronationFanfare();
+        setBannerNotice(
+          '👑 5/5 Runes Socketed! You are crowned King of the Beach and the 5 Realms!'
+        );
+      } else {
+        soundManager.playRuneChime(nextState.runesSocketed.length);
+        setBannerNotice(
+          `✨ Socketed ${newlySocketed.length} Shell Rune(s)! (${nextState.runesSocketed.length}/${ALL_REALMS.length})`
+        );
+      }
+    }
+  }, [nearestInteractable, worldProgress, setTimeOfDay, setBannerNotice]);
+
+  const handlePlayMinigameFromDialogue = useCallback(
+    (realmId: RealmId) => {
+      setActiveNpcId(null);
+      if (realmId === 'sand') {
+        setCameraMode('board');
+        return;
+      }
+      sceneRef.current?.startMinigame(realmId);
+    },
+    [sceneRef, setCameraMode]
+  );
+
+  const handleRecordNpcMemory = useCallback((npc: NpcId, summary: string) => {
+    setWorldProgress((prev) => recordNpcMemory(prev, npc, summary));
+  }, []);
+
+  const resetAdventureProgress = useCallback(() => {
+    setWorldProgress(resetWorldProgress());
+  }, []);
+
+  return {
+    worldProgress,
+    nearestInteractable,
+    setNearestInteractable,
+    activeNpcId,
+    setActiveNpcId,
+    activeMinigameHud,
+    setActiveMinigameHud,
+    enterFreeRoam,
+    toggleCameraMode,
+    handleWinRealm,
+    handleInteractNearest,
+    handlePlayMinigameFromDialogue,
+    handleRecordNpcMemory,
+    resetAdventureProgress,
+  };
+}

@@ -38,6 +38,8 @@ interface SandSettingsMenuProps {
   onToggleFullscreen: () => void;
   onResetAdventure: () => void;
   onBack: () => void;
+  onPointerMoveNormalized?: (nx: number, ny: number) => void;
+  onMenuPawTap?: () => void;
 }
 
 /**
@@ -64,6 +66,8 @@ export const SandSettingsMenu: React.FC<SandSettingsMenuProps> = ({
   onToggleFullscreen,
   onResetAdventure,
   onBack,
+  onPointerMoveNormalized,
+  onMenuPawTap,
 }) => {
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -80,7 +84,11 @@ export const SandSettingsMenu: React.FC<SandSettingsMenuProps> = ({
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Settings Menu" className="fixed inset-0 z-50">
-      <SandMenuShell reducedMotion={reducedMotion}>
+      <SandMenuShell
+        timeOfDay={timeOfDay}
+        reducedMotion={reducedMotion}
+        onPointerMoveNormalized={onPointerMoveNormalized}
+      >
         <h2 className="font-sand-title text-3xl sm:text-5xl font-bold sand-carved-title mb-3">
           SETTINGS
         </h2>
@@ -88,8 +96,10 @@ export const SandSettingsMenu: React.FC<SandSettingsMenuProps> = ({
           <SandMenuOption
             testId="settings-atmosphere-btn"
             label={`Sky: ${TIME_NAMES[timeOfDay]}`}
+            onFocusOrHover={onMenuPawTap}
             onClick={() => {
               soundManager.playButtonClick();
+              onMenuPawTap?.();
               cycleTime();
             }}
           />
