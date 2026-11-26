@@ -46,7 +46,7 @@ interface BeachBoard3DProps {
 export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
   board,
   isInteractive,
-  isMatchOver = false,
+  isMatchOver: _isMatchOver = false,
   showKeyHints = false,
   winningLine,
   hintCell = null,
@@ -57,7 +57,7 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
   onToggleCameraMode: _onToggleCameraMode,
   onCellClick,
   onCollectSouvenir,
-  onNextRound,
+  onNextRound: _onNextRound,
   onPetCharacter,
   onNearestInteractableChange,
   onMinigameHudChange,
@@ -303,30 +303,6 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
               Reload Beach
             </button>
           </div>
-        </div>
-      )}
-
-      {/* First-Person Cat Mode Controls Hint */}
-      {cameraMode === 'firstPersonCat' && (
-        <div className="fixed bottom-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
-          <div className="px-4 py-1.5 rounded-full bg-slate-900/80 text-amber-200 border border-amber-400/40 text-xs font-semibold shadow-lg backdrop-blur-sm whitespace-nowrap">
-            WASD Move • Drag / Mouse Look • E Interact • Space Scratch • [V] Board View
-          </div>
-        </div>
-      )}
-
-      {/* Non-blocking Bottom-Center New Round Pill */}
-      {isMatchOver && cameraMode === 'board' && (
-        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-auto animate-fade-in">
-          <button
-            type="button"
-            data-testid="new-round-btn"
-            data-start="true"
-            onClick={onNextRound}
-            className="px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 active:scale-95 text-white font-bold text-sm shadow-xl border border-amber-200/60 transition-all cursor-pointer flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
-          >
-            <span>🐾 Carve New Board</span>
-          </button>
         </div>
       )}
 

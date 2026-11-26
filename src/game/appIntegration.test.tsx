@@ -33,12 +33,10 @@ vi.mock('../components/BeachBoard3D', () => {
   const MockBeachBoard3D: React.FC<MockBoardProps> = ({
     board,
     isInteractive,
-    isMatchOver,
     souvenir,
     souvenirCollected,
     onCellClick,
     onCollectSouvenir,
-    onNextRound,
     sceneRef,
   }) => {
     useEffect(() => {
@@ -84,11 +82,6 @@ vi.mock('../components/BeachBoard3D', () => {
             onClick={() => onCollectSouvenir(souvenir)}
           >
             Collect {souvenir}
-          </button>
-        )}
-        {isMatchOver && (
-          <button type="button" data-testid="new-round-btn" onClick={onNextRound}>
-            New Round
           </button>
         )}
       </div>

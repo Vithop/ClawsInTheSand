@@ -150,7 +150,7 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
         </div>
       )}
 
-      {/* Bottom Row: Contextual [E] Prompt, Organic Explore [V] Toggle, Mobile Notice */}
+      {/* Bottom Row: Contextual [E] Prompt, FP Controls Hint, Non-overlapping Action Pills, Mobile Notice */}
       <div className="mt-auto flex flex-col items-center gap-2">
         {!photoMode && cameraMode === 'firstPersonCat' && interactionPrompt && (
           <div
@@ -161,16 +161,43 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
           </div>
         )}
 
-        {showExploreUnlock && (
-          <div className="pointer-events-auto flex items-center gap-2">
-            <button
-              type="button"
-              data-testid="stand-explore-btn"
-              onClick={onToggleCameraMode}
-              className="rounded-full bg-amber-100/92 hover:bg-white border border-amber-400/80 px-4 py-1.5 text-xs sm:text-sm font-bold text-amber-950 shadow-md cursor-pointer transition-transform active:scale-95"
-            >
-              {cameraMode === 'board' ? '🐾 Stand Up & Explore [V]' : '🏖️ Return to Board [V]'}
-            </button>
+        {!photoMode && cameraMode === 'firstPersonCat' && !activeMinigameId && (
+          <div className="px-4 py-1 rounded-full bg-slate-900/80 text-amber-200 border border-amber-400/40 text-xs font-semibold shadow-lg backdrop-blur-sm text-center">
+            WASD Move • Drag / Mouse Look • E Interact • Space Scratch • [V] Board View
+          </div>
+        )}
+
+        {((!photoMode &&
+          !activeMinigameId &&
+          gameOutcome !== 'playing' &&
+          cameraMode === 'board') ||
+          showExploreUnlock) && (
+          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2.5">
+            {!photoMode &&
+              !activeMinigameId &&
+              gameOutcome !== 'playing' &&
+              cameraMode === 'board' && (
+                <button
+                  type="button"
+                  data-testid="new-round-btn"
+                  data-start="true"
+                  onClick={onNextRound}
+                  className="px-5 py-2 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-xl border border-amber-200/60 transition-all cursor-pointer flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
+                >
+                  <span>🐾 Carve New Board</span>
+                </button>
+              )}
+
+            {showExploreUnlock && (
+              <button
+                type="button"
+                data-testid="stand-explore-btn"
+                onClick={onToggleCameraMode}
+                className="rounded-full bg-amber-100/92 hover:bg-white border border-amber-400/80 px-4 py-2 text-xs sm:text-sm font-bold text-amber-950 shadow-md cursor-pointer transition-transform active:scale-95"
+              >
+                {cameraMode === 'board' ? '🐾 Stand Up & Explore [V]' : '🏖️ Return to Board [V]'}
+              </button>
+            )}
           </div>
         )}
 
