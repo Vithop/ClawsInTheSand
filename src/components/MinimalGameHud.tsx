@@ -4,6 +4,8 @@ import { type GameOutcome } from '../game/roundStateMachine';
 import { type CameraMode } from '../game/scene/beachScene3D';
 import { type FpPostureState } from '../game/fpMovementPhysics';
 import { FEEDBACK_URL, type WorldProgressState } from '../game/worldProgress';
+import { DevClearStateButton } from './DevClearStateButton';
+import { LoungingKittensCorner } from './LoungingKittensCorner';
 
 interface MinimalGameHudProps {
   cameraMode: CameraMode;
@@ -15,6 +17,7 @@ interface MinimalGameHudProps {
   dogScore: number;
   ties: number;
   photoMode: boolean;
+  reducedMotion?: boolean;
   worldProgress: WorldProgressState;
   interactionPrompt: string | null;
   fpPosture?: FpPostureState | null;
@@ -26,6 +29,7 @@ interface MinimalGameHudProps {
   onRequestHint: () => void;
   onOpenAnimalEditor?: () => void;
   onOpenDebugDump?: () => void;
+  onClearLocalState?: () => void;
 }
 
 /**
@@ -45,6 +49,7 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
   dogScore,
   ties,
   photoMode,
+  reducedMotion = false,
   worldProgress,
   interactionPrompt,
   fpPosture = null,
@@ -56,6 +61,7 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
   onRequestHint,
   onOpenAnimalEditor,
   onOpenDebugDump,
+  onClearLocalState,
 }) => {
   if (cameraMode === 'menu') return null;
   const showBoardStrip = !photoMode && cameraMode === 'board' && !activeMinigameId;
@@ -126,24 +132,38 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
           </div>
         )}
 
-        {/* Royal Crown subtle badge after Coronation */}
-        {!photoMode && worldProgress.isKingOfTheBeach && (
-          <div
-            data-testid="royal-crown-badge"
-            className="rounded-full bg-amber-900/85 text-amber-200 border border-amber-400/70 px-3 py-1 text-xs font-bold shadow-md flex items-center gap-1.5"
-          >
-            <span>👑</span>
-            <span>King of the Beach</span>
-            <a
-              href={FEEDBACK_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="pointer-events-auto underline text-amber-100 ml-1"
-            >
-              Feedback
-            </a>
-          </div>
-        )}
+        {/* Top-Right Cluster: Royal Crown & Cozy Lounging Kittens Corner */}
+        {!photoMode &&
+          (worldProgress.isKingOfTheBeach ||
+            (cameraMode === 'firstPersonCat' &&
+              !activeMinigameId &&
+              worldProgress.kittensFound.length > 0)) && (
+            <div className="flex flex-col items-end gap-1.5">
+              {worldProgress.isKingOfTheBeach && (
+                <div
+                  data-testid="royal-crown-badge"
+                  className="rounded-full bg-amber-900/85 text-amber-200 border border-amber-400/70 px-3 py-1 text-xs font-bold shadow-md flex items-center gap-1.5"
+                >
+                  <span>👑</span>
+                  <span>King of the Beach</span>
+                  <a
+                    href={FEEDBACK_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="pointer-events-auto underline text-amber-100 ml-1"
+                  >
+                    Feedback
+                  </a>
+                </div>
+              )}
+              {cameraMode === 'firstPersonCat' && !activeMinigameId && (
+                <LoungingKittensCorner
+                  count={worldProgress.kittensFound.length}
+                  reducedMotion={reducedMotion}
+                />
+              )}
+            </div>
+          )}
       </div>
 
       {/* Center / Top Toast Notice (hidden during active minigame so it never overlaps MinigameStationHud) */}
@@ -152,20 +172,6 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
           {bannerNotice}
         </div>
       )}
-
-      {/* Piggyback Kittens Indicator in First-Person Cat POV */}
-      {!photoMode &&
-        cameraMode === 'firstPersonCat' &&
-        !activeMinigameId &&
-        worldProgress.kittensFound.length > 0 && (
-          <div
-            data-testid="piggyback-kittens-badge"
-            className="mx-auto mt-1.5 rounded-full bg-amber-100/90 border border-amber-400/75 text-amber-950 px-3.5 py-1 text-xs font-bold shadow-md"
-          >
-            🐱 Carrying {worldProgress.kittensFound.length}/5 kitten
-            {worldProgress.kittensFound.length === 1 ? '' : 's'} on your back
-          </div>
-        )}
 
       {/* Bottom Row: Stalk/Pounce Pill, Contextual [E] Prompt, FP Controls Hint, Non-overlapping Action Pills, Mobile Notice */}
       <div className="mt-auto flex flex-col items-center gap-2">
@@ -260,35 +266,43 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
         </div>
       </div>
 
-      {/* Dev-only 3D Asset Studio & Debug Dump dock (desktop only; accessible via Pause Menu on mobile) */}
-      {__ENABLE_DEVTOOLS__ && !photoMode && (onOpenAnimalEditor || onOpenDebugDump) && (
-        <div className="pointer-events-auto fixed bottom-4 right-4 z-30 hidden md:flex items-center gap-2">
-          {onOpenAnimalEditor && (
-            <button
-              type="button"
-              data-testid="hud-animal-editor-btn"
-              onClick={onOpenAnimalEditor}
-              className="flex items-center gap-1 rounded-full bg-slate-900/85 hover:bg-slate-800 text-amber-300 border border-amber-400/40 px-3 py-1.5 text-xs font-bold shadow-lg backdrop-blur-md cursor-pointer"
-            >
-              <span aria-hidden="true">🛠️</span>
-              <span>3D Asset Studio</span>
-            </button>
-          )}
-          {onOpenDebugDump && (
-            <button
-              type="button"
-              data-testid="hud-debug-dump-btn"
-              aria-label="Capture Playtest Debug Dump [Shift+D]"
-              title="Capture Debug Dump + Screenshot [Shift+D / F9]"
-              onClick={onOpenDebugDump}
-              className="flex items-center gap-1 rounded-full bg-amber-50/90 hover:bg-white text-amber-950 border border-amber-400/70 px-3 py-1.5 text-xs font-bold shadow-lg backdrop-blur-md cursor-pointer"
-            >
-              <span aria-hidden="true">🐞</span>
-              <span>Dump</span>
-            </button>
-          )}
-        </div>
-      )}
+      {/* Dev-only 3D Asset Studio, Clear State & Debug Dump dock (desktop only; accessible via Pause Menu on mobile) */}
+      {__ENABLE_DEVTOOLS__ &&
+        !photoMode &&
+        (onOpenAnimalEditor || onOpenDebugDump || onClearLocalState) && (
+          <div className="pointer-events-auto fixed bottom-4 right-4 z-30 hidden md:flex items-center gap-2">
+            {onClearLocalState && (
+              <DevClearStateButton
+                onClearLocalState={onClearLocalState}
+                testId="hud-clear-state-btn"
+              />
+            )}
+            {onOpenAnimalEditor && (
+              <button
+                type="button"
+                data-testid="hud-animal-editor-btn"
+                onClick={onOpenAnimalEditor}
+                className="flex items-center gap-1 rounded-full bg-slate-900/85 hover:bg-slate-800 text-amber-300 border border-amber-400/40 px-3 py-1.5 text-xs font-bold shadow-lg backdrop-blur-md cursor-pointer"
+              >
+                <span aria-hidden="true">🛠️</span>
+                <span>3D Asset Studio</span>
+              </button>
+            )}
+            {onOpenDebugDump && (
+              <button
+                type="button"
+                data-testid="hud-debug-dump-btn"
+                aria-label="Capture Playtest Debug Dump [Shift+D]"
+                title="Capture Debug Dump + Screenshot [Shift+D / F9]"
+                onClick={onOpenDebugDump}
+                className="flex items-center gap-1 rounded-full bg-amber-50/90 hover:bg-white text-amber-950 border border-amber-400/70 px-3 py-1.5 text-xs font-bold shadow-lg backdrop-blur-md cursor-pointer"
+              >
+                <span aria-hidden="true">🐞</span>
+                <span>Dump</span>
+              </button>
+            )}
+          </div>
+        )}
     </div>
   );
 };

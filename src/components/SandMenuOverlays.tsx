@@ -1,5 +1,6 @@
 import React from 'react';
 import { type MinigameHudState } from '../game/minigames/minigameTypes';
+import { type CameraMode } from '../game/scene/beachScene3D';
 import { type SouvenirStats } from '../game/souvenirs';
 import { type Difficulty, type Player } from '../game/ticTacToe';
 import { type NpcId, type RealmId, type WorldProgressState } from '../game/worldProgress';
@@ -32,6 +33,8 @@ export interface SandMenuOverlaysUi {
   isControlsOpen: boolean;
   isBagModalOpen: boolean;
   photoMode: boolean;
+  cameraMode: CameraMode;
+  canExplore: boolean;
   activeMinigameHud: MinigameHudState | null;
   activeNpcId: NpcId | null;
 }
@@ -39,6 +42,7 @@ export interface SandMenuOverlaysUi {
 export interface SandMenuOverlaysHandlers {
   onStartGame: () => void;
   onResumePause: () => void;
+  onToggleExploreFromPause: () => void;
   onOpenSettings: () => void;
   onCloseSettings: () => void;
   onOpenSouvenirs: () => void;
@@ -67,6 +71,7 @@ export interface SandMenuOverlaysHandlers {
   onCloseNpc: () => void;
   onOpenAnimalEditor?: () => void;
   onOpenDebugDump?: () => void;
+  onClearLocalState?: () => void;
 }
 
 export interface SandMenuOverlaysProps {
@@ -107,6 +112,7 @@ export const SandMenuOverlays: React.FC<SandMenuOverlaysProps> = ({
           onOpenControls={handlers.onOpenControls}
           onOpenAnimalEditor={handlers.onOpenAnimalEditor}
           onOpenDebugDump={handlers.onOpenDebugDump}
+          onClearLocalState={handlers.onClearLocalState}
         />
       )}
 
@@ -149,6 +155,9 @@ export const SandMenuOverlays: React.FC<SandMenuOverlaysProps> = ({
         !ui.isBagModalOpen && (
           <SandPauseMenu
             onResume={handlers.onResumePause}
+            canExplore={ui.canExplore}
+            cameraMode={ui.cameraMode}
+            onToggleExplore={handlers.onToggleExploreFromPause}
             onOpenSettings={handlers.onOpenSettings}
             onOpenSouvenirs={handlers.onOpenSouvenirs}
             onOpenControls={handlers.onOpenControls}
@@ -161,6 +170,7 @@ export const SandMenuOverlays: React.FC<SandMenuOverlaysProps> = ({
             onMenuPawTap={handlers.onMenuPawTap}
             onOpenAnimalEditor={handlers.onOpenAnimalEditor}
             onOpenDebugDump={handlers.onOpenDebugDump}
+            onClearLocalState={handlers.onClearLocalState}
           />
         )}
 
@@ -202,6 +212,7 @@ export const SandMenuOverlays: React.FC<SandMenuOverlaysProps> = ({
           onMenuPawTap={handlers.onMenuPawTap}
           onOpenAnimalEditor={handlers.onOpenAnimalEditor}
           onOpenDebugDump={handlers.onOpenDebugDump}
+          onClearLocalState={handlers.onClearLocalState}
         />
       )}
 
@@ -215,6 +226,7 @@ export const SandMenuOverlays: React.FC<SandMenuOverlaysProps> = ({
           onMenuPawTap={handlers.onMenuPawTap}
           onOpenAnimalEditor={handlers.onOpenAnimalEditor}
           onOpenDebugDump={handlers.onOpenDebugDump}
+          onClearLocalState={handlers.onClearLocalState}
         />
       )}
     </>

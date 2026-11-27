@@ -39,33 +39,6 @@ const KITTEN_SPOTS: Record<KittenId, [number, number]> = {
   kitten_tidepool: [19.8, 5.8],
 };
 
-// Camera-relative shoulder & back piggyback perches so Taboon visibly carries rescued kittens
-// along her shoulders/back like a mama cat without obstructing center vision.
-const PIGGYBACK_SLOTS: ReadonlyArray<{ pos: [number, number, number]; rotY: number }> = [
-  { pos: [-0.32, -0.17, -0.38], rotY: Math.PI + 0.78 },
-  { pos: [0.32, -0.17, -0.38], rotY: Math.PI - 0.78 },
-  { pos: [-0.38, -0.08, -0.43], rotY: Math.PI + 0.65 },
-  { pos: [0.38, -0.08, -0.43], rotY: Math.PI - 0.65 },
-  { pos: [-0.31, 0.01, -0.47], rotY: Math.PI + 0.55 },
-];
-
-function applyPiggybackClingPose(rig: KittenRigController, totalTime: number, idx: number): void {
-  const sway = Math.sin(totalTime * 2.5 + idx * 1.4);
-  rig.kittenGroup.position.set(0, 0, 0);
-  rig.kittenGroup.rotation.set(0, 0, 0);
-  rig.torsoGroup.position.set(0, sway * 0.006, 0);
-  rig.torsoGroup.rotation.set(0.28, 0, sway * 0.04);
-  rig.headGroup.position.set(0, 0.195, 0.075);
-  rig.headGroup.rotation.set(-0.18, Math.sin(totalTime * 1.7 + idx) * 0.12, sway * 0.05);
-
-  // Front paws stretch forward clinging snugly onto Mama Taboon's shoulder fur
-  rig.frontLeftLeg.rotation.set(-1.18, 0, 0.16);
-  rig.frontRightLeg.rotation.set(-1.18, 0, -0.16);
-  rig.backLeftLeg.rotation.set(-0.82, 0.22, 0.18);
-  rig.backRightLeg.rotation.set(-0.82, -0.22, -0.18);
-  rig.tailGroup.rotation.set(-0.25, Math.sin(totalTime * 3.4 + idx) * 0.28, 0);
-}
-
 function buildSculptedTempleShrine(shrineAnchor: THREE.Group): void {
   const batch = new GeometryBatchCollector();
   const sandstoneMat = new THREE.MeshStandardMaterial({ color: 0xd6b588, roughness: 0.86 });
@@ -287,16 +260,14 @@ export function buildBeachShrineAndKittens(
         if (k.group.parent !== piggybackAnchor) {
           piggybackAnchor.add(k.group);
         }
-        const slot = PIGGYBACK_SLOTS[Math.min(k.mountSlot, PIGGYBACK_SLOTS.length - 1)];
-        k.group.scale.setScalar(0.37);
-        k.group.position.set(...slot.pos);
-        k.group.rotation.set(0, slot.rotY, 0);
+        k.group.visible = false;
       } else {
         k.found = false;
         k.mountSlot = -1;
         if (k.group.parent !== scene) {
           scene.add(k.group);
         }
+        k.group.visible = true;
         k.group.scale.setScalar(1.3);
         k.group.position.copy(k.hidePos);
         k.group.rotation.set(0, 0, 0);
@@ -320,16 +291,14 @@ export function buildBeachShrineAndKittens(
     }
   };
 
-  const update = (dt: number, totalTime: number, showPiggyback = false) => {
-    piggybackAnchor.visible = showPiggyback && carriedCount > 0;
+  const update = (dt: number, totalTime: number, _showPiggyback = false) => {
+    // Rescued kittens are displayed cleanly as lounging icons in the corner HUD during FP exploration
+    // instead of floating 3D camera-mounted meshes in the foreground viewport.
+    piggybackAnchor.visible = false;
 
     for (let i = 0; i < kittens.length; i++) {
       const k = kittens[i];
-      if (k.found) {
-        if (piggybackAnchor.visible) {
-          applyPiggybackClingPose(k.rig, totalTime, i);
-        }
-      } else {
+      if (!k.found) {
         k.group.position.y = 0.04 + Math.abs(Math.sin(totalTime * 2.6 + i)) * 0.05;
         k.rig.headGroup.rotation.y = Math.sin(totalTime * 1.6 + i) * 0.28;
         k.rig.tailGroup.rotation.z = Math.sin(totalTime * 3.8 + i) * 0.25;

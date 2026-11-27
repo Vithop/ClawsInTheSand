@@ -1,11 +1,17 @@
 import React, { useEffect, useState } from 'react';
+import { isEditableEventTarget } from '../game/keyboardActions';
 import { FEEDBACK_URL } from '../game/worldProgress';
+import { type CameraMode } from '../game/scene/beachScene3D';
 import { type TimeOfDay } from '../threeJSAssets/environment/beachEnvironment';
 import { soundManager } from '../audio/soundEffects';
+import { DevClearStateButton } from './DevClearStateButton';
 import { SandMenuOption, SandMenuShell } from './SandMenuShell';
 
 interface SandPauseMenuProps {
   onResume: () => void;
+  canExplore?: boolean;
+  cameraMode?: CameraMode;
+  onToggleExplore?: () => void;
   onOpenSettings: () => void;
   onOpenSouvenirs: () => void;
   onOpenControls: () => void;
@@ -18,6 +24,7 @@ interface SandPauseMenuProps {
   onMenuPawTap?: () => void;
   onOpenAnimalEditor?: () => void;
   onOpenDebugDump?: () => void;
+  onClearLocalState?: () => void;
 }
 
 /**
@@ -25,6 +32,9 @@ interface SandPauseMenuProps {
  */
 export const SandPauseMenu: React.FC<SandPauseMenuProps> = ({
   onResume,
+  canExplore = false,
+  cameraMode = 'board',
+  onToggleExplore,
   onOpenSettings,
   onOpenSouvenirs,
   onOpenControls,
@@ -37,11 +47,22 @@ export const SandPauseMenu: React.FC<SandPauseMenuProps> = ({
   onMenuPawTap,
   onOpenAnimalEditor,
   onOpenDebugDump,
+  onClearLocalState,
 }) => {
   const [selectedIdx, setSelectedIdx] = useState(0);
 
   const items = [
     { id: 'resume', testId: 'pause-resume-btn', label: 'Resume', action: onResume },
+    ...(canExplore && onToggleExplore
+      ? [
+          {
+            id: 'explore',
+            testId: 'pause-explore-btn',
+            label: cameraMode === 'firstPersonCat' ? 'Return to Board' : 'Stand Up & Explore',
+            action: onToggleExplore,
+          },
+        ]
+      : []),
     { id: 'settings', testId: 'pause-settings-btn', label: 'Settings', action: onOpenSettings },
     { id: 'souvenirs', testId: 'pause-souvenirs-btn', label: 'Souvenirs', action: onOpenSouvenirs },
     { id: 'controls', testId: 'pause-controls-btn', label: 'Controls', action: onOpenControls },
@@ -64,6 +85,7 @@ export const SandPauseMenu: React.FC<SandPauseMenuProps> = ({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (isEditableEventTarget(e.target)) return;
       if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
         e.preventDefault();
         setSelectedIdx((prev) => (prev + 1) % items.length);
@@ -84,8 +106,14 @@ export const SandPauseMenu: React.FC<SandPauseMenuProps> = ({
   });
 
   const devButtons =
-    __ENABLE_DEVTOOLS__ && (onOpenAnimalEditor || onOpenDebugDump) ? (
+    __ENABLE_DEVTOOLS__ && (onOpenAnimalEditor || onOpenDebugDump || onClearLocalState) ? (
       <div className="flex items-center gap-2">
+        {onClearLocalState && (
+          <DevClearStateButton
+            onClearLocalState={onClearLocalState}
+            testId="pause-clear-state-btn"
+          />
+        )}
         {onOpenAnimalEditor && (
           <button
             type="button"

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { isEditableEventTarget } from '../game/keyboardActions';
 import { type SouvenirStats, type SouvenirType } from '../game/souvenirs';
 import {
   ALL_KITTENS,
@@ -8,6 +9,7 @@ import {
 } from '../game/worldProgress';
 import { type TimeOfDay } from '../threeJSAssets/environment/beachEnvironment';
 import { soundManager } from '../audio/soundEffects';
+import { DevClearStateButton } from './DevClearStateButton';
 import { SandMenuOption, SandMenuShell } from './SandMenuShell';
 
 const SOUVENIR_NOTES: Record<SouvenirType, { label: string; emoji: string; lore: string }> = {
@@ -38,6 +40,7 @@ interface SandSouvenirsScreenProps {
   onMenuPawTap?: () => void;
   onOpenAnimalEditor?: () => void;
   onOpenDebugDump?: () => void;
+  onClearLocalState?: () => void;
 }
 
 /**
@@ -53,11 +56,13 @@ export const SandSouvenirsScreen: React.FC<SandSouvenirsScreenProps> = ({
   onMenuPawTap,
   onOpenAnimalEditor,
   onOpenDebugDump,
+  onClearLocalState,
 }) => {
   const [activeType, setActiveType] = useState<SouvenirType>('fish');
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (isEditableEventTarget(e.target)) return;
       if (e.key === 'Escape' || e.key === 'Backspace') {
         e.preventDefault();
         soundManager.playButtonClick();
@@ -74,8 +79,14 @@ export const SandSouvenirsScreen: React.FC<SandSouvenirsScreenProps> = ({
     (worldProgress!.discoveredFreeRoam || worldProgress!.runesCollected.length > 0);
 
   const devButtons =
-    __ENABLE_DEVTOOLS__ && (onOpenAnimalEditor || onOpenDebugDump) ? (
+    __ENABLE_DEVTOOLS__ && (onOpenAnimalEditor || onOpenDebugDump || onClearLocalState) ? (
       <div className="flex items-center gap-2">
+        {onClearLocalState && (
+          <DevClearStateButton
+            onClearLocalState={onClearLocalState}
+            testId="souvenirs-clear-state-btn"
+          />
+        )}
         {onOpenAnimalEditor && (
           <button
             type="button"

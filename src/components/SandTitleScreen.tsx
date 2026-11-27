@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import { isEditableEventTarget } from '../game/keyboardActions';
 import { type Difficulty } from '../game/ticTacToe';
 import { type TimeOfDay } from '../threeJSAssets/environment/beachEnvironment';
 import { soundManager } from '../audio/soundEffects';
+import { DevClearStateButton } from './DevClearStateButton';
 import { SandMenuOption, SandMenuShell } from './SandMenuShell';
 
 const DIFFICULTY_LABELS: Record<Difficulty, string> = {
@@ -28,6 +30,7 @@ interface SandTitleScreenProps {
   onOpenControls: () => void;
   onOpenAnimalEditor?: () => void;
   onOpenDebugDump?: () => void;
+  onClearLocalState?: () => void;
 }
 
 /**
@@ -50,6 +53,7 @@ export const SandTitleScreen: React.FC<SandTitleScreenProps> = ({
   onOpenControls,
   onOpenAnimalEditor,
   onOpenDebugDump,
+  onClearLocalState,
 }) => {
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [tideWipeKey, setTideWipeKey] = useState(0);
@@ -121,6 +125,7 @@ export const SandTitleScreen: React.FC<SandTitleScreenProps> = ({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (isEditableEventTarget(e.target)) return;
       if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
         e.preventDefault();
         setSelectedIdx((prev) => (prev + 1) % items.length);
@@ -139,8 +144,14 @@ export const SandTitleScreen: React.FC<SandTitleScreenProps> = ({
   });
 
   const devButtons =
-    __ENABLE_DEVTOOLS__ && (onOpenAnimalEditor || onOpenDebugDump) ? (
+    __ENABLE_DEVTOOLS__ && (onOpenAnimalEditor || onOpenDebugDump || onClearLocalState) ? (
       <div className="flex items-center gap-2">
+        {onClearLocalState && (
+          <DevClearStateButton
+            onClearLocalState={onClearLocalState}
+            testId="title-clear-state-btn"
+          />
+        )}
         {onOpenAnimalEditor && (
           <button
             type="button"

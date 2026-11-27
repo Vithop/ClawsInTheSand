@@ -5,12 +5,14 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { TIME_MODE_NOTICES, KEY_HINTS_NOTICES } from './game/bannerCopy';
+import { isEditableEventTarget } from './game/keyboardActions';
 import { soundManager } from './audio/soundEffects';
 import { type FpPostureState } from './game/fpMovementPhysics';
 import { BeachScene3D, type CameraMode } from './game/scene/beachScene3D';
 import { type TimeOfDay } from './threeJSAssets/environment/beachEnvironment';
 import { AppDevToolsOverlay, type DevToolsControlBridge } from './components/AppDevToolsOverlay';
 import { BeachBoard3D } from './components/BeachBoard3D';
+import { clearLocalStateAndReload, stripUrlQueryParams } from './components/DevClearStateButton';
 import { MoodEmoteOverlay } from './components/MoodEmoteOverlay';
 import { MinimalGameHud } from './components/MinimalGameHud';
 import { SandMenuOverlays } from './components/SandMenuOverlays';
@@ -153,15 +155,7 @@ export default function App() {
     setIsPauseMenuOpen(false);
     setIsSettingsOpen(false);
     setInTitleScreen(true);
-    try {
-      const url = new URL(window.location.href);
-      if (url.searchParams.has('autostart')) {
-        url.searchParams.delete('autostart');
-        window.history.replaceState({}, '', url.toString());
-      }
-    } catch {
-      // ignore
-    }
+    stripUrlQueryParams(['autostart']);
   }, [returnHome]);
 
   const handleToggleTwoPlayerMode = useCallback(() => {
@@ -189,18 +183,14 @@ export default function App() {
 
   const triggerDebugDump = useCallback(() => devtoolsControlsRef.current?.triggerDebugDump(), []);
   const handleOpenEditor = useCallback(() => setIsEditorOpen(true), []);
+  const handleToggleExploreFromPause = useCallback(() => {
+    setIsPauseMenuOpen(false);
+    toggleCameraMode();
+  }, [toggleCameraMode]);
 
   const handleExitEditor = useCallback(() => {
     setIsEditorOpen(false);
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('editor');
-      url.searchParams.delete('asset');
-      url.searchParams.delete('animal');
-      window.history.replaceState({}, '', url.toString());
-    } catch {
-      // ignore
-    }
+    stripUrlQueryParams(['editor', 'asset', 'animal']);
   }, []);
 
   const handleMenuPointerMove = useCallback((nx: number, ny: number) => {
@@ -225,11 +215,13 @@ export default function App() {
   }, [hasModalOpen]);
 
   useEffect(() => {
-    if (!activeMinigameHud) return;
+    if (!activeMinigameHud || isDebugModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
+      if (isEditableEventTarget(e.target)) return;
       if (e.key !== 'Escape') sceneRef.current?.handleMinigameKeyDown(e);
     };
     const onPointerDown = (e: PointerEvent) => {
+      if (isEditableEventTarget(e.target)) return;
       if (!(e.target as HTMLElement)?.closest('button')) {
         sceneRef.current?.handleMinigameClick(e.clientX, e.clientY);
       }
@@ -240,7 +232,7 @@ export default function App() {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('pointerdown', onPointerDown);
     };
-  }, [activeMinigameHud]);
+  }, [activeMinigameHud, isDebugModalOpen]);
 
   const handleEscapeOrClose = useCallback(() => {
     if (activeNpcId) return setActiveNpcId(null);
@@ -329,6 +321,7 @@ export default function App() {
       setBannerNotice={setBannerNotice}
       controlsRef={devtoolsControlsRef}
       onDebugOpenChange={setIsDebugModalOpen}
+      onClearLocalState={clearLocalStateAndReload}
     />
   ) : null;
 
@@ -401,6 +394,7 @@ export default function App() {
             dogScore={scoreStats.dogWins}
             ties={scoreStats.ties}
             photoMode={photoMode}
+            reducedMotion={reducedMotion}
             worldProgress={worldProgress}
             interactionPrompt={nearestInteractable?.label ?? null}
             fpPosture={fpPosture}
@@ -412,6 +406,7 @@ export default function App() {
             onRequestHint={handleRequestHint}
             onOpenAnimalEditor={__ENABLE_DEVTOOLS__ ? handleOpenEditor : undefined}
             onOpenDebugDump={__ENABLE_DEVTOOLS__ ? triggerDebugDump : undefined}
+            onClearLocalState={__ENABLE_DEVTOOLS__ ? clearLocalStateAndReload : undefined}
           />
           {!photoMode && <MoodEmoteOverlay emotes={emotes} />}
         </>
@@ -437,6 +432,8 @@ export default function App() {
           isControlsOpen,
           isBagModalOpen,
           photoMode,
+          cameraMode,
+          canExplore: worldProgress.round1Completed || worldProgress.discoveredFreeRoam,
           activeMinigameHud,
           activeNpcId,
         }}
@@ -445,6 +442,7 @@ export default function App() {
         handlers={{
           onStartGame: handleStartGame,
           onResumePause: () => setIsPauseMenuOpen(false),
+          onToggleExploreFromPause: handleToggleExploreFromPause,
           onOpenSettings: () => setIsSettingsOpen(true),
           onCloseSettings: () => setIsSettingsOpen(false),
           onOpenSouvenirs: () => setIsBagModalOpen(true),
@@ -479,6 +477,7 @@ export default function App() {
           onCloseNpc: () => setActiveNpcId(null),
           onOpenAnimalEditor: __ENABLE_DEVTOOLS__ ? handleOpenEditor : undefined,
           onOpenDebugDump: __ENABLE_DEVTOOLS__ ? triggerDebugDump : undefined,
+          onClearLocalState: __ENABLE_DEVTOOLS__ ? clearLocalStateAndReload : undefined,
         }}
       />
 

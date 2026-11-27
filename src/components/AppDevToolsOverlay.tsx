@@ -42,6 +42,7 @@ export interface AppDevToolsOverlayProps {
   setBannerNotice: (msg: string | null) => void;
   controlsRef: MutableRefObject<DevToolsControlBridge | null>;
   onDebugOpenChange: (open: boolean) => void;
+  onClearLocalState: () => void;
 }
 
 /**
@@ -65,6 +66,7 @@ export const AppDevToolsOverlay: React.FC<AppDevToolsOverlayProps> = (props) => 
         setBannerNotice={props.setBannerNotice}
         controlsRef={props.controlsRef}
         onDebugOpenChange={props.onDebugOpenChange}
+        onClearLocalState={props.onClearLocalState}
       />
     </Suspense>
   );

@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
+import { isEditableEventTarget } from '../game/keyboardActions';
 import { type TimeOfDay } from '../threeJSAssets/environment/beachEnvironment';
 import { soundManager } from '../audio/soundEffects';
+import { DevClearStateButton } from './DevClearStateButton';
 import { SandMenuOption, SandMenuShell } from './SandMenuShell';
 
 interface SandControlsScreenProps {
@@ -12,6 +14,7 @@ interface SandControlsScreenProps {
   onMenuPawTap?: () => void;
   onOpenAnimalEditor?: () => void;
   onOpenDebugDump?: () => void;
+  onClearLocalState?: () => void;
 }
 
 /**
@@ -27,9 +30,11 @@ export const SandControlsScreen: React.FC<SandControlsScreenProps> = ({
   onMenuPawTap,
   onOpenAnimalEditor,
   onOpenDebugDump,
+  onClearLocalState,
 }) => {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (isEditableEventTarget(e.target)) return;
       if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'Enter') {
         e.preventDefault();
         soundManager.playButtonClick();
@@ -42,8 +47,14 @@ export const SandControlsScreen: React.FC<SandControlsScreenProps> = ({
   }, [onBack, onMenuPawTap]);
 
   const devButtons =
-    __ENABLE_DEVTOOLS__ && (onOpenAnimalEditor || onOpenDebugDump) ? (
+    __ENABLE_DEVTOOLS__ && (onOpenAnimalEditor || onOpenDebugDump || onClearLocalState) ? (
       <div className="flex items-center gap-2">
+        {onClearLocalState && (
+          <DevClearStateButton
+            onClearLocalState={onClearLocalState}
+            testId="controls-clear-state-btn"
+          />
+        )}
         {onOpenAnimalEditor && (
           <button
             type="button"

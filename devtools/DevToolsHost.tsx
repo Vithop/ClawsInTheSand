@@ -22,6 +22,7 @@ export interface DevToolsHostProps {
   setBannerNotice: (msg: string | null) => void;
   controlsRef: React.MutableRefObject<DevToolsControlsHandle | null>;
   onDebugOpenChange: (isOpen: boolean) => void;
+  onClearLocalState: () => void;
 }
 
 function getInitialEditorAsset(): AssetId {
@@ -46,6 +47,7 @@ export const DevToolsHost: React.FC<DevToolsHostProps> = ({
   setBannerNotice,
   controlsRef,
   onDebugOpenChange,
+  onClearLocalState,
 }) => {
   const editorCaptureRef = useRef<(() => string | null) | null>(null);
   const [initialAsset] = useState<AssetId>(getInitialEditorAsset);
@@ -118,6 +120,7 @@ export const DevToolsHost: React.FC<DevToolsHostProps> = ({
         onClose={closeDebugDump}
         onRetakeScreenshot={retakeScreenshot}
         onSendWithNote={sendWithNote}
+        onClearLocalState={onClearLocalState}
       />
     </>
   );

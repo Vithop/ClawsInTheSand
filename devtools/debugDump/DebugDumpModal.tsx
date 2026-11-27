@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Camera, Copy, Download, RotateCcw } from 'lucide-react';
+import { Camera, Copy, Download, RotateCcw, Trash2 } from 'lucide-react';
 import {
   formatDumpShareMessage,
   triggerFileDownload,
@@ -19,6 +19,7 @@ interface DebugDumpModalProps {
   onClose: () => void;
   onRetakeScreenshot: (note: string) => Promise<void>;
   onSendWithNote: (note: string) => Promise<void>;
+  onClearLocalState: () => void;
 }
 
 function getTabClass(active: boolean): string {
@@ -36,10 +37,12 @@ export const DebugDumpModal: React.FC<DebugDumpModalProps> = ({
   onClose,
   onRetakeScreenshot,
   onSendWithNote,
+  onClearLocalState,
 }) => {
   const [note, setNote] = useState(dump?.playtesterNote ?? '');
   const [activeTab, setActiveTab] = useState<DumpTab>('summary');
   const [copiedMsg, setCopiedMsg] = useState(false);
+  const [confirmClearState, setConfirmClearState] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const modalRef = useModalFocusTrap(isOpen, onClose, closeButtonRef);
 
@@ -85,6 +88,15 @@ export const DebugDumpModal: React.FC<DebugDumpModalProps> = ({
 
   const handleRetake = async () => {
     await onRetakeScreenshot(note);
+  };
+
+  const handleClearStorage = () => {
+    if (!confirmClearState) {
+      setConfirmClearState(true);
+      return;
+    }
+    setConfirmClearState(false);
+    onClearLocalState();
   };
 
   return (
@@ -249,6 +261,20 @@ export const DebugDumpModal: React.FC<DebugDumpModalProps> = ({
                 <Download className="w-3.5 h-3.5" />
                 <span>.png</span>
               </button>
+
+              <button
+                type="button"
+                data-testid="debug-dump-clear-state-btn"
+                onClick={handleClearStorage}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                  confirmClearState
+                    ? 'bg-rose-600 hover:bg-rose-500 text-white'
+                    : 'bg-rose-950/90 hover:bg-rose-900 text-rose-200 border border-rose-500/40'
+                }`}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>{confirmClearState ? 'Confirm Wipe & Reload?' : 'Clear Local State'}</span>
+              </button>
             </div>
 
             {uploadResult?.ok && (
@@ -305,16 +331,33 @@ export const DebugDumpModal: React.FC<DebugDumpModalProps> = ({
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={handleRetake}
-                disabled={isUploading}
-                title="Refresh dump & screenshot"
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-[11px] text-stone-300 cursor-pointer"
-              >
-                <RotateCcw className="w-3 h-3" />
-                <span>Refresh</span>
-              </button>
+              <div className="flex items-center gap-1.5">
+                {activeTab === 'storage' && (
+                  <button
+                    type="button"
+                    data-testid="debug-storage-clear-btn"
+                    onClick={handleClearStorage}
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                      confirmClearState
+                        ? 'bg-rose-600 text-white'
+                        : 'bg-rose-950/90 hover:bg-rose-900 text-rose-200 border border-rose-500/40'
+                    }`}
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>{confirmClearState ? 'Click again to Wipe' : 'Clear All Keys'}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleRetake}
+                  disabled={isUploading}
+                  title="Refresh dump & screenshot"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-[11px] text-stone-300 cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Refresh</span>
+                </button>
+              </div>
             </div>
 
             <pre className="flex-1 max-h-[420px] overflow-auto rounded-xl bg-stone-950 border border-stone-800 p-3 text-[11px] leading-relaxed font-mono text-stone-200 whitespace-pre-wrap break-words">
