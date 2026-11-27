@@ -138,15 +138,19 @@ export function useIslandAdventure({
   }, [nearestInteractable, worldProgress, setTimeOfDay, setBannerNotice]);
 
   const handlePlayMinigameFromDialogue = useCallback(
-    (realmId: RealmId) => {
+    (realmId: RealmId, forceSunny = false) => {
       setActiveNpcId(null);
+      if (forceSunny) {
+        setTimeOfDay('sunny');
+        setBannerNotice('☀️ Sunny skies return — safe to splash into Beach Volleyball!');
+      }
       if (realmId === 'sand') {
         setCameraMode('board');
         return;
       }
       sceneRef.current?.startMinigame(realmId);
     },
-    [sceneRef, setCameraMode]
+    [sceneRef, setCameraMode, setTimeOfDay, setBannerNotice]
   );
 
   const handleRecordNpcMemory = useCallback((npc: NpcId, summary: string) => {

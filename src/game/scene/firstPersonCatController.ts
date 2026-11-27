@@ -12,6 +12,7 @@ import {
   createFpPawPrintTexture,
   createFpScratchTexture,
 } from '../../threeJSAssets/textures/fpCatDecalTextures';
+import { getIslandSurfaceHeight } from '../../threeJSAssets/environment/islandLandmarks';
 
 export interface ObstacleCollider {
   id: string;
@@ -43,8 +44,9 @@ const SPRINT_SPEED = 5.4;
 const PAW_STEP_DIST = 0.42;
 const ISLAND_MIN_X = -21.5;
 const ISLAND_MAX_X = 21.5;
-const ISLAND_MIN_Z = -2.1;
+const ISLAND_MIN_Z = -6.4;
 const ISLAND_MAX_Z = 16.5;
+const SHALLOW_WATER_Z = -2.35;
 
 export class FirstPersonCatController {
   private readonly scene: THREE.Scene;
@@ -57,6 +59,7 @@ export class FirstPersonCatController {
   private inputPaused = false;
   private savedFov = 54;
   private readonly position = new THREE.Vector3(0, CAT_EYE_HEIGHT, 1.56);
+  private currentGroundY = 0;
   private yaw = 0;
   private pitch = -0.06;
 
@@ -128,7 +131,9 @@ export class FirstPersonCatController {
     this.lastPointerY = e.clientY;
     if (document.pointerLockElement !== this.domElement) {
       try {
-        this.domElement.requestPointerLock?.();
+        Promise.resolve(this.domElement.requestPointerLock?.()).catch(() => {
+          // Fallback click-drag continues to work in headless/iframe environments
+        });
       } catch {
         // Fallback click-drag continues to work in headless/iframe environments
       }
@@ -226,6 +231,9 @@ export class FirstPersonCatController {
   }
 
   private stampDecal(worldX: number, worldZ: number, angleY: number, isScratch: boolean) {
+    const surfaceY = getIslandSurfaceHeight(worldX, worldZ);
+    // Skip dry-sand paw decals on elevated wooden docks or wading in ocean water
+    if (worldZ < SHALLOW_WATER_Z || surfaceY > 0.04) return;
     const slot = this.decalPool[this.decalHead % DECAL_POOL_SIZE];
     this.decalHead = (this.decalHead + 1) % DECAL_POOL_SIZE;
 
@@ -234,7 +242,7 @@ export class FirstPersonCatController {
     slot.material.map = isScratch ? this.scratchTex : this.pawPrintTex;
     slot.material.opacity = isScratch ? 0.72 : 0.55;
     slot.material.needsUpdate = true;
-    slot.mesh.position.set(worldX, 0.006, worldZ);
+    slot.mesh.position.set(worldX, surfaceY + 0.006, worldZ);
     slot.mesh.rotation.y = angleY;
     slot.mesh.scale.setScalar(isScratch ? 1.5 : 1.0);
     slot.mesh.visible = true;
@@ -257,7 +265,8 @@ export class FirstPersonCatController {
       ISLAND_MAX_Z
     );
     this.stampDecal(targetX, targetZ, this.yaw, true);
-    this.onScratchEmit?.(new THREE.Vector3(targetX, 0.04, targetZ), dir);
+    const surfaceY = getIslandSurfaceHeight(targetX, targetZ);
+    this.onScratchEmit?.(new THREE.Vector3(targetX, surfaceY + 0.04, targetZ), dir);
   }
 
   public activate(): void {
@@ -267,6 +276,7 @@ export class FirstPersonCatController {
     this.camera.fov = 68;
     this.camera.updateProjectionMatrix();
 
+    this.currentGroundY = 0;
     this.position.set(0, CAT_EYE_HEIGHT, 1.56);
     this.yaw = 0;
     this.pitch = -0.06;
@@ -355,7 +365,8 @@ export class FirstPersonCatController {
     if (isMoving) {
       this._moveDir.normalize();
       const sprinting = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
-      const speed = sprinting ? SPRINT_SPEED : WALK_SPEED;
+      const isWading = this.position.z < SHALLOW_WATER_Z;
+      const speed = (sprinting ? SPRINT_SPEED : WALK_SPEED) * (isWading ? 0.78 : 1.0);
       const stepX = this._moveDir.x * speed * clampedDt;
       const stepZ = this._moveDir.z * speed * clampedDt;
 
@@ -391,15 +402,26 @@ export class FirstPersonCatController {
         this.stepLeftNext = !this.stepLeftNext;
         const px = this.position.x + Math.cos(this.yaw) * lateral;
         const pz = this.position.z - Math.sin(this.yaw) * lateral;
-        this.stampDecal(px, pz, this.yaw, false);
+        if (pz < SHALLOW_WATER_Z) {
+          this.onScratchEmit?.(new THREE.Vector3(px, 0.08, pz), new THREE.Vector3(0, 0.85, 0));
+        } else {
+          this.stampDecal(px, pz, this.yaw, false);
+        }
       }
     }
 
-    // 2. Eye-level walk bob + camera sync
+    // 2. Smooth deck/ramp/water elevation + eye-level walk bob
+    const targetGroundY = getIslandSurfaceHeight(this.position.x, this.position.z);
+    const groundLerp = 1 - Math.exp(-14 * clampedDt);
+    this.currentGroundY = THREE.MathUtils.lerp(this.currentGroundY, targetGroundY, groundLerp);
+    const waterWaveBob =
+      this.position.z < SHALLOW_WATER_Z
+        ? Math.sin(totalTime * 2.4 + this.position.x * 0.4) * 0.025
+        : 0;
     const walkBob = isMoving
       ? Math.sin(this.walkCycle * 2) * 0.018
       : Math.sin(totalTime * 2.2) * 0.004;
-    this.position.y = CAT_EYE_HEIGHT + walkBob;
+    this.position.y = this.currentGroundY + CAT_EYE_HEIGHT + walkBob + waterWaveBob;
     this.syncCamera();
 
     // 3. Animate FP viewmodel paws

@@ -98,22 +98,25 @@ export function populateBeachProps(scene: THREE.Scene): BeachPropsHandle {
   const stars = buildStarfieldPoints(starsMat);
   scene.add(stars);
 
-  // Octopus & Shark playing beach volleyball in the water
+  // Octopus & Shark playing beach volleyball in the shallow surf (offset off-center
+  // so the net posts never sit directly behind Buster's head at x = 0)
+  const courtX = -3.8;
+  const courtZ = -5.2;
   const octopus = buildOctopusMesh();
-  octopus.position.set(-2.2, 0.05, -5.2);
+  octopus.position.set(courtX - 1.9, 0.05, courtZ);
   scene.add(octopus);
 
   const shark = buildSharkMesh();
-  shark.position.set(2.2, 0.05, -5.2);
+  shark.position.set(courtX + 1.9, 0.05, courtZ);
   scene.add(shark);
 
   const volleyballNet = buildVolleyballNetMesh();
-  volleyballNet.position.set(0, 0, -5.2);
+  volleyballNet.position.set(courtX, 0, courtZ);
   scene.add(volleyballNet);
 
   const volleyball = buildBeachBallMesh();
   volleyball.scale.setScalar(0.9);
-  volleyball.position.set(0, 1.2, -5.2);
+  volleyball.position.set(courtX, 1.2, courtZ);
   scene.add(volleyball);
 
   return {
@@ -163,20 +166,46 @@ export function updateBeachProps(
   const twinkle = 0.8 + Math.sin(totalTime * 2.2) * 0.2;
   props.starsMat.opacity = starlightFactor * 0.9 * twinkle;
 
-  // Octopus vs Shark water volleyball rally
-  const rallyT = totalTime * 1.8;
-  const ballX = Math.sin(rallyT) * 2.0;
-  const ballY = 0.75 + Math.abs(Math.cos(rallyT)) * 1.15;
-  props.volleyball.position.set(ballX, ballY, -5.2);
-  props.volleyball.rotation.z -= 0.06;
-  props.volleyball.rotation.x += 0.04;
+  // Octopus vs Shark water volleyball rally (paused safely at Starlight night)
+  const courtX = -3.8;
+  const courtZ = -5.2;
+  const daylightPlay = THREE.MathUtils.clamp(1 - starlightFactor * 1.45, 0, 1);
 
-  props.octopus.position.y = 0.05 + Math.max(0, -Math.sin(rallyT)) * 0.25;
-  props.octopus.rotation.z = Math.sin(totalTime * 3.0) * 0.08;
+  if (daylightPlay > 0.02) {
+    const rallyT = totalTime * 1.8;
+    const activeBallX = courtX + Math.sin(rallyT) * 1.75;
+    const activeBallY = 0.72 + Math.abs(Math.cos(rallyT)) * 1.1;
+    const restBallX = courtX + 0.55;
+    const restBallY = 0.21 + Math.sin(totalTime * 1.6) * 0.03;
 
-  props.shark.position.y = 0.05 + Math.max(0, Math.sin(rallyT)) * 0.28;
-  props.shark.rotation.z = Math.cos(totalTime * 2.6) * 0.07;
-  props.shark.rotation.y = Math.sin(totalTime * 2.2) * 0.08;
+    props.volleyball.position.set(
+      THREE.MathUtils.lerp(restBallX, activeBallX, daylightPlay),
+      THREE.MathUtils.lerp(restBallY, activeBallY, daylightPlay),
+      courtZ + (1 - daylightPlay) * 0.45
+    );
+    props.volleyball.rotation.z -= 0.06 * daylightPlay;
+    props.volleyball.rotation.x += 0.04 * daylightPlay;
+
+    props.octopus.position.y = 0.05 + Math.max(0, -Math.sin(rallyT)) * 0.25 * daylightPlay;
+    props.octopus.rotation.z = Math.sin(totalTime * 3.0) * 0.08 * daylightPlay;
+
+    props.shark.position.y = 0.05 + Math.max(0, Math.sin(rallyT)) * 0.28 * daylightPlay;
+    props.shark.rotation.z = Math.cos(totalTime * 2.6) * 0.07 * daylightPlay;
+    props.shark.rotation.y = Math.sin(totalTime * 2.2) * 0.08 * daylightPlay;
+  } else {
+    // Starlight night: ball floats quietly beside the net; animals rest calmly in the surf
+    props.volleyball.position.set(
+      courtX + 0.55,
+      0.21 + Math.sin(totalTime * 1.4) * 0.025,
+      courtZ + 0.45
+    );
+    props.volleyball.rotation.z = Math.sin(totalTime * 0.8) * 0.08;
+    props.octopus.position.y = 0.04 + Math.sin(totalTime * 1.3) * 0.025;
+    props.octopus.rotation.z = Math.sin(totalTime * 1.2) * 0.03;
+    props.shark.position.y = 0.04 + Math.sin(totalTime * 1.2 + 1.1) * 0.025;
+    props.shark.rotation.z = Math.cos(totalTime * 1.1) * 0.03;
+    props.shark.rotation.y = Math.sin(totalTime * 0.8) * 0.04;
+  }
 }
 
 function addPalmTree(scene: THREE.Scene, x: number, z: number) {

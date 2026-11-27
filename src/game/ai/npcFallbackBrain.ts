@@ -59,6 +59,9 @@ export function generateFallbackNpcReply(
   }
 
   if (timeOfDay === 'starlight') {
+    if (npcId === 'chompers') {
+      return 'No night volleyball out here—too dark to spot the ball safely! Flip to Sunny or Sunset ([T]) and wade right into the water with us!';
+    }
     return `The bioluminescent tide glows tonight! ${hasRune ? `Thank you for a great ${realm.minigameTitle} match.` : `Care to try ${realm.minigameTitle} under the stars?`}`;
   }
 

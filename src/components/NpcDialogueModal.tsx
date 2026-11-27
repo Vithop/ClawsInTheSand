@@ -19,7 +19,7 @@ interface NpcDialogueModalProps {
   worldProgress: WorldProgressState;
   timeOfDay: TimeOfDay;
   onSendMemory: (npcId: NpcId, summary: string) => void;
-  onPlayMinigame: (realmId: RealmId) => void;
+  onPlayMinigame: (realmId: RealmId, forceSunny?: boolean) => void;
   onClose: () => void;
 }
 
@@ -46,12 +46,15 @@ export const NpcDialogueModal: React.FC<NpcDialogueModalProps> = ({
   const [aiStatus, setAiStatus] = useState<AiEngineStatus>(() => npcAiManager.getStatus());
   const [input, setInput] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+  const isNightVolleyballClosed = profile.realmId === 'surf' && timeOfDay === 'starlight';
   const [messages, setMessages] = useState<ChatTurn[]>(() => [
     {
       sender: 'npc',
-      text: worldProgress.isKingOfTheBeach
-        ? `All hail King Whiskers! ${profile.greeting}`
-        : profile.greeting,
+      text: isNightVolleyballClosed
+        ? 'Whoa, hold up kitty! Too dark in the waves for volleyball at night—someone could bonk a fin! Switch to Sunny skies and wade right in with us!'
+        : worldProgress.isKingOfTheBeach
+          ? `All hail King Whiskers! ${profile.greeting}`
+          : profile.greeting,
     },
   ]);
 
@@ -59,8 +62,15 @@ export const NpcDialogueModal: React.FC<NpcDialogueModalProps> = ({
 
   useEffect(() => {
     const unsub = npcAiManager.subscribeStatus(setAiStatus);
-    inputRef.current?.focus();
-    return unsub;
+    // Defer focus to next animation frame so the triggering [E] key event
+    // never types a stray 'e' character into the chat input.
+    const rafId = window.requestAnimationFrame(() => {
+      inputRef.current?.focus();
+    });
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      unsub();
+    };
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -169,10 +179,12 @@ export const NpcDialogueModal: React.FC<NpcDialogueModalProps> = ({
             <button
               type="button"
               data-testid="npc-play-minigame-btn"
-              onClick={() => onPlayMinigame(profile.realmId)}
+              onClick={() => onPlayMinigame(profile.realmId, isNightVolleyballClosed)}
               className="rounded-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold text-xs sm:text-sm px-4 py-1.5 shadow-md cursor-pointer"
             >
-              🎮 Play {realm.minigameTitle}
+              {isNightVolleyballClosed
+                ? '☀️ Switch to Sunny & Play Volleyball'
+                : `🎮 Play ${realm.minigameTitle}`}
             </button>
           </div>
         </div>

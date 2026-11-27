@@ -39,10 +39,13 @@ export interface BeachEnvironmentController {
 
 interface AtmospherePreset {
   sky: THREE.Color;
+  horizonColor: THREE.Color;
   fog: THREE.Color;
   sunColor: THREE.Color;
   sunIntensity: number;
   sunPos: THREE.Vector3;
+  celestialDir: THREE.Vector3;
+  envIntensity: number;
   hemiSky: THREE.Color;
   hemiGround: THREE.Color;
   hemiIntensity: number;
@@ -60,57 +63,66 @@ interface AtmospherePreset {
 const ATMOSPHERE_PRESETS: Record<TimeOfDay, AtmospherePreset> = {
   sunny: {
     sky: new THREE.Color(0x7dd3fc),
+    horizonColor: new THREE.Color(0xdbeafe),
     fog: new THREE.Color(0x7dd3fc),
     sunColor: new THREE.Color(0xfff7ed),
     sunIntensity: 1.8,
     sunPos: new THREE.Vector3(3, 7, 4),
+    celestialDir: new THREE.Vector3(3, 7, -14).normalize(),
+    envIntensity: 1.0,
     hemiSky: new THREE.Color(0xbae6fd),
     hemiGround: new THREE.Color(0xfde047),
     hemiIntensity: 0.85,
-    oceanColor: new THREE.Color(0x0284c7),
+    oceanColor: new THREE.Color(0x0369a1),
     shallowColor: new THREE.Color(0x22d3ee),
     swellColor: new THREE.Color(0x0ea5e9),
     foamColor: new THREE.Color(0xffffff),
     oceanEmissive: new THREE.Color(0x0284c7),
-    emissiveIntensity: 0.04,
+    emissiveIntensity: 0.02,
     sunsetFactor: 0,
     starlightFactor: 0,
     shadowBounds: { left: -5.5, right: 5.5, top: 5.5, bottom: -5.5, far: 20 },
   },
   sunset: {
     sky: new THREE.Color(0xfb923c),
+    horizonColor: new THREE.Color(0xfdba74),
     fog: new THREE.Color(0xf97316),
     sunColor: new THREE.Color(0xffedd5),
     sunIntensity: 2.1,
     sunPos: new THREE.Vector3(-4, 4.2, 2),
+    celestialDir: new THREE.Vector3(-4.5, 4.2, -32).normalize(),
+    envIntensity: 0.72,
     hemiSky: new THREE.Color(0xfda4af),
     hemiGround: new THREE.Color(0xd97706),
     hemiIntensity: 0.9,
-    oceanColor: new THREE.Color(0x0f766e),
-    shallowColor: new THREE.Color(0x2dd4bf),
-    swellColor: new THREE.Color(0x14b8a6),
-    foamColor: new THREE.Color(0xfff1e6),
+    oceanColor: new THREE.Color(0x1e3a5f),
+    shallowColor: new THREE.Color(0x2c6e7a),
+    swellColor: new THREE.Color(0x1d4e68),
+    foamColor: new THREE.Color(0xffedd5),
     oceanEmissive: new THREE.Color(0xf97316),
-    emissiveIntensity: 0.1,
+    emissiveIntensity: 0.05,
     sunsetFactor: 1,
     starlightFactor: 0,
     shadowBounds: { left: -7.5, right: 7.5, top: 7.5, bottom: -7.5, far: 26 },
   },
   starlight: {
     sky: new THREE.Color(0x0b1120),
+    horizonColor: new THREE.Color(0x172554),
     fog: new THREE.Color(0x0f172a),
-    sunColor: new THREE.Color(0x93c5fd),
+    sunColor: new THREE.Color(0xbfdbfe),
     sunIntensity: 0.45,
     sunPos: new THREE.Vector3(2, 6, 3),
+    celestialDir: new THREE.Vector3(5.2, 6.2, -31).normalize(),
+    envIntensity: 0.36,
     hemiSky: new THREE.Color(0x38bdf8),
     hemiGround: new THREE.Color(0x1e3a5f),
     hemiIntensity: 0.36,
-    oceanColor: new THREE.Color(0x0c4a6e),
-    shallowColor: new THREE.Color(0x0891b2),
-    swellColor: new THREE.Color(0x0284c7),
-    foamColor: new THREE.Color(0xcffafe),
-    oceanEmissive: new THREE.Color(0x06b6d4),
-    emissiveIntensity: 0.16,
+    oceanColor: new THREE.Color(0x040914),
+    shallowColor: new THREE.Color(0x0c243d),
+    swellColor: new THREE.Color(0x071529),
+    foamColor: new THREE.Color(0x94a3b8),
+    oceanEmissive: new THREE.Color(0x0891b2),
+    emissiveIntensity: 0.03,
     sunsetFactor: 0,
     starlightFactor: 1,
     shadowBounds: { left: -5.5, right: 5.5, top: 5.5, bottom: -5.5, far: 20 },
@@ -154,15 +166,16 @@ export function createBeachEnvironment(
     uTideSurge: { value: 0 },
     uStarlightFactor: { value: 0 },
   };
-  const groundGeo = new THREE.PlaneGeometry(90, 38, 2, 24);
-  // Gently slope the northern seabed below the shoreline so ocean wave troughs never clip sand
+  const groundGeo = new THREE.PlaneGeometry(110, 44, 2, 32);
+  // Gently slope the northern seabed strictly north of max low-tide (-2.98) so
+  // ocean wave troughs never clip sand and low-POV views have zero horizon seam.
   const gPos = groundGeo.attributes.position;
   for (let i = 0; i < gPos.count; i++) {
     const localY = gPos.getY(i);
-    const worldZ = 15.65 - localY;
-    if (worldZ < -2.65) {
-      const dip = Math.min(1, (-2.65 - worldZ) / 0.7);
-      gPos.setZ(i, -dip * 0.42);
+    const worldZ = 16.5 - localY;
+    if (worldZ < -3.05) {
+      const dip = Math.min(1, (-3.05 - worldZ) / 2.45);
+      gPos.setZ(i, -dip * 0.48);
     }
   }
   groundGeo.computeVertexNormals();
@@ -235,7 +248,7 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
   };
   const ground = new THREE.Mesh(groundGeo, groundMat);
   ground.rotation.x = -Math.PI / 2;
-  ground.position.set(0, 0, 15.65);
+  ground.position.set(0, 0, 16.5);
   ground.receiveShadow = !isSoftwareGl;
   scene.add(ground);
 
@@ -243,11 +256,11 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
   const foamNoiseMap = createFoamNoiseTexture(256);
   const segX = isSoftwareGl ? 72 : 140;
   const segZ = isSoftwareGl ? 40 : 84;
-  const oceanGeo = new THREE.PlaneGeometry(120, 56, segX, segZ);
+  const oceanGeo = new THREE.PlaneGeometry(140, 62, segX, segZ);
   const oceanMat = createStylizedWaterMaterial(foamNoiseMap, isSoftwareGl);
   const ocean = new THREE.Mesh(oceanGeo, oceanMat);
   ocean.rotation.x = -Math.PI / 2;
-  ocean.position.set(0, 0.015, -29.8);
+  ocean.position.set(0, 0.015, -31.8);
   scene.add(ocean);
 
   const rollingWaveMeshes: RollingWaveItem[] = [];
@@ -356,6 +369,13 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
       currentEmissiveBase = target.emissiveIntensity;
     }
 
+    // Smoothly attenuate IBL intensity so Starlight feels moonlit without losing readability
+    scene.environmentIntensity = THREE.MathUtils.lerp(
+      scene.environmentIntensity,
+      target.envIntensity,
+      lerpAlpha
+    );
+
     // Update stylized water shader uniforms
     const waterUniforms = oceanMat.uniforms as WaterUniforms;
     waterUniforms.uTime.value = totalTime;
@@ -367,8 +387,10 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
     waterUniforms.uEmissiveIntensity.value = currentEmissiveBase;
     waterUniforms.uFoamColor.value.lerp(target.foamColor, lerpAlpha);
     waterUniforms.uSunDir.value.copy(sunLight.position).normalize();
+    waterUniforms.uCelestialDir.value.lerp(target.celestialDir, lerpAlpha).normalize();
     waterUniforms.uSunColor.value.copy(sunLight.color);
     waterUniforms.uSkyColor.value.copy(bgColor);
+    waterUniforms.uHorizonColor.value.lerp(target.horizonColor, lerpAlpha);
     waterUniforms.uSunsetFactor.value = currentSunsetFactor;
     waterUniforms.uStarlightFactor.value = currentStarlightFactor;
 
@@ -436,13 +458,18 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
     crabGroup.rotation.z = Math.sin(totalTime * (crabHopTimer > 0 ? 18 : 9)) * 0.1;
     crabGroup.rotation.y = -0.35 + Math.cos(totalTime * 1.4) * 0.15;
 
-    // Gliding seagulls
+    // Gliding coastal seagulls with smooth wingbeats
     seagullGroups.forEach((gull, idx) => {
       const phase = totalTime * 0.55 + idx * 2.4;
       gull.position.x = Math.cos(phase) * (5.5 + idx * 1.5);
       gull.position.z = -11 - idx * 2.5 + Math.sin(phase) * 2.2;
       gull.position.y = 4.2 + idx * 0.5 + Math.sin(totalTime * 2 + idx) * 0.18;
       gull.rotation.y = -phase;
+      const flap = Math.sin(totalTime * 4.8 + idx * 1.9) * 0.24;
+      const leftWing = gull.getObjectByName('Wing_Left');
+      const rightWing = gull.getObjectByName('Wing_Right');
+      if (leftWing) leftWing.rotation.z = flap;
+      if (rightWing) rightWing.rotation.z = -flap;
     });
   };
 
