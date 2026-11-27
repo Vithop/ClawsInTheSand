@@ -1,0 +1,299 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DEFAULT_FP_MOVEMENT_CONFIG,
+  computeFpPostureSnapshot,
+  createInitialFpMovementState,
+  isSameFpPosture,
+  stepFpMovement,
+  type FpMovementStepInput,
+} from '../fpMovementPhysics';
+
+function baseInput(overrides: Partial<FpMovementStepInput> = {}): FpMovementStepInput {
+  return {
+    dt: 1 / 60,
+    groundY: 0,
+    forwardX: 0,
+    forwardZ: -1,
+    crouchDesired: false,
+    spaceHeld: false,
+    spaceJustPressed: false,
+    spaceJustReleased: false,
+    sprinting: false,
+    isWading: false,
+    ...overrides,
+  };
+}
+
+describe('fpMovementPhysics', () => {
+  it('reaches ~0.73m jump apex under feline gravity and lands cleanly back on ground', () => {
+    const state = createInitialFpMovementState(0);
+    const launch = stepFpMovement(state, baseInput({ spaceHeld: true, spaceJustPressed: true }));
+    expect(launch.jumped).toBe(true);
+    expect(launch.pounced).toBe(false);
+    expect(state.grounded).toBe(false);
+
+    let maxFeetY = state.feetY;
+    let landedStep = false;
+    let elapsed = 1 / 60;
+
+    for (let i = 0; i < 80; i++) {
+      const res = stepFpMovement(state, baseInput({ dt: 1 / 60 }));
+      elapsed += 1 / 60;
+      if (state.feetY > maxFeetY) maxFeetY = state.feetY;
+      if (res.landed) {
+        landedStep = true;
+        expect(res.landingImpactStrength).toBeGreaterThan(0.5);
+        break;
+      }
+    }
+
+    // Theoretical apex: 4.6^2 / (2 * 14.5) = 0.7297m
+    expect(maxFeetY).toBeGreaterThan(0.69);
+    expect(maxFeetY).toBeLessThan(0.77);
+    expect(landedStep).toBe(true);
+    expect(state.grounded).toBe(true);
+    expect(state.feetY).toBe(0);
+    expect(elapsed).toBeGreaterThan(0.55);
+    expect(elapsed).toBeLessThan(0.75);
+  });
+
+  it('supports 110ms coyote time after stepping off an elevated pier and expires afterwards', () => {
+    // Walk off Driftwood Pier (y = 0.41 -> 0.0) and jump 90ms later -> succeeds
+    const stateWithin = createInitialFpMovementState(0.41);
+    stepFpMovement(stateWithin, baseInput({ dt: 0.016, groundY: 0 }));
+    expect(stateWithin.grounded).toBe(false);
+
+    for (let i = 0; i < 4; i++) {
+      stepFpMovement(stateWithin, baseInput({ dt: 0.02, groundY: 0 }));
+    }
+    const coyoteJump = stepFpMovement(
+      stateWithin,
+      baseInput({ dt: 0.01, groundY: 0, spaceHeld: true, spaceJustPressed: true })
+    );
+    expect(coyoteJump.jumped).toBe(true);
+    expect(stateWithin.verticalVelocity).toBeGreaterThan(3.5);
+
+    // Wait > 120ms after stepping off ledge -> coyote expired, jump must not fire mid-air
+    const stateExpired = createInitialFpMovementState(0.41);
+    stepFpMovement(stateExpired, baseInput({ dt: 0.016, groundY: 0 }));
+    for (let i = 0; i < 7; i++) {
+      stepFpMovement(stateExpired, baseInput({ dt: 0.02, groundY: 0 }));
+    }
+    const lateJump = stepFpMovement(
+      stateExpired,
+      baseInput({ dt: 0.016, groundY: 0, spaceHeld: true, spaceJustPressed: true })
+    );
+    expect(lateJump.jumped).toBe(false);
+    expect(stateExpired.verticalVelocity).toBeLessThan(0);
+  });
+
+  it('buffers a Space jump pressed up to 120ms before landing and fires immediately on touchdown', () => {
+    const state = createInitialFpMovementState(0);
+    // Falling toward sand ~0.08s from landing
+    state.grounded = false;
+    state.coyoteTimer = 0;
+    state.feetY = 0.25;
+    state.verticalVelocity = -3.2;
+
+    const prePress = stepFpMovement(
+      state,
+      baseInput({ dt: 0.016, spaceHeld: true, spaceJustPressed: true })
+    );
+    expect(prePress.jumped).toBe(false);
+    expect(state.jumpBufferTimer).toBeGreaterThan(0.08);
+
+    let reJumped = false;
+    for (let i = 0; i < 10; i++) {
+      const res = stepFpMovement(state, baseInput({ dt: 0.016, spaceHeld: true }));
+      if (res.jumped) {
+        reJumped = true;
+        break;
+      }
+    }
+    expect(reJumped).toBe(true);
+    expect(state.grounded).toBe(false);
+    expect(state.verticalVelocity).toBeGreaterThan(3.5);
+  });
+
+  it('keeps Taboon smoothly grounded when walking down small ramp steps <= stepDownSnap', () => {
+    const state = createInitialFpMovementState(0.35);
+    stepFpMovement(state, baseInput({ dt: 0.02, groundY: 0.28 }));
+    expect(state.grounded).toBe(true);
+    expect(state.feetY).toBeLessThan(0.35);
+    expect(state.feetY).toBeGreaterThanOrEqual(0.28);
+  });
+
+  it('smoothly lowers eye height, walk speed, and FOV in crouch/stalk posture', () => {
+    const state = createInitialFpMovementState(0);
+    let lastRes = stepFpMovement(state, baseInput({ dt: 0.016, crouchDesired: true }));
+
+    for (let i = 0; i < 60; i++) {
+      lastRes = stepFpMovement(
+        state,
+        baseInput({ dt: 0.02, crouchDesired: true, sprinting: true })
+      );
+    }
+
+    expect(state.crouchBlend).toBeGreaterThan(0.99);
+    expect(lastRes.eyeHeight).toBeCloseTo(DEFAULT_FP_MOVEMENT_CONFIG.crouchEyeHeight, 2);
+    expect(lastRes.targetFov).toBeCloseTo(DEFAULT_FP_MOVEMENT_CONFIG.crouchFov, 1);
+    expect(lastRes.moveSpeed).toBeCloseTo(DEFAULT_FP_MOVEMENT_CONFIG.crouchSpeed, 2);
+
+    const wadingRes = stepFpMovement(
+      state,
+      baseInput({ dt: 0.02, crouchDesired: true, isWading: true })
+    );
+    expect(wadingRes.moveSpeed).toBeCloseTo(
+      DEFAULT_FP_MOVEMENT_CONFIG.crouchSpeed * DEFAULT_FP_MOVEMENT_CONFIG.wadeSpeedMultiplier,
+      2
+    );
+  });
+
+  it('charges a feline pounce while crouched and launches forward at ~7.8 m/s horiz and ~3.6 m/s up', () => {
+    const state = createInitialFpMovementState(0);
+    // Enter crouch first
+    for (let i = 0; i < 30; i++) {
+      stepFpMovement(state, baseInput({ dt: 0.02, crouchDesired: true }));
+    }
+
+    // Press Space to begin charging pounce
+    const startCharge = stepFpMovement(
+      state,
+      baseInput({ dt: 0.02, crouchDesired: true, spaceHeld: true, spaceJustPressed: true })
+    );
+    expect(state.isChargingPounce).toBe(true);
+    expect(startCharge.jumped).toBe(false);
+    expect(startCharge.pounced).toBe(false);
+
+    // Hold Space for 0.6s to reach 100% charge
+    let coiledRes = startCharge;
+    for (let i = 0; i < 30; i++) {
+      coiledRes = stepFpMovement(
+        state,
+        baseInput({ dt: 0.02, crouchDesired: true, spaceHeld: true })
+      );
+    }
+    expect(state.pounceCharge).toBe(1);
+    // Coiling dips eye height below normal crouch eye height and slows walking
+    expect(coiledRes.eyeHeight).toBeLessThan(DEFAULT_FP_MOVEMENT_CONFIG.crouchEyeHeight);
+    expect(coiledRes.moveSpeed).toBeLessThan(DEFAULT_FP_MOVEMENT_CONFIG.crouchSpeed * 0.5);
+
+    // Release Space facing diagonal northeast (normalized inside physics)
+    const launch = stepFpMovement(
+      state,
+      baseInput({
+        dt: 0.016,
+        forwardX: 3,
+        forwardZ: -4,
+        crouchDesired: true,
+        spaceHeld: false,
+        spaceJustReleased: true,
+      })
+    );
+    expect(launch.pounced).toBe(true);
+    expect(launch.consumedCrouchToggle).toBe(true);
+    expect(launch.pounceChargeUsed).toBe(1);
+    expect(state.isPouncing).toBe(true);
+    expect(state.grounded).toBe(false);
+
+    const launchHorizSpeed = Math.hypot(launch.pounceStepX, launch.pounceStepZ) / 0.016;
+    expect(launchHorizSpeed).toBeCloseTo(DEFAULT_FP_MOVEMENT_CONFIG.pounceMaxHorizSpeed, 1);
+
+    // Track full pounce arc: clears low props (>= 0.38m) and covers > 2.0m horizontal distance
+    let maxHeight = state.feetY;
+    let totalDist = Math.hypot(launch.pounceStepX, launch.pounceStepZ);
+    for (let i = 0; i < 60; i++) {
+      const res = stepFpMovement(state, baseInput({ dt: 1 / 60 }));
+      totalDist += Math.hypot(res.pounceStepX, res.pounceStepZ);
+      if (state.feetY > maxHeight) maxHeight = state.feetY;
+      if (res.landed) break;
+    }
+    expect(maxHeight).toBeGreaterThan(0.38);
+    expect(maxHeight).toBeLessThan(0.52);
+    expect(totalDist).toBeGreaterThan(2.0);
+    expect(state.grounded).toBe(true);
+    expect(state.isPouncing).toBe(false);
+  });
+
+  it('converts a quick Space tap while crouched into an agile hop and cancels charge when uncrouched', () => {
+    const stateTap = createInitialFpMovementState(0);
+    stepFpMovement(
+      stateTap,
+      baseInput({ dt: 0.016, crouchDesired: true, spaceHeld: true, spaceJustPressed: true })
+    );
+    const quickRelease = stepFpMovement(
+      stateTap,
+      baseInput({ dt: 0.016, crouchDesired: true, spaceHeld: false, spaceJustReleased: true })
+    );
+    expect(quickRelease.jumped).toBe(true);
+    expect(quickRelease.pounced).toBe(false);
+    expect(quickRelease.consumedCrouchToggle).toBe(true);
+
+    // Cancelling crouch mid-charge resets cleanly without launching
+    const stateCancel = createInitialFpMovementState(0);
+    stepFpMovement(
+      stateCancel,
+      baseInput({ dt: 0.02, crouchDesired: true, spaceHeld: true, spaceJustPressed: true })
+    );
+    stepFpMovement(stateCancel, baseInput({ dt: 0.2, crouchDesired: true, spaceHeld: true }));
+    expect(stateCancel.pounceCharge).toBeGreaterThan(0);
+
+    const cancelled = stepFpMovement(
+      stateCancel,
+      baseInput({ dt: 0.02, crouchDesired: false, spaceHeld: true })
+    );
+    expect(stateCancel.isChargingPounce).toBe(false);
+    expect(stateCancel.pounceCharge).toBe(0);
+    expect(cancelled.pounced).toBe(false);
+    expect(cancelled.jumped).toBe(false);
+  });
+
+  it('applies a damped landing camera dip up to ~-0.06m and recovers smoothly to zero', () => {
+    const state = createInitialFpMovementState(0);
+    state.grounded = false;
+    state.coyoteTimer = 0;
+    state.feetY = 0.02;
+    state.verticalVelocity = -5.4;
+
+    const touch = stepFpMovement(state, baseInput({ dt: 1 / 60 }));
+    expect(touch.landed).toBe(true);
+    expect(touch.landingImpactStrength).toBe(1);
+
+    let minDip = state.landingDip;
+    for (let i = 0; i < 45; i++) {
+      stepFpMovement(state, baseInput({ dt: 1 / 60 }));
+      if (state.landingDip < minDip) minDip = state.landingDip;
+    }
+
+    expect(minDip).toBeLessThan(-0.045);
+    expect(minDip).toBeGreaterThan(-0.07);
+    expect(Math.abs(state.landingDip)).toBeLessThan(0.002);
+  });
+
+  it('produces discrete, quantized HUD posture snapshots and detects equality cleanly', () => {
+    const state = createInitialFpMovementState(0);
+    const standing = computeFpPostureSnapshot(state, false);
+    expect(standing).toEqual({ mode: 'standing', pounceChargePct: 0, isCrouched: false });
+    expect(isSameFpPosture(standing, { ...standing })).toBe(true);
+    expect(isSameFpPosture(standing, null)).toBe(false);
+    expect(isSameFpPosture(null, null)).toBe(true);
+
+    const stalking = computeFpPostureSnapshot(state, true);
+    expect(stalking).toEqual({ mode: 'stalking', pounceChargePct: 0, isCrouched: true });
+    expect(isSameFpPosture(standing, stalking)).toBe(false);
+
+    state.isChargingPounce = true;
+    state.pounceCharge = 0.47;
+    const charging = computeFpPostureSnapshot(state, true);
+    expect(charging.mode).toBe('charging');
+    expect(charging.pounceChargePct).toBe(45);
+
+    state.isChargingPounce = false;
+    state.isPouncing = true;
+    state.grounded = false;
+    expect(computeFpPostureSnapshot(state, false).mode).toBe('pouncing');
+
+    state.isPouncing = false;
+    expect(computeFpPostureSnapshot(state, false).mode).toBe('airborne');
+  });
+});
