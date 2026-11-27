@@ -9,8 +9,8 @@ export interface BuiltTaboonFpBody {
 
 /**
  * Remaps a geometry's UVs onto the pure creamy ventral fur strip (u ≈ 0.012)
- * of Taboon's spotted tabby torso texture so cream chest ruff, underbelly, and
- * tucked hind paws batch into the single torso draw call with matching fur bump.
+ * of Taboon's spotted tabby torso texture so cream chest ruff and grounded
+ * cream paws batch into the single body draw call with matching fur bump.
  */
 function remapUvsToCreamBand(geo: THREE.BufferGeometry): THREE.BufferGeometry {
   const uv = geo.getAttribute('uv');
@@ -24,13 +24,26 @@ function remapUvsToCreamBand(geo: THREE.BufferGeometry): THREE.BufferGeometry {
 }
 
 /**
- * Builds Taboon's look-down first-person body awareness meshes (cream chest ruff,
- * spotted golden flanks, tucked cream hind paws, and an articulated ringed tabby tail)
- * in at most 2 batched draw calls (1 static body mesh + 1 swaying tail mesh).
- *
- * Local coordinate space:
- * - Ground / sand contact at y = 0
- * - Forward facing along -Z, rump toward +Z
+ * Remaps limb UVs onto the warm golden spotted flank zone (u ∈ [0.16, 0.40])
+ * of `torsoMat`, keeping Taboon's spotted tabby pattern without the dark dorsal spine line.
+ */
+function remapUvsToGoldenFlank(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  const uv = geo.getAttribute('uv');
+  if (uv) {
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, 0.16 + uv.getX(i) * 0.24, 0.15 + uv.getY(i) * 0.7);
+    }
+    uv.needsUpdate = true;
+  }
+  return geo;
+}
+
+/**
+ * Builds Taboon's look-down first-person body awareness meshes in strictly 2 draw calls:
+ * - Draw call 1 (`TaboonFpBodyBatched`, `mats.torsoMat`): low fluffy cream chest ruff,
+ *   spotted shoulder flanks, spotted lower forelegs, and grounded cream paws on y = 0 sand.
+ * - Draw call 2 (`TaboonFpTailBatched`, `mats.tailMat`): low-lying curved ringed tabby tail
+ *   resting flat along the sand to the right (smooth overlapping joints, zero flat end-caps).
  */
 export function buildTaboonFpBody(mats: TaboonMaterials): BuiltTaboonFpBody {
   const bodyGroup = new THREE.Group();
@@ -38,102 +51,125 @@ export function buildTaboonFpBody(mats: TaboonMaterials): BuiltTaboonFpBody {
 
   const bodyBatch = new GeometryBatchCollector();
 
-  // 1. Sculpted feline torso aligned facing -Z with dorsal spine on +Y
-  const torsoProfile: THREE.Vector2[] = [
-    new THREE.Vector2(0.001, -0.2),
-    new THREE.Vector2(0.068, -0.185),
-    new THREE.Vector2(0.106, -0.135),
-    new THREE.Vector2(0.118, -0.075), // Pelvis / hips
-    new THREE.Vector2(0.106, 0.0), // Slender feline waist
-    new THREE.Vector2(0.118, 0.075), // Ribcage
-    new THREE.Vector2(0.122, 0.14), // Chest / shoulders
-    new THREE.Vector2(0.088, 0.185),
-    new THREE.Vector2(0.001, 0.2),
-  ];
-  const torsoGeo = new THREE.LatheGeometry(torsoProfile, 20);
-  torsoGeo.rotateX(Math.PI / 2);
-  torsoGeo.rotateY(Math.PI);
-  torsoGeo.scale(0.86, 0.78, 1.0);
-  bodyBatch.add(torsoGeo, mats.torsoMat, 'TaboonFpBodyBatched', {
-    position: [0, 0.105, 0.05],
+  // 1. Fluffy scalloped cream chest ruff framing the bottom-center viewport edge
+  const centerRuffGeo = remapUvsToCreamBand(new THREE.SphereGeometry(0.062, 14, 10));
+  centerRuffGeo.scale(1.15, 0.56, 0.72);
+  bodyBatch.add(centerRuffGeo, mats.torsoMat, 'TaboonFpBodyBatched', {
+    position: [0, 0.056, 0.034],
   });
 
-  // 2. Rounded muscular spotted flanks / haunches framing the lower sides
   for (const side of [-1, 1] as const) {
-    const haunchGeo = new THREE.SphereGeometry(0.072, 12, 10);
-    haunchGeo.scale(0.76, 0.92, 1.2);
-    bodyBatch.add(haunchGeo, mats.torsoMat, 'TaboonFpBodyBatched', {
-      position: [side * 0.082, 0.082, 0.105],
-      rotation: [0.08, side * 0.12, -side * 0.12],
+    const sideTuftGeo = remapUvsToCreamBand(new THREE.SphereGeometry(0.044, 12, 10));
+    sideTuftGeo.scale(0.95, 0.54, 0.78);
+    bodyBatch.add(sideTuftGeo, mats.torsoMat, 'TaboonFpBodyBatched', {
+      position: [side * 0.052, 0.05, 0.038],
+      rotation: [0, side * 0.25, 0],
     });
   }
 
-  // 3. Fluffy cream chest ruff directly beneath Taboon's chin/collar
-  const chestRuffGeo = remapUvsToCreamBand(new THREE.SphereGeometry(0.086, 14, 12));
-  chestRuffGeo.scale(0.86, 0.72, 0.68);
-  bodyBatch.add(chestRuffGeo, mats.torsoMat, 'TaboonFpBodyBatched', {
-    position: [0, 0.108, -0.105],
-  });
-
-  // 4. Soft cream underbelly tuft connecting chest ruff toward hind paws
-  const bellyGeo = remapUvsToCreamBand(new THREE.SphereGeometry(0.08, 12, 10));
-  bellyGeo.scale(0.74, 0.36, 1.55);
-  bodyBatch.add(bellyGeo, mats.torsoMat, 'TaboonFpBodyBatched', {
-    position: [0, 0.044, 0.02],
-  });
-
-  // 5. Tucked cream hind paws resting cleanly on y = 0 sand
+  // 2. Low spotted golden shoulders & flanks tucked cleanly behind the camera plumb line
   for (const side of [-1, 1] as const) {
-    const pawDomeGeo = remapUvsToCreamBand(new THREE.SphereGeometry(0.036, 10, 8));
-    pawDomeGeo.scale(0.95, 0.52, 1.32);
-    bodyBatch.add(pawDomeGeo, mats.torsoMat, 'TaboonFpBodyBatched', {
-      position: [side * 0.082, 0.018, -0.015],
-      rotation: [0, side * 0.16, 0],
+    const flankGeo = remapUvsToGoldenFlank(new THREE.SphereGeometry(0.056, 12, 10));
+    flankGeo.scale(0.76, 0.6, 1.32);
+    bodyBatch.add(flankGeo, mats.torsoMat, 'TaboonFpBodyBatched', {
+      position: [side * 0.086, 0.052, 0.074],
+      rotation: [0.06, side * 0.14, -side * 0.12],
+    });
+  }
+
+  const rearBridgeGeo = remapUvsToGoldenFlank(new THREE.SphereGeometry(0.064, 12, 10));
+  rearBridgeGeo.scale(1.12, 0.5, 1.05);
+  bodyBatch.add(rearBridgeGeo, mats.torsoMat, 'TaboonFpBodyBatched', {
+    position: [0, 0.058, 0.118],
+  });
+
+  // 3. Spotted golden forelegs sloping cleanly into grounded cream paws at y = 0 sand
+  for (const side of [-1, 1] as const) {
+    const legGeo = remapUvsToGoldenFlank(new THREE.CylinderGeometry(0.02, 0.025, 0.064, 10));
+    legGeo.rotateX(Math.PI / 2 - 0.24);
+    bodyBatch.add(legGeo, mats.torsoMat, 'TaboonFpBodyBatched', {
+      position: [side * 0.064, 0.03, -0.02],
+      rotation: [0, -side * 0.06, 0],
     });
 
-    // Three subtle front toe tips on each hind paw for readable feline silhouette
-    for (const toeOffset of [-0.014, 0, 0.014]) {
-      const toeGeo = remapUvsToCreamBand(new THREE.SphereGeometry(0.011, 8, 6));
-      toeGeo.scale(0.85, 0.72, 1.2);
+    const cuffGeo = remapUvsToCreamBand(new THREE.SphereGeometry(0.024, 10, 8));
+    cuffGeo.scale(0.95, 0.78, 1.12);
+    bodyBatch.add(cuffGeo, mats.torsoMat, 'TaboonFpBodyBatched', {
+      position: [side * 0.066, 0.022, -0.06],
+    });
+
+    const pawDomeGeo = remapUvsToCreamBand(new THREE.SphereGeometry(0.031, 10, 8));
+    pawDomeGeo.scale(0.95, 0.62, 1.26);
+    bodyBatch.add(pawDomeGeo, mats.torsoMat, 'TaboonFpBodyBatched', {
+      position: [side * 0.068, 0.018, -0.082],
+      rotation: [0, side * 0.08, 0],
+    });
+
+    // Three delicate rounded cream toes resting flat on the sand
+    for (const toeOffset of [-0.012, 0, 0.012]) {
+      const toeGeo = remapUvsToCreamBand(new THREE.SphereGeometry(0.0105, 8, 6));
+      toeGeo.scale(0.86, 0.78, 1.25);
       bodyBatch.add(toeGeo, mats.torsoMat, 'TaboonFpBodyBatched', {
-        position: [side * 0.082 + toeOffset, 0.012, -0.058 - (toeOffset === 0 ? 0.006 : 0)],
+        position: [side * 0.068 + toeOffset, 0.012, -0.114 - (toeOffset === 0 ? 0.006 : 0)],
       });
     }
   }
 
   bodyBatch.flushInto(bodyGroup);
 
-  // 6. Articulated ringed tabby tail sweeping out around the right flank (1 draw call)
+  // 4. Low-lying smoothly curved ringed tabby tail resting gently along right sand (1 draw call)
   const tailPivot = new THREE.Group();
   tailPivot.name = 'TaboonFpTailPivot';
-  tailPivot.position.set(0, 0.095, 0.195);
+  tailPivot.position.set(0.04, 0.022, 0.1);
   bodyGroup.add(tailPivot);
 
+  const tailCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.0, 0.002, 0.0),
+    new THREE.Vector3(0.068, 0.0, -0.016),
+    new THREE.Vector3(0.125, -0.002, -0.058),
+    new THREE.Vector3(0.156, -0.001, -0.118),
+    new THREE.Vector3(0.148, 0.002, -0.175),
+  ]);
+  const tubularSegs = 20;
+  const radialSegs = 10;
+  const tubeGeo = new THREE.TubeGeometry(tailCurve, tubularSegs, 0.02, radialSegs, false);
+
+  // Smoothly taper tail radius from base (1.15x) to tip (0.72x) and align UV rings along length
+  const posAttr = tubeGeo.getAttribute('position');
+  const uvAttr = tubeGeo.getAttribute('uv');
+  const centerPt = new THREE.Vector3();
+  const vertPt = new THREE.Vector3();
+  for (let i = 0; i <= tubularSegs; i++) {
+    const t = i / tubularSegs;
+    tailCurve.getPointAt(t, centerPt);
+    const taper = THREE.MathUtils.lerp(1.15, 0.72, t);
+    for (let j = 0; j <= radialSegs; j++) {
+      const idx = i * (radialSegs + 1) + j;
+      vertPt.fromBufferAttribute(posAttr, idx);
+      vertPt.sub(centerPt).multiplyScalar(taper).add(centerPt);
+      posAttr.setXYZ(idx, vertPt.x, vertPt.y, vertPt.z);
+      // Map tail length t onto texture V so tabby rings wrap smoothly around circumference
+      uvAttr.setXY(idx, j / radialSegs, t);
+    }
+  }
+  posAttr.needsUpdate = true;
+  uvAttr.needsUpdate = true;
+  tubeGeo.computeVertexNormals();
+
   const tailBatch = new GeometryBatchCollector();
-  const tailSeg1 = new THREE.CylinderGeometry(0.025, 0.032, 0.13, 10);
-  tailSeg1.rotateZ(-Math.PI / 2.2);
-  tailBatch.add(tailSeg1, mats.tailMat, 'TaboonFpTailBatched', {
-    position: [0.055, -0.025, 0.01],
-    rotation: [0, 0.28, -0.18],
-  });
+  tailBatch.add(tubeGeo, mats.tailMat, 'TaboonFpTailBatched');
 
-  const tailSeg2 = new THREE.CylinderGeometry(0.021, 0.026, 0.145, 10);
-  tailSeg2.rotateX(Math.PI / 2);
-  tailBatch.add(tailSeg2, mats.tailMat, 'TaboonFpTailBatched', {
-    position: [0.145, -0.042, -0.048],
-    rotation: [0.06, -0.42, 0],
-  });
-
-  const tailSeg3 = new THREE.CylinderGeometry(0.017, 0.021, 0.125, 10);
-  tailSeg3.rotateX(Math.PI / 2);
-  tailBatch.add(tailSeg3, mats.tailMat, 'TaboonFpTailBatched', {
-    position: [0.195, -0.036, -0.155],
-    rotation: [-0.14, -0.15, 0],
-  });
-
-  const tailTipCap = new THREE.SphereGeometry(0.018, 10, 8);
-  tailBatch.add(tailTipCap, mats.tailMat, 'TaboonFpTailBatched', {
-    position: [0.206, -0.026, -0.214],
+  // Rounded dark-ringed tip cap blended smoothly onto the end of the tapered tube
+  const tipCap = new THREE.SphereGeometry(0.0145, 10, 8);
+  const tipUv = tipCap.getAttribute('uv');
+  if (tipUv) {
+    for (let i = 0; i < tipUv.count; i++) {
+      tipUv.setXY(i, tipUv.getX(i), 0.84);
+    }
+    tipUv.needsUpdate = true;
+  }
+  tailBatch.add(tipCap, mats.tailMat, 'TaboonFpTailBatched', {
+    position: [0.148, 0.002, -0.175],
   });
 
   tailBatch.flushInto(tailPivot);

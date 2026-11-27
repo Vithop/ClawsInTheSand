@@ -150,6 +150,7 @@ export function registerTelemetryHandle(
 }
 
 export function transitionCameraMode(params: {
+  prevMode: CameraMode;
   mode: CameraMode;
   aspect: number;
   camera: THREE.PerspectiveCamera;
@@ -161,7 +162,7 @@ export function transitionCameraMode(params: {
   onClearHover: () => void;
   onResizeBoard: () => void;
 }): void {
-  const { mode, aspect, camera, orbit, fpCat, catPaws, dog, island } = params;
+  const { prevMode, mode, aspect, camera, orbit, fpCat, catPaws, dog, island } = params;
   if (mode === 'menu') {
     orbit.stopDrag();
     fpCat.deactivate();
@@ -177,7 +178,7 @@ export function transitionCameraMode(params: {
     catPaws.setMouseTrackPoint(null, false);
     dog.setCursorLookTarget(null);
     catPaws.group.visible = false;
-    fpCat.activate();
+    fpCat.activate(prevMode === 'menu');
   } else {
     island.sandMenu.setActive(false, camera, aspect);
     fpCat.deactivate();

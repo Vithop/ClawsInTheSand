@@ -257,8 +257,10 @@ export class BeachScene3D {
 
   public setCameraMode(mode: CameraMode) {
     if (this.cameraMode === mode) return;
+    const prevMode = this.cameraMode;
     this.cameraMode = mode;
     transitionCameraMode({
+      prevMode,
       mode,
       aspect: this.viewportWidth / (this.viewportHeight || 1),
       camera: this.camera,

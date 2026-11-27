@@ -55,6 +55,7 @@ export class FirstPersonCatController {
   private readonly viewmodel: FpViewmodelRig;
 
   private active = false;
+  private hasActivatedOnce = false;
   private inputPaused = false;
   private savedFov = 54;
   private savedNear = 0.1;
@@ -141,7 +142,7 @@ export class FirstPersonCatController {
     this.onPostureChange?.(next);
   }
 
-  public activate(): void {
+  public activate(preservePose = false): void {
     if (this.active) return;
     this.active = true;
     this.savedFov = this.camera.fov;
@@ -150,22 +151,30 @@ export class FirstPersonCatController {
     this.camera.near = FP_CAMERA_NEAR;
     this.camera.updateProjectionMatrix();
 
-    this.physics = createInitialFpMovementState(0);
-    this.position.set(0, DEFAULT_FP_MOVEMENT_CONFIG.standingEyeHeight, 1.56);
-    this.walkCycle = 0;
-    this.stepAccumDist = 0;
-    this.input.resetPose(0, -0.06);
+    if (preservePose && this.hasActivatedOnce) {
+      const groundY = getIslandSurfaceHeight(this.position.x, this.position.z);
+      this.physics = createInitialFpMovementState(groundY);
+      this.position.y = groundY + DEFAULT_FP_MOVEMENT_CONFIG.standingEyeHeight;
+      this.input.clearTransientInputs(false);
+    } else {
+      this.physics = createInitialFpMovementState(0);
+      this.position.set(0, DEFAULT_FP_MOVEMENT_CONFIG.standingEyeHeight, 1.56);
+      this.walkCycle = 0;
+      this.stepAccumDist = 0;
+      this.input.resetPose(0, -0.06);
+    }
+    this.hasActivatedOnce = true;
 
     this.viewmodel.reset();
     this.viewmodel.setVisible(true);
     this.syncCamera();
-    this.emitPostureIfChanged(computeFpPostureSnapshot(this.physics, false));
+    this.emitPostureIfChanged(computeFpPostureSnapshot(this.physics, this.input.isCrouchDesired()));
   }
 
   public deactivate(): void {
-    if (!this.active || this.inputPaused) return;
+    if (!this.active) return;
     this.active = false;
-    this.input.resetPose(0, -0.06);
+    this.input.consumeCrouchToggle();
     this.input.clearTransientInputs(true);
     this.viewmodel.setVisible(false);
     this.emitPostureIfChanged(null);
