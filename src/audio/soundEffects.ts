@@ -6,15 +6,19 @@
 import {
   createNoiseBuffer,
   playBallBounceSynth,
+  playCatJumpSynth,
   playCatMeowSynth,
   playCatPurrSynth,
   playConchNoteSynth,
   playCoronationFanfareSynth,
   playCrabSnapSynth,
   playDogBarkSynth,
+  playEatBiteSynth,
   playRuneChimeSynth,
+  playSandLandSynth,
   playShellTapSynth,
   playSparkleChime,
+  playTideWaveSynth,
 } from './proceduralAudioHelpers';
 
 class SoundManager {
@@ -121,9 +125,20 @@ class SoundManager {
     playCoronationFanfareSynth(ctx, this.getMasterOutput());
   }
 
-  /**
-   * Generates a buffer of white/pink noise for sand scraping and wave effects
-   */
+  public playCatJump(isPounce = false): void {
+    if (this.isMuted) return;
+    const ctx = this.initContext();
+    if (!ctx) return;
+    playCatJumpSynth(ctx, this.getMasterOutput(), isPounce);
+  }
+
+  public playSandLand(impactStrength = 0.6): void {
+    if (this.isMuted) return;
+    const ctx = this.initContext();
+    if (!ctx) return;
+    playSandLandSynth(ctx, this.getMasterOutput(), impactStrength);
+  }
+
   private createNoiseBuffer(duration: number): AudioBuffer | null {
     const ctx = this.initContext();
     if (!ctx) return null;
@@ -146,7 +161,6 @@ class SoundManager {
     const noise = ctx.createBufferSource();
     noise.buffer = noiseBuffer;
 
-    // Dual bandpass filters to capture both grainy scratch and sand body resonance
     const bandpass = ctx.createBiquadFilter();
     bandpass.type = 'bandpass';
     bandpass.frequency.setValueAtTime(isCat ? 1800 : 950, now);
@@ -154,16 +168,13 @@ class SoundManager {
     bandpass.frequency.exponentialRampToValueAtTime(isCat ? 2600 : 1300, now + duration * 0.6);
     bandpass.frequency.exponentialRampToValueAtTime(isCat ? 1200 : 700, now + duration);
 
-    // Friction grit modulation via gain tremolo
     const gainNode = ctx.createGain();
     gainNode.gain.setValueAtTime(0.01, now);
     gainNode.gain.linearRampToValueAtTime(isCat ? 0.35 : 0.45, now + 0.04);
-    // Micro-fluctuations mimicking sand particles scraping
     gainNode.gain.setValueAtTime(isCat ? 0.3 : 0.4, now + duration * 0.3);
     gainNode.gain.setValueAtTime(isCat ? 0.25 : 0.35, now + duration * 0.6);
     gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
-    // Light low-end thump for paw impact
     const osc = ctx.createOscillator();
     const oscGain = ctx.createGain();
     osc.type = isCat ? 'triangle' : 'sine';
@@ -206,47 +217,7 @@ class SoundManager {
     if (this.isMuted) return;
     const ctx = this.initContext();
     if (!ctx) return;
-
-    const duration = 3.2;
-    const noiseBuffer = this.createNoiseBuffer(duration);
-    if (!noiseBuffer) return;
-
-    const now = ctx.currentTime;
-    const noise = ctx.createBufferSource();
-    noise.buffer = noiseBuffer;
-
-    // Filter to simulate ocean water surging forward and receding
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(220, now);
-    filter.frequency.exponentialRampToValueAtTime(1400, now + 1.4); // Surge peak
-    filter.frequency.exponentialRampToValueAtTime(450, now + duration); // Recede
-
-    const gainNode = ctx.createGain();
-    gainNode.gain.setValueAtTime(0.001, now);
-    gainNode.gain.linearRampToValueAtTime(0.4, now + 1.2);
-    gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-    // Sizzling foam overlay
-    const foamFilter = ctx.createBiquadFilter();
-    foamFilter.type = 'highpass';
-    foamFilter.frequency.setValueAtTime(2500, now);
-
-    const foamGain = ctx.createGain();
-    foamGain.gain.setValueAtTime(0.001, now);
-    foamGain.gain.linearRampToValueAtTime(0.08, now + 1.5);
-    foamGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-    noise.connect(filter);
-    filter.connect(gainNode);
-    gainNode.connect(this.getMasterOutput());
-
-    noise.connect(foamFilter);
-    foamFilter.connect(foamGain);
-    foamGain.connect(this.getMasterOutput());
-
-    noise.start(now);
-    noise.stop(now + duration);
+    playTideWaveSynth(ctx, this.getMasterOutput());
   }
 
   /**
@@ -258,7 +229,7 @@ class SoundManager {
     if (!ctx) return;
 
     const now = ctx.currentTime;
-    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6 arpeggio
+    const notes = [523.25, 659.25, 783.99, 1046.5];
 
     notes.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
@@ -289,7 +260,6 @@ class SoundManager {
     const now = ctx.currentTime;
 
     if (type === 'fish') {
-      // Satisfying fish snack sound: playful bite + joyful cat purr chirp
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'triangle';
@@ -305,10 +275,8 @@ class SoundManager {
       osc.start(now);
       osc.stop(now + 0.35);
 
-      // Sparkle chime
       this.playSparkleChime(now + 0.1);
     } else if (type === 'kitten') {
-      // Kitten rescue: gentle affectionate kitten "mew" + heartwarming glockenspiel
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
@@ -327,7 +295,6 @@ class SoundManager {
 
       this.playSparkleChime(now + 0.08);
     } else {
-      // Bone gifted to dog: happy pup double "woof-woof" + crisp crunch
       this.playDogBark(now);
       setTimeout(() => {
         this.playDogBark(now + 0.18);
@@ -341,72 +308,13 @@ class SoundManager {
     playSparkleChime(this.ctx, this.getMasterOutput(), startTime);
   }
 
-  /**
-   * Procedural eating/nibbling/crunching bite sound effect for Cat or Dog
-   */
   public playEatBite(species: 'cat' | 'dog', biteIndex: number) {
     if (this.isMuted) return;
     const ctx = this.initContext();
     if (!ctx) return;
-
-    const now = ctx.currentTime;
-    const pitchJitter = 1 + (biteIndex % 3) * 0.08;
-    const noiseDuration = species === 'cat' ? 0.065 : 0.08;
-    const noiseBuffer = this.createNoiseBuffer(noiseDuration);
-
-    if (noiseBuffer) {
-      const noise = ctx.createBufferSource();
-      noise.buffer = noiseBuffer;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = species === 'cat' ? 'bandpass' : 'highpass';
-      filter.frequency.setValueAtTime((species === 'cat' ? 1250 : 2100) * pitchJitter, now);
-      if (species === 'cat') {
-        filter.Q.setValueAtTime(2.2, now);
-      }
-
-      const noiseGain = ctx.createGain();
-      noiseGain.gain.setValueAtTime(0.001, now);
-      noiseGain.gain.linearRampToValueAtTime(species === 'cat' ? 0.2 : 0.34, now + 0.01);
-      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + noiseDuration);
-
-      noise.connect(filter);
-      filter.connect(noiseGain);
-      noiseGain.connect(this.getMasterOutput());
-      noise.start(now);
-      noise.stop(now + noiseDuration);
-    }
-
-    const osc = ctx.createOscillator();
-    const oscGain = ctx.createGain();
-    if (species === 'cat') {
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(380 * pitchJitter, now);
-      osc.frequency.exponentialRampToValueAtTime(560 * pitchJitter, now + 0.065);
-      oscGain.gain.setValueAtTime(0.001, now);
-      oscGain.gain.linearRampToValueAtTime(0.14, now + 0.012);
-      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
-      osc.connect(oscGain);
-      oscGain.connect(this.getMasterOutput());
-      osc.start(now);
-      osc.stop(now + 0.08);
-    } else {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(175 * pitchJitter, now);
-      osc.frequency.exponentialRampToValueAtTime(82, now + 0.055);
-      oscGain.gain.setValueAtTime(0.001, now);
-      oscGain.gain.linearRampToValueAtTime(0.24, now + 0.008);
-      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-      osc.connect(oscGain);
-      oscGain.connect(this.getMasterOutput());
-      osc.start(now);
-      osc.stop(now + 0.065);
-    }
+    playEatBiteSynth(ctx, this.getMasterOutput(), species, biteIndex);
   }
 
-  /**
-   * Happy completion sound after finishing the in-world eating animation
-   */
   public playEatFinish(species: 'cat' | 'dog') {
     if (this.isMuted) return;
     const ctx = this.initContext();
@@ -423,9 +331,6 @@ class SoundManager {
     }
   }
 
-  /**
-   * Cat meow vocoder simulation
-   */
   public playCatMeow() {
     if (this.isMuted || !this.canPlayVocal('cat')) return;
     const ctx = this.initContext();
@@ -433,9 +338,6 @@ class SoundManager {
     playCatMeowSynth(ctx, this.getMasterOutput());
   }
 
-  /**
-   * Warm feline purr + soft chirp when petting Taboon
-   */
   public playCatPurr() {
     if (this.isMuted || !this.canPlayVocal('purr', 220)) return;
     const ctx = this.initContext();
@@ -444,9 +346,6 @@ class SoundManager {
     this.playCatMeow();
   }
 
-  /**
-   * Playful tiny shell/pincer double clack when clicking the beach crab
-   */
   public playCrabSnap() {
     if (this.isMuted || !this.canPlayVocal('crab', 160)) return;
     const ctx = this.initContext();
@@ -454,9 +353,6 @@ class SoundManager {
     playCrabSnapSynth(ctx, this.getMasterOutput());
   }
 
-  /**
-   * Bouncy hollow rubber thump when clicking the 3D beach ball
-   */
   public playBallBounce() {
     if (this.isMuted) return;
     const ctx = this.initContext();
@@ -464,9 +360,6 @@ class SoundManager {
     playBallBounceSynth(ctx, this.getMasterOutput());
   }
 
-  /**
-   * Dog happy bark synthesis
-   */
   public playDogBark(timeOffset?: number) {
     if (this.isMuted) return;
     if (timeOffset === undefined && !this.canPlayVocal('dog')) return;
@@ -475,9 +368,6 @@ class SoundManager {
     playDogBarkSynth(ctx, this.getMasterOutput(), timeOffset);
   }
 
-  /**
-   * Start soft ambient beach waves
-   */
   public startBeachAmbiance() {
     if (this.isAmbientPlaying) return;
     const ctx = this.initContext();

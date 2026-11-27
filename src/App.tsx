@@ -3,21 +3,17 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { TIME_MODE_NOTICES, KEY_HINTS_NOTICES } from './game/bannerCopy';
 import { soundManager } from './audio/soundEffects';
+import { type FpPostureState } from './game/fpMovementPhysics';
 import { BeachScene3D, type CameraMode } from './game/scene/beachScene3D';
 import { type TimeOfDay } from './threeJSAssets/environment/beachEnvironment';
+import { AppDevToolsOverlay, type DevToolsControlBridge } from './components/AppDevToolsOverlay';
 import { BeachBoard3D } from './components/BeachBoard3D';
 import { MoodEmoteOverlay } from './components/MoodEmoteOverlay';
 import { MinimalGameHud } from './components/MinimalGameHud';
-import { MinigameStationHud } from './components/MinigameStationHud';
-import { NpcDialogueModal } from './components/NpcDialogueModal';
-import { SandTitleScreen } from './components/SandTitleScreen';
-import { SandPauseMenu } from './components/SandPauseMenu';
-import { SandSettingsMenu } from './components/SandSettingsMenu';
-import { SandControlsScreen } from './components/SandControlsScreen';
-import { SandSouvenirsScreen } from './components/SandSouvenirsScreen';
+import { SandMenuOverlays } from './components/SandMenuOverlays';
 import { useBeachGameControls } from './hooks/useBeachGameControls';
 import { useBeachSettings } from './hooks/useBeachSettings';
 import { useCompanionBond } from './hooks/useCompanionBond';
@@ -26,12 +22,6 @@ import { useMoodEmotes } from './hooks/useMoodEmotes';
 import { useRoundController } from './hooks/useRoundController';
 
 const TIME_MODES: TimeOfDay[] = ['sunny', 'sunset', 'starlight'];
-const LazyDevToolsHost = __ENABLE_DEVTOOLS__ ? lazy(() => import('@devtools/DevToolsHost')) : null;
-
-interface DevToolsControlBridge {
-  triggerDebugDump: () => void;
-  closeDebugDump: () => void;
-}
 
 export default function App() {
   const [isEditorOpen, setIsEditorOpen] = useState<boolean>(() => {
@@ -46,6 +36,7 @@ export default function App() {
       : true;
   });
 
+  const beachSettings = useBeachSettings();
   const {
     difficulty,
     setDifficulty,
@@ -65,10 +56,11 @@ export default function App() {
     toggleTwoPlayerMode,
     isFullscreen,
     toggleFullscreen,
-  } = useBeachSettings();
+  } = beachSettings;
 
   const [photoMode, setPhotoMode] = useState(false);
   const [cameraMode, setCameraMode] = useState<CameraMode>('board');
+  const [fpPosture, setFpPosture] = useState<FpPostureState | null>(null);
   const [isPauseMenuOpen, setIsPauseMenuOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isControlsOpen, setIsControlsOpen] = useState(false);
@@ -195,13 +187,8 @@ export default function App() {
     });
   }, [setShowKeyHints]);
 
-  const triggerDebugDump = useCallback(() => {
-    devtoolsControlsRef.current?.triggerDebugDump();
-  }, []);
-
-  const handleOpenEditor = useCallback(() => {
-    setIsEditorOpen(true);
-  }, []);
+  const triggerDebugDump = useCallback(() => devtoolsControlsRef.current?.triggerDebugDump(), []);
+  const handleOpenEditor = useCallback(() => setIsEditorOpen(true), []);
 
   const handleExitEditor = useCallback(() => {
     setIsEditorOpen(false);
@@ -310,45 +297,40 @@ export default function App() {
     inTitleScreen || isPauseMenuOpen || isSettingsOpen || isControlsOpen || isBagModalOpen;
   const effectiveCameraMode: CameraMode = isSandMenuActive ? 'menu' : cameraMode;
 
-  const devtoolsOverlay =
-    __ENABLE_DEVTOOLS__ && LazyDevToolsHost ? (
-      <Suspense fallback={null}>
-        <LazyDevToolsHost
-          isEditorOpen={isEditorOpen}
-          onExitEditor={handleExitEditor}
-          sceneRef={sceneRef}
-          roundStateRef={roundStateRef}
-          settings={{
-            difficulty,
-            timeOfDay,
-            isMuted,
-            firstMover,
-            reducedMotion,
-            turboMode,
-            twoPlayerMode,
-            cameraMode: effectiveCameraMode,
-            showKeyHints,
-          }}
-          ui={{
-            inTitleScreen,
-            isAnimalEditorOpen: isEditorOpen,
-            photoMode,
-            showInfoBanner: false,
-            isBagModalOpen,
-            isImprovementsOpen: false,
-            isPauseMenuOpen,
-            isSettingsOpen,
-            isControlsOpen,
-            bannerNotice: bannerNotice ?? '',
-            bondCount,
-            recentlyPetted,
-          }}
-          setBannerNotice={setBannerNotice}
-          controlsRef={devtoolsControlsRef}
-          onDebugOpenChange={setIsDebugModalOpen}
-        />
-      </Suspense>
-    ) : null;
+  const devtoolsOverlay = __ENABLE_DEVTOOLS__ ? (
+    <AppDevToolsOverlay
+      isEditorOpen={isEditorOpen}
+      onExitEditor={handleExitEditor}
+      sceneRef={sceneRef}
+      roundStateRef={roundStateRef}
+      settings={{
+        difficulty,
+        timeOfDay,
+        isMuted,
+        firstMover,
+        reducedMotion,
+        turboMode,
+        twoPlayerMode,
+        cameraMode: effectiveCameraMode,
+        showKeyHints,
+      }}
+      ui={{
+        inTitleScreen,
+        isAnimalEditorOpen: isEditorOpen,
+        photoMode,
+        isBagModalOpen,
+        isPauseMenuOpen,
+        isSettingsOpen,
+        isControlsOpen,
+        bannerNotice: bannerNotice ?? '',
+        bondCount,
+        recentlyPetted,
+      }}
+      setBannerNotice={setBannerNotice}
+      controlsRef={devtoolsControlsRef}
+      onDebugOpenChange={setIsDebugModalOpen}
+    />
+  ) : null;
 
   if (__ENABLE_DEVTOOLS__ && isEditorOpen) return devtoolsOverlay;
 
@@ -383,7 +365,6 @@ export default function App() {
 
   return (
     <div className="fixed inset-0 w-screen h-screen overflow-hidden font-sans select-none bg-sky-300">
-      {/* Persistent live 3D Beach Canvas powering Title, Pause, Settings, Board, and Free-Roam */}
       <BeachBoard3D
         board={board}
         turn={currentTurn}
@@ -402,30 +383,11 @@ export default function App() {
         onNextRound={() => startNewRound(false)}
         onPetCharacter={handlePetCharacter}
         onNearestInteractableChange={setNearestInteractable}
+        onFpPostureChange={setFpPosture}
         onMinigameHudChange={setActiveMinigameHud}
         onWinRealm={handleWinRealm}
         sceneRef={sceneRef}
       />
-
-      {inTitleScreen && !isControlsOpen && (
-        <SandTitleScreen
-          onStart={handleStartGame}
-          hasSavedProgress={hasSaved}
-          difficulty={difficulty}
-          onSetDifficulty={setDifficulty}
-          timeOfDay={timeOfDay}
-          isMuted={isMuted}
-          onToggleMute={handleToggleMute}
-          twoPlayerMode={twoPlayerMode}
-          onToggleTwoPlayerMode={handleToggleTwoPlayerMode}
-          reducedMotion={reducedMotion}
-          onPointerMoveNormalized={handleMenuPointerMove}
-          onMenuPawTap={handleMenuPawTap}
-          onOpenControls={() => setIsControlsOpen(true)}
-          onOpenAnimalEditor={__ENABLE_DEVTOOLS__ ? handleOpenEditor : undefined}
-          onOpenDebugDump={__ENABLE_DEVTOOLS__ ? triggerDebugDump : undefined}
-        />
-      )}
 
       {!inTitleScreen && (
         <>
@@ -441,6 +403,7 @@ export default function App() {
             photoMode={photoMode}
             worldProgress={worldProgress}
             interactionPrompt={nearestInteractable?.label ?? null}
+            fpPosture={fpPosture}
             bannerNotice={bannerNotice}
             activeMinigameId={activeMinigameHud?.realmId ?? null}
             onOpenPauseMenu={() => setIsPauseMenuOpen(true)}
@@ -450,120 +413,74 @@ export default function App() {
             onOpenAnimalEditor={__ENABLE_DEVTOOLS__ ? handleOpenEditor : undefined}
             onOpenDebugDump={__ENABLE_DEVTOOLS__ ? triggerDebugDump : undefined}
           />
-
           {!photoMode && <MoodEmoteOverlay emotes={emotes} />}
-
-          {activeMinigameHud && (
-            <MinigameStationHud
-              hud={activeMinigameHud}
-              onAction={(actionId) => sceneRef.current?.handleMinigameAction(actionId)}
-              onExit={() => {
-                sceneRef.current?.exitMinigame();
-                setActiveMinigameHud(null);
-              }}
-            />
-          )}
-
-          {activeNpcId && (
-            <NpcDialogueModal
-              npcId={activeNpcId}
-              worldProgress={worldProgress}
-              timeOfDay={timeOfDay}
-              onSendMemory={handleRecordNpcMemory}
-              onPlayMinigame={handlePlayMinigameFromDialogue}
-              onClose={() => setActiveNpcId(null)}
-            />
-          )}
-
-          {photoMode && (
-            <div className="fixed bottom-5 right-5 z-50 pointer-events-auto">
-              <button
-                type="button"
-                data-testid="exit-photo-mode-btn"
-                onClick={() => setPhotoMode(false)}
-                className="px-4 py-2 rounded-full bg-stone-900/80 hover:bg-stone-800 text-amber-200 border border-amber-400/40 text-xs font-bold shadow-xl cursor-pointer"
-              >
-                📷 Exit Photo Mode
-              </button>
-            </div>
-          )}
-
-          {isPauseMenuOpen && !isSettingsOpen && !isControlsOpen && !isBagModalOpen && (
-            <SandPauseMenu
-              onResume={() => setIsPauseMenuOpen(false)}
-              onOpenSettings={() => setIsSettingsOpen(true)}
-              onOpenSouvenirs={() => setIsBagModalOpen(true)}
-              onOpenControls={() => setIsControlsOpen(true)}
-              onTogglePhotoMode={() => {
-                setPhotoMode((p) => !p);
-                setIsPauseMenuOpen(false);
-              }}
-              photoMode={photoMode}
-              onReturnTitle={handleReturnHome}
-              timeOfDay={timeOfDay}
-              reducedMotion={reducedMotion}
-              onPointerMoveNormalized={handleMenuPointerMove}
-              onMenuPawTap={handleMenuPawTap}
-              onOpenAnimalEditor={__ENABLE_DEVTOOLS__ ? handleOpenEditor : undefined}
-              onOpenDebugDump={__ENABLE_DEVTOOLS__ ? triggerDebugDump : undefined}
-            />
-          )}
-
-          {isSettingsOpen && (
-            <SandSettingsMenu
-              timeOfDay={timeOfDay}
-              onSetTimeOfDay={setTimeOfDay}
-              isMuted={isMuted}
-              onToggleMute={handleToggleMute}
-              difficulty={difficulty}
-              onSetDifficulty={setDifficulty}
-              firstMover={firstMover}
-              onToggleFirstMover={toggleFirstMover}
-              twoPlayerMode={twoPlayerMode}
-              onToggleTwoPlayerMode={handleToggleTwoPlayerMode}
-              showKeyHints={showKeyHints}
-              onToggleKeyHints={toggleKeyHints}
-              reducedMotion={reducedMotion}
-              onToggleReducedMotion={toggleReducedMotion}
-              turboMode={turboMode}
-              onToggleTurboMode={toggleTurboMode}
-              isFullscreen={isFullscreen}
-              onToggleFullscreen={toggleFullscreen}
-              onResetAdventure={handleResetAdventure}
-              onBack={() => setIsSettingsOpen(false)}
-              onPointerMoveNormalized={handleMenuPointerMove}
-              onMenuPawTap={handleMenuPawTap}
-            />
-          )}
-
-          {isBagModalOpen && (
-            <SandSouvenirsScreen
-              stats={souvenirStats}
-              worldProgress={worldProgress}
-              timeOfDay={timeOfDay}
-              reducedMotion={reducedMotion}
-              onBack={() => setIsBagModalOpen(false)}
-              onPointerMoveNormalized={handleMenuPointerMove}
-              onMenuPawTap={handleMenuPawTap}
-              onOpenAnimalEditor={__ENABLE_DEVTOOLS__ ? handleOpenEditor : undefined}
-              onOpenDebugDump={__ENABLE_DEVTOOLS__ ? triggerDebugDump : undefined}
-            />
-          )}
         </>
       )}
 
-      {isControlsOpen && (
-        <SandControlsScreen
-          onBack={() => setIsControlsOpen(false)}
-          timeOfDay={timeOfDay}
-          reducedMotion={reducedMotion}
-          showFreeRoamControls={!inTitleScreen && worldProgress.discoveredFreeRoam}
-          onPointerMoveNormalized={handleMenuPointerMove}
-          onMenuPawTap={handleMenuPawTap}
-          onOpenAnimalEditor={__ENABLE_DEVTOOLS__ ? handleOpenEditor : undefined}
-          onOpenDebugDump={__ENABLE_DEVTOOLS__ ? triggerDebugDump : undefined}
-        />
-      )}
+      <SandMenuOverlays
+        settings={{
+          timeOfDay,
+          isMuted,
+          difficulty,
+          firstMover,
+          twoPlayerMode,
+          showKeyHints,
+          reducedMotion,
+          turboMode,
+          isFullscreen,
+        }}
+        ui={{
+          inTitleScreen,
+          hasSavedProgress: hasSaved,
+          isPauseMenuOpen,
+          isSettingsOpen,
+          isControlsOpen,
+          isBagModalOpen,
+          photoMode,
+          activeMinigameHud,
+          activeNpcId,
+        }}
+        souvenirStats={souvenirStats}
+        worldProgress={worldProgress}
+        handlers={{
+          onStartGame: handleStartGame,
+          onResumePause: () => setIsPauseMenuOpen(false),
+          onOpenSettings: () => setIsSettingsOpen(true),
+          onCloseSettings: () => setIsSettingsOpen(false),
+          onOpenSouvenirs: () => setIsBagModalOpen(true),
+          onCloseSouvenirs: () => setIsBagModalOpen(false),
+          onOpenControls: () => setIsControlsOpen(true),
+          onCloseControls: () => setIsControlsOpen(false),
+          onTogglePhotoMode: () => {
+            setPhotoMode((p) => !p);
+            setIsPauseMenuOpen(false);
+          },
+          onExitPhotoMode: () => setPhotoMode(false),
+          onReturnTitle: handleReturnHome,
+          onSetTimeOfDay: setTimeOfDay,
+          onToggleMute: handleToggleMute,
+          onSetDifficulty: setDifficulty,
+          onToggleFirstMover: toggleFirstMover,
+          onToggleTwoPlayerMode: handleToggleTwoPlayerMode,
+          onToggleKeyHints: toggleKeyHints,
+          onToggleReducedMotion: toggleReducedMotion,
+          onToggleTurboMode: toggleTurboMode,
+          onToggleFullscreen: toggleFullscreen,
+          onResetAdventure: handleResetAdventure,
+          onPointerMoveNormalized: handleMenuPointerMove,
+          onMenuPawTap: handleMenuPawTap,
+          onMinigameAction: (actionId) => sceneRef.current?.handleMinigameAction(actionId),
+          onExitMinigame: () => {
+            sceneRef.current?.exitMinigame();
+            setActiveMinigameHud(null);
+          },
+          onRecordNpcMemory: handleRecordNpcMemory,
+          onPlayMinigameFromDialogue: handlePlayMinigameFromDialogue,
+          onCloseNpc: () => setActiveNpcId(null),
+          onOpenAnimalEditor: __ENABLE_DEVTOOLS__ ? handleOpenEditor : undefined,
+          onOpenDebugDump: __ENABLE_DEVTOOLS__ ? triggerDebugDump : undefined,
+        }}
+      />
 
       {devtoolsOverlay}
     </div>

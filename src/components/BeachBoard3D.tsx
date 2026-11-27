@@ -6,6 +6,7 @@ import {
   type WinningLine,
 } from '../game/ticTacToe';
 import { BeachScene3D, type CameraMode } from '../game/scene/beachScene3D';
+import { type FpPostureState } from '../game/fpMovementPhysics';
 import { type MinigameHudState } from '../game/minigames/minigameTypes';
 import { type RealmId } from '../game/worldProgress';
 import { type IslandInteractable } from '../threeJSAssets/environment/islandLandmarks';
@@ -38,6 +39,7 @@ interface BeachBoard3DProps {
   onNextRound: () => void;
   onPetCharacter?: (who: 'cat' | 'dog') => void;
   onNearestInteractableChange?: (target: IslandInteractable | null) => void;
+  onFpPostureChange?: (posture: FpPostureState | null) => void;
   onMinigameHudChange?: (hud: MinigameHudState | null) => void;
   onWinRealm?: (realm: RealmId) => void;
   sceneRef: React.MutableRefObject<BeachScene3D | null>;
@@ -60,6 +62,7 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
   onNextRound: _onNextRound,
   onPetCharacter,
   onNearestInteractableChange,
+  onFpPostureChange,
   onMinigameHudChange,
   onWinRealm,
   sceneRef,
@@ -73,6 +76,7 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
   const onCollectSouvenirRef = useRef(onCollectSouvenir);
   const onPetCharacterRef = useRef(onPetCharacter);
   const onNearestInteractableRef = useRef(onNearestInteractableChange);
+  const onFpPostureChangeRef = useRef(onFpPostureChange);
   const onMinigameHudRef = useRef(onMinigameHudChange);
   const onWinRealmRef = useRef(onWinRealm);
 
@@ -81,6 +85,7 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
     onCollectSouvenirRef.current = onCollectSouvenir;
     onPetCharacterRef.current = onPetCharacter;
     onNearestInteractableRef.current = onNearestInteractableChange;
+    onFpPostureChangeRef.current = onFpPostureChange;
     onMinigameHudRef.current = onMinigameHudChange;
     onWinRealmRef.current = onWinRealm;
   }, [
@@ -88,6 +93,7 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
     onCollectSouvenir,
     onPetCharacter,
     onNearestInteractableChange,
+    onFpPostureChange,
     onMinigameHudChange,
     onWinRealm,
   ]);
@@ -114,6 +120,10 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
 
     scene3D.onNearestInteractableChange((target) => {
       onNearestInteractableRef.current?.(target);
+    });
+
+    scene3D.onFpPostureChange((posture) => {
+      onFpPostureChangeRef.current?.(posture);
     });
 
     scene3D.setMinigameCallbacks(

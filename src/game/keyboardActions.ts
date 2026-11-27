@@ -74,7 +74,7 @@ export function resolveKeyboardAction(input: KeyboardGuardInput): KeyboardAction
     return { type: 'TOGGLE_CAMERA_MODE' };
   }
 
-  // In First-Person Cat mode, Space and WASD/Arrows belong to movement & sand scratching.
+  // In First-Person Cat mode, Space, C, Ctrl, and WASD/Arrows belong to movement, jump/pounce & stalk.
   if (input.cameraMode === 'firstPersonCat') {
     if (key === 'e' || key === 'E') return { type: 'INTERACT_NEAREST', preventDefault: true };
     if (key === 'm' || key === 'M') return { type: 'TOGGLE_MUTE' };

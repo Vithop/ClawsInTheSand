@@ -1,5 +1,6 @@
 /**
- * Procedural audio synthesis helpers for noise generation and harmonic chimes.
+ * Procedural audio synthesis helpers for noise generation, chimes, animal vocals,
+ * tide waves, eating bites, and first-person feline jump/landing cues.
  */
 
 /**
@@ -7,7 +8,7 @@
  */
 export function createNoiseBuffer(ctx: AudioContext, duration: number): AudioBuffer {
   const sampleRate = ctx.sampleRate;
-  const bufferSize = sampleRate * duration;
+  const bufferSize = Math.max(1, Math.floor(sampleRate * duration));
   const buffer = ctx.createBuffer(1, bufferSize, sampleRate);
   const data = buffer.getChannelData(0);
   let b0 = 0,
@@ -56,6 +57,202 @@ export function playSparkleChime(
     osc.start(startTime + idx * 0.05);
     osc.stop(startTime + idx * 0.05 + 0.4);
   });
+}
+
+/**
+ * Incoming & receding ocean tide wave sound with sizzling foam overlay.
+ */
+export function playTideWaveSynth(ctx: AudioContext, masterOutput: AudioNode): void {
+  const duration = 3.2;
+  const noiseBuffer = createNoiseBuffer(ctx, duration);
+  const now = ctx.currentTime;
+  const noise = ctx.createBufferSource();
+  noise.buffer = noiseBuffer;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(220, now);
+  filter.frequency.exponentialRampToValueAtTime(1400, now + 1.4);
+  filter.frequency.exponentialRampToValueAtTime(450, now + duration);
+
+  const gainNode = ctx.createGain();
+  gainNode.gain.setValueAtTime(0.001, now);
+  gainNode.gain.linearRampToValueAtTime(0.4, now + 1.2);
+  gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+  const foamFilter = ctx.createBiquadFilter();
+  foamFilter.type = 'highpass';
+  foamFilter.frequency.setValueAtTime(2500, now);
+
+  const foamGain = ctx.createGain();
+  foamGain.gain.setValueAtTime(0.001, now);
+  foamGain.gain.linearRampToValueAtTime(0.08, now + 1.5);
+  foamGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+  noise.connect(filter);
+  filter.connect(gainNode);
+  gainNode.connect(masterOutput);
+
+  noise.connect(foamFilter);
+  foamFilter.connect(foamGain);
+  foamGain.connect(masterOutput);
+
+  noise.start(now);
+  noise.stop(now + duration);
+}
+
+/**
+ * Procedural eating/nibbling/crunching bite sound effect for Cat or Dog.
+ */
+export function playEatBiteSynth(
+  ctx: AudioContext,
+  masterOutput: AudioNode,
+  species: 'cat' | 'dog',
+  biteIndex: number
+): void {
+  const now = ctx.currentTime;
+  const pitchJitter = 1 + (biteIndex % 3) * 0.08;
+  const noiseDuration = species === 'cat' ? 0.065 : 0.08;
+  const noiseBuffer = createNoiseBuffer(ctx, noiseDuration);
+
+  const noise = ctx.createBufferSource();
+  noise.buffer = noiseBuffer;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = species === 'cat' ? 'bandpass' : 'highpass';
+  filter.frequency.setValueAtTime((species === 'cat' ? 1250 : 2100) * pitchJitter, now);
+  if (species === 'cat') {
+    filter.Q.setValueAtTime(2.2, now);
+  }
+
+  const noiseGain = ctx.createGain();
+  noiseGain.gain.setValueAtTime(0.001, now);
+  noiseGain.gain.linearRampToValueAtTime(species === 'cat' ? 0.2 : 0.34, now + 0.01);
+  noiseGain.gain.exponentialRampToValueAtTime(0.001, now + noiseDuration);
+
+  noise.connect(filter);
+  filter.connect(noiseGain);
+  noiseGain.connect(masterOutput);
+  noise.start(now);
+  noise.stop(now + noiseDuration);
+
+  const osc = ctx.createOscillator();
+  const oscGain = ctx.createGain();
+  if (species === 'cat') {
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(380 * pitchJitter, now);
+    osc.frequency.exponentialRampToValueAtTime(560 * pitchJitter, now + 0.065);
+    oscGain.gain.setValueAtTime(0.001, now);
+    oscGain.gain.linearRampToValueAtTime(0.14, now + 0.012);
+    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+    osc.connect(oscGain);
+    oscGain.connect(masterOutput);
+    osc.start(now);
+    osc.stop(now + 0.08);
+  } else {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(175 * pitchJitter, now);
+    osc.frequency.exponentialRampToValueAtTime(82, now + 0.055);
+    oscGain.gain.setValueAtTime(0.001, now);
+    oscGain.gain.linearRampToValueAtTime(0.24, now + 0.008);
+    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    osc.connect(oscGain);
+    oscGain.connect(masterOutput);
+    osc.start(now);
+    osc.stop(now + 0.065);
+  }
+}
+
+/**
+ * Breezy feline hop whoosh or springy charged-pounce leap cue.
+ */
+export function playCatJumpSynth(
+  ctx: AudioContext,
+  masterOutput: AudioNode,
+  isPounce: boolean
+): void {
+  const now = ctx.currentTime;
+  const dur = isPounce ? 0.19 : 0.13;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = isPounce ? 'triangle' : 'sine';
+  osc.frequency.setValueAtTime(isPounce ? 185 : 220, now);
+  osc.frequency.exponentialRampToValueAtTime(isPounce ? 560 : 440, now + dur);
+
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(isPounce ? 0.16 : 0.1, now + 0.025);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+  osc.connect(gain);
+  gain.connect(masterOutput);
+  osc.start(now);
+  osc.stop(now + dur + 0.01);
+
+  const noiseDur = isPounce ? 0.12 : 0.065;
+  const noise = ctx.createBufferSource();
+  noise.buffer = createNoiseBuffer(ctx, noiseDur);
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(isPounce ? 1150 : 1400, now);
+  filter.frequency.exponentialRampToValueAtTime(isPounce ? 2300 : 1900, now + noiseDur);
+  filter.Q.setValueAtTime(1.6, now);
+
+  const noiseGain = ctx.createGain();
+  noiseGain.gain.setValueAtTime(0.001, now);
+  noiseGain.gain.linearRampToValueAtTime(isPounce ? 0.18 : 0.08, now + 0.015);
+  noiseGain.gain.exponentialRampToValueAtTime(0.001, now + noiseDur);
+
+  noise.connect(filter);
+  filter.connect(noiseGain);
+  noiseGain.connect(masterOutput);
+  noise.start(now);
+  noise.stop(now + noiseDur);
+}
+
+/**
+ * Cushioned sandy landing thump + soft granular sand puff scaled by impact strength.
+ */
+export function playSandLandSynth(
+  ctx: AudioContext,
+  masterOutput: AudioNode,
+  impactStrength: number
+): void {
+  const now = ctx.currentTime;
+  const s = Math.max(0.2, Math.min(1, impactStrength));
+
+  const osc = ctx.createOscillator();
+  const oscGain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(118, now);
+  osc.frequency.exponentialRampToValueAtTime(44, now + 0.095);
+  oscGain.gain.setValueAtTime(0.001, now);
+  oscGain.gain.linearRampToValueAtTime(0.08 + 0.12 * s, now + 0.01);
+  oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+  osc.connect(oscGain);
+  oscGain.connect(masterOutput);
+  osc.start(now);
+  osc.stop(now + 0.11);
+
+  const noiseDur = 0.12;
+  const noise = ctx.createBufferSource();
+  noise.buffer = createNoiseBuffer(ctx, noiseDur);
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(980, now);
+  filter.frequency.exponentialRampToValueAtTime(560, now + noiseDur);
+  filter.Q.setValueAtTime(1.4, now);
+
+  const noiseGain = ctx.createGain();
+  noiseGain.gain.setValueAtTime(0.001, now);
+  noiseGain.gain.linearRampToValueAtTime(0.09 + 0.14 * s, now + 0.018);
+  noiseGain.gain.exponentialRampToValueAtTime(0.001, now + noiseDur);
+
+  noise.connect(filter);
+  filter.connect(noiseGain);
+  noiseGain.connect(masterOutput);
+  noise.start(now);
+  noise.stop(now + noiseDur);
 }
 
 /**

@@ -2,6 +2,7 @@ import React from 'react';
 import { type Player } from '../game/ticTacToe';
 import { type GameOutcome } from '../game/roundStateMachine';
 import { type CameraMode } from '../game/scene/beachScene3D';
+import { type FpPostureState } from '../game/fpMovementPhysics';
 import { FEEDBACK_URL, type WorldProgressState } from '../game/worldProgress';
 
 interface MinimalGameHudProps {
@@ -16,6 +17,7 @@ interface MinimalGameHudProps {
   photoMode: boolean;
   worldProgress: WorldProgressState;
   interactionPrompt: string | null;
+  fpPosture?: FpPostureState | null;
   bannerNotice: string | null;
   activeMinigameId: string | null;
   onOpenPauseMenu: () => void;
@@ -45,6 +47,7 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
   photoMode,
   worldProgress,
   interactionPrompt,
+  fpPosture = null,
   bannerNotice,
   activeMinigameId,
   onOpenPauseMenu,
@@ -164,8 +167,44 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
           </div>
         )}
 
-      {/* Bottom Row: Contextual [E] Prompt, FP Controls Hint, Non-overlapping Action Pills, Mobile Notice */}
+      {/* Bottom Row: Stalk/Pounce Pill, Contextual [E] Prompt, FP Controls Hint, Non-overlapping Action Pills, Mobile Notice */}
       <div className="mt-auto flex flex-col items-center gap-2">
+        {!photoMode &&
+          cameraMode === 'firstPersonCat' &&
+          !activeMinigameId &&
+          fpPosture &&
+          (fpPosture.mode === 'charging' || fpPosture.isCrouched) && (
+            <div
+              data-testid="fp-posture-pill"
+              className="flex items-center gap-2.5 rounded-full bg-amber-950/88 text-amber-100 border border-amber-400/65 px-3.5 py-1 text-xs font-bold shadow-lg backdrop-blur-xs"
+            >
+              {fpPosture.mode === 'charging' ? (
+                <>
+                  <span>
+                    {fpPosture.pounceChargePct >= 100
+                      ? '🐾 Ready! Release [Space] to Pounce'
+                      : '🐾 Coiling Pounce'}
+                  </span>
+                  <div
+                    className="h-2 w-20 overflow-hidden rounded-full bg-amber-900/90 border border-amber-400/40"
+                    role="progressbar"
+                    aria-label="Pounce charge"
+                    aria-valuenow={fpPosture.pounceChargePct}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                  >
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-amber-300 to-orange-400 transition-[width] duration-75"
+                      style={{ width: `${fpPosture.pounceChargePct}%` }}
+                    />
+                  </div>
+                </>
+              ) : (
+                <span>🐾 Stalking [C] · Hold [Space] to Pounce</span>
+              )}
+            </div>
+          )}
+
         {!photoMode && cameraMode === 'firstPersonCat' && interactionPrompt && (
           <div
             data-testid="fp-interact-prompt"
@@ -177,7 +216,7 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
 
         {!photoMode && cameraMode === 'firstPersonCat' && !activeMinigameId && (
           <div className="px-4 py-1 rounded-full bg-slate-900/80 text-amber-200 border border-amber-400/40 text-xs font-semibold shadow-lg backdrop-blur-sm text-center">
-            WASD Move • Drag / Mouse Look • E Interact • Space Scratch • [V] Board View
+            WASD Move • Space Jump • C Stalk • Click Scratch • E Interact • [V] Board View
           </div>
         )}
 

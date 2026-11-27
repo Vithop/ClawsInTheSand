@@ -112,9 +112,11 @@ export const SandControlsScreen: React.FC<SandControlsScreenProps> = ({
           {showFreeRoamControls && (
             <div className="sm:col-span-2 pt-1.5 border-t border-amber-900/25 flex flex-wrap justify-center gap-x-4 gap-y-0.5 text-sm sm:text-base">
               <span>[V] Stand Up / Board</span>
-              <span>[WASD] Walk Cove</span>
-              <span>[E] Talk / Interact</span>
-              <span>[Space] Paw Scratch</span>
+              <span>[WASD] Walk</span>
+              <span>[Space] Jump / Pounce</span>
+              <span>[C] Stalk</span>
+              <span>[Click] Scratch</span>
+              <span>[E] Interact</span>
             </div>
           )}
 

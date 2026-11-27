@@ -1,8 +1,17 @@
 import * as THREE from 'three';
 import { soundManager } from '../../audio/soundEffects';
 import { getIslandSurfaceHeight } from '../../threeJSAssets/environment/islandLandmarks';
+import {
+  DEFAULT_FP_MOVEMENT_CONFIG,
+  computeFpPostureSnapshot,
+  createInitialFpMovementState,
+  isSameFpPosture,
+  stepFpMovement,
+  type FpMovementState,
+  type FpPostureState,
+} from '../fpMovementPhysics';
 import { clampDeltaTime } from '../interactionGuards';
-import { isEditableEventTarget } from '../keyboardActions';
+import { FpInputController } from './fpInputController';
 import { FpSandDecalPool } from './fpSandDecalPool';
 import { FpViewmodelRig } from './fpViewmodelRig';
 
@@ -10,6 +19,7 @@ export interface ObstacleCollider {
   id: string;
   getPosition: (out: THREE.Vector3) => void;
   radius: number;
+  /** Jump clearance height in meters; when Taboon's feet above ground reach this height, Taboon leaps over it. */
   clearanceHeight?: number;
 }
 
@@ -19,41 +29,42 @@ export interface FirstPersonCatOptions {
   domElement: HTMLElement;
   colliders: ObstacleCollider[];
   onScratchEmit?: (worldPos: THREE.Vector3, dir: THREE.Vector3) => void;
+  onPostureChange?: (posture: FpPostureState | null) => void;
 }
 
-const CAT_EYE_HEIGHT = 0.34;
 const CAT_RADIUS = 0.24;
-const WALK_SPEED = 3.6;
-const SPRINT_SPEED = 5.4;
 const PAW_STEP_DIST = 0.42;
 const ISLAND_MIN_X = -21.5;
 const ISLAND_MAX_X = 21.5;
 const ISLAND_MIN_Z = -6.4;
 const ISLAND_MAX_Z = 16.5;
 const SHALLOW_WATER_Z = -2.35;
+const FP_CAMERA_NEAR = 0.06;
 
+/**
+ * Orchestrates Taboon's first-person beach exploration by composing DOM inputs,
+ * pure feline movement physics, pooled sand decals, and the viewmodel/body rig.
+ */
 export class FirstPersonCatController {
   private readonly camera: THREE.PerspectiveCamera;
-  private readonly domElement: HTMLElement;
   private readonly colliders: ObstacleCollider[];
   private readonly onScratchEmit?: (worldPos: THREE.Vector3, dir: THREE.Vector3) => void;
+  private readonly onPostureChange?: (posture: FpPostureState | null) => void;
+  private readonly input: FpInputController;
   private readonly decals: FpSandDecalPool;
   private readonly viewmodel: FpViewmodelRig;
 
   private active = false;
   private inputPaused = false;
   private savedFov = 54;
-  private readonly position = new THREE.Vector3(0, CAT_EYE_HEIGHT, 1.56);
-  private currentGroundY = 0;
-  private yaw = 0;
-  private pitch = -0.06;
-
-  private readonly keys = new Set<string>();
-  private isDraggingLook = false;
-  private lastPointerX = 0;
-  private lastPointerY = 0;
-  private dragMoved = false;
-
+  private savedNear = 0.1;
+  private readonly position = new THREE.Vector3(
+    0,
+    DEFAULT_FP_MOVEMENT_CONFIG.standingEyeHeight,
+    1.56
+  );
+  private physics: FpMovementState = createInitialFpMovementState(0);
+  private lastPosture: FpPostureState | null = null;
   private walkCycle = 0;
   private stepAccumDist = 0;
   private stepLeftNext = true;
@@ -62,149 +73,105 @@ export class FirstPersonCatController {
   private readonly _forward = new THREE.Vector3();
   private readonly _right = new THREE.Vector3();
   private readonly _moveDir = new THREE.Vector3();
+  private readonly _emitPos = new THREE.Vector3();
+  private readonly _emitDir = new THREE.Vector3();
   private readonly _euler = new THREE.Euler(0, 0, 0, 'YXZ');
-
-  private readonly onKeyDown = (e: KeyboardEvent) => {
-    if (!this.active || this.inputPaused || isEditableEventTarget(e.target)) return;
-    const code = e.code;
-    if (e.shiftKey && code === 'KeyD') return;
-    if (
-      code === 'KeyW' ||
-      code === 'KeyA' ||
-      code === 'KeyS' ||
-      code === 'KeyD' ||
-      code === 'ArrowUp' ||
-      code === 'ArrowDown' ||
-      code === 'ArrowLeft' ||
-      code === 'ArrowRight' ||
-      code === 'ShiftLeft' ||
-      code === 'ShiftRight'
-    ) {
-      this.keys.add(code);
-    } else if (code === 'Space') {
-      e.preventDefault();
-      this.triggerScratch();
-    }
-  };
-
-  private readonly onKeyUp = (e: KeyboardEvent) => {
-    this.keys.delete(e.code);
-  };
-
-  private readonly onPointerDown = (e: PointerEvent) => {
-    if (!this.active || this.inputPaused || e.button !== 0) return;
-    this.isDraggingLook = true;
-    this.dragMoved = false;
-    this.lastPointerX = e.clientX;
-    this.lastPointerY = e.clientY;
-    if (document.pointerLockElement !== this.domElement) {
-      try {
-        Promise.resolve(this.domElement.requestPointerLock?.()).catch(() => {
-          // Fallback click-drag continues to work in headless/iframe environments
-        });
-      } catch {
-        // Fallback click-drag continues to work in headless/iframe environments
-      }
-    }
-  };
-
-  private readonly onPointerMove = (e: PointerEvent) => {
-    if (!this.active || this.inputPaused) return;
-    const sensitivity = 0.0024;
-    if (document.pointerLockElement === this.domElement) {
-      this.yaw -= e.movementX * sensitivity;
-      this.pitch = THREE.MathUtils.clamp(this.pitch - e.movementY * sensitivity, -0.55, 0.75);
-    } else if (this.isDraggingLook) {
-      const dx = e.clientX - this.lastPointerX;
-      const dy = e.clientY - this.lastPointerY;
-      if (Math.abs(dx) + Math.abs(dy) > 2) {
-        this.dragMoved = true;
-      }
-      this.lastPointerX = e.clientX;
-      this.lastPointerY = e.clientY;
-      this.yaw -= dx * sensitivity * 1.4;
-      this.pitch = THREE.MathUtils.clamp(this.pitch - dy * sensitivity * 1.4, -0.55, 0.75);
-    }
-  };
-
-  private readonly onPointerUp = (e: PointerEvent) => {
-    if (!this.active || e.button !== 0) return;
-    const wasClick = this.isDraggingLook && !this.dragMoved;
-    this.isDraggingLook = false;
-    if (wasClick) {
-      this.triggerScratch();
-    }
-  };
 
   constructor(options: FirstPersonCatOptions) {
     this.camera = options.camera;
-    this.domElement = options.domElement;
     this.colliders = options.colliders;
     this.onScratchEmit = options.onScratchEmit;
+    this.onPostureChange = options.onPostureChange;
 
-    this.viewmodel = new FpViewmodelRig(this.camera);
+    this.viewmodel = new FpViewmodelRig(options.scene, this.camera);
     this.decals = new FpSandDecalPool(options.scene);
-
-    window.addEventListener('keydown', this.onKeyDown);
-    window.addEventListener('keyup', this.onKeyUp);
-    this.domElement.addEventListener('pointerdown', this.onPointerDown);
-    window.addEventListener('pointermove', this.onPointerMove);
-    window.addEventListener('pointerup', this.onPointerUp);
+    this.input = new FpInputController({
+      domElement: options.domElement,
+      isActive: () => this.active,
+      isPaused: () => this.inputPaused,
+      onPrimaryClick: () => this.triggerScratch(),
+    });
   }
 
   public triggerScratch(): void {
     if (!this.active || !this.viewmodel.triggerScratch()) return;
     soundManager.playPawScrape(true);
 
-    const dir = new THREE.Vector3(-Math.sin(this.yaw), 0.35, -Math.cos(this.yaw)).normalize();
+    const yaw = this.input.yaw;
+    this._emitDir.set(-Math.sin(yaw), 0.35, -Math.cos(yaw)).normalize();
     const targetX = THREE.MathUtils.clamp(
-      this.position.x - Math.sin(this.yaw) * 0.52,
+      this.position.x - Math.sin(yaw) * 0.52,
       ISLAND_MIN_X,
       ISLAND_MAX_X
     );
     const targetZ = THREE.MathUtils.clamp(
-      this.position.z - Math.cos(this.yaw) * 0.52,
+      this.position.z - Math.cos(yaw) * 0.52,
       ISLAND_MIN_Z,
       ISLAND_MAX_Z
     );
-    this.decals.stamp(targetX, targetZ, this.yaw, true);
+    this.decals.stamp(targetX, targetZ, yaw, true);
     const surfaceY = getIslandSurfaceHeight(targetX, targetZ);
-    this.onScratchEmit?.(new THREE.Vector3(targetX, surfaceY + 0.04, targetZ), dir);
+    this._emitPos.set(targetX, surfaceY + 0.04, targetZ);
+    this.onScratchEmit?.(this._emitPos, this._emitDir);
+  }
+
+  private emitTwinSandPuffs(upwardBoost: number, backwardBias: number): void {
+    if (!this.onScratchEmit) return;
+    const yaw = this.input.yaw;
+    const groundY = getIslandSurfaceHeight(this.position.x, this.position.z);
+    for (const side of [-1, 1] as const) {
+      const lateral = side * 0.14;
+      const px = this.position.x + Math.cos(yaw) * lateral + Math.sin(yaw) * backwardBias;
+      const pz = this.position.z - Math.sin(yaw) * lateral + Math.cos(yaw) * backwardBias;
+      this._emitPos.set(px, groundY + 0.04, pz);
+      this._emitDir
+        .set(
+          Math.cos(yaw) * side * 0.45 + Math.sin(yaw) * 0.5,
+          upwardBoost,
+          -Math.sin(yaw) * side * 0.45 + Math.cos(yaw) * 0.5
+        )
+        .normalize();
+      this.onScratchEmit(this._emitPos, this._emitDir);
+    }
+  }
+
+  private emitPostureIfChanged(next: FpPostureState | null): void {
+    if (isSameFpPosture(this.lastPosture, next)) return;
+    this.lastPosture = next;
+    this.onPostureChange?.(next);
   }
 
   public activate(): void {
     if (this.active) return;
     this.active = true;
     this.savedFov = this.camera.fov;
-    this.camera.fov = 68;
+    this.savedNear = this.camera.near;
+    this.camera.fov = DEFAULT_FP_MOVEMENT_CONFIG.standingFov;
+    this.camera.near = FP_CAMERA_NEAR;
     this.camera.updateProjectionMatrix();
 
-    this.currentGroundY = 0;
-    this.position.set(0, CAT_EYE_HEIGHT, 1.56);
-    this.yaw = 0;
-    this.pitch = -0.06;
+    this.physics = createInitialFpMovementState(0);
+    this.position.set(0, DEFAULT_FP_MOVEMENT_CONFIG.standingEyeHeight, 1.56);
     this.walkCycle = 0;
     this.stepAccumDist = 0;
-    this.keys.clear();
-    this.isDraggingLook = false;
+    this.input.resetPose(0, -0.06);
 
     this.viewmodel.reset();
     this.viewmodel.setVisible(true);
     this.syncCamera();
+    this.emitPostureIfChanged(computeFpPostureSnapshot(this.physics, false));
   }
 
   public deactivate(): void {
     if (!this.active || this.inputPaused) return;
     this.active = false;
-    this.keys.clear();
-    this.isDraggingLook = false;
+    this.input.resetPose(0, -0.06);
+    this.input.clearTransientInputs(true);
     this.viewmodel.setVisible(false);
-
-    if (document.pointerLockElement === this.domElement) {
-      document.exitPointerLock?.();
-    }
+    this.emitPostureIfChanged(null);
 
     this.camera.fov = this.savedFov;
+    this.camera.near = this.savedNear;
     this.camera.updateProjectionMatrix();
   }
 
@@ -215,11 +182,7 @@ export class FirstPersonCatController {
   public setInputPaused(paused: boolean): void {
     this.inputPaused = paused;
     if (paused) {
-      this.keys.clear();
-      this.isDraggingLook = false;
-      if (document.pointerLockElement === this.domElement) {
-        document.exitPointerLock?.();
-      }
+      this.input.clearTransientInputs(true);
     }
   }
 
@@ -232,7 +195,7 @@ export class FirstPersonCatController {
   }
 
   public getYawPitch(): { yaw: number; pitch: number } {
-    return { yaw: this.yaw, pitch: this.pitch };
+    return { yaw: this.input.yaw, pitch: this.input.pitch };
   }
 
   public update(dt: number, totalTime: number): void {
@@ -241,102 +204,172 @@ export class FirstPersonCatController {
 
     if (!this.active || this.inputPaused) return;
 
-    let moveForward = 0;
-    let moveRight = 0;
-    if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) moveForward += 1;
-    if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) moveForward -= 1;
-    if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) moveRight += 1;
-    if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) moveRight -= 1;
+    const yaw = this.input.yaw;
+    const pitch = this.input.pitch;
+    this._forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+    this._right.set(Math.cos(yaw), 0, -Math.sin(yaw));
 
-    this._forward.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
-    this._right.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+    const frame = this.input.sampleFrame();
+    const isWading = this.position.z < SHALLOW_WATER_Z;
+    const preGroundY = getIslandSurfaceHeight(this.position.x, this.position.z);
 
-    this._moveDir.set(0, 0, 0);
-    if (moveForward !== 0) this._moveDir.addScaledVector(this._forward, moveForward);
-    if (moveRight !== 0) this._moveDir.addScaledVector(this._right, moveRight);
+    const step = stepFpMovement(this.physics, {
+      dt: clampedDt,
+      groundY: preGroundY,
+      forwardX: this._forward.x,
+      forwardZ: this._forward.z,
+      crouchDesired: frame.crouchDesired,
+      spaceHeld: frame.spaceHeld,
+      spaceJustPressed: frame.spaceJustPressed,
+      spaceJustReleased: frame.spaceJustReleased,
+      sprinting: frame.sprinting,
+      isWading,
+    });
 
-    const isMoving = this._moveDir.lengthSq() > 0.001;
-    if (isMoving) {
-      this._moveDir.normalize();
-      const sprinting = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
-      const isWading = this.position.z < SHALLOW_WATER_Z;
-      const speed = (sprinting ? SPRINT_SPEED : WALK_SPEED) * (isWading ? 0.78 : 1.0);
-      const stepX = this._moveDir.x * speed * clampedDt;
-      const stepZ = this._moveDir.z * speed * clampedDt;
-
-      this.position.x += stepX;
-      this.position.z += stepZ;
-
-      for (const col of this.colliders) {
-        col.getPosition(this._colliderPos);
-        const dx = this.position.x - this._colliderPos.x;
-        const dz = this.position.z - this._colliderPos.z;
-        const minDist = CAT_RADIUS + col.radius;
-        const distSq = dx * dx + dz * dz;
-        if (distSq < minDist * minDist && distSq > 1e-6) {
-          const dist = Math.sqrt(distSq);
-          const push = (minDist - dist) / dist;
-          this.position.x += dx * push;
-          this.position.z += dz * push;
-        }
-      }
-
-      this.position.x = THREE.MathUtils.clamp(this.position.x, ISLAND_MIN_X, ISLAND_MAX_X);
-      this.position.z = THREE.MathUtils.clamp(this.position.z, ISLAND_MIN_Z, ISLAND_MAX_Z);
-
-      const horizDist = Math.hypot(stepX, stepZ);
-      this.walkCycle += clampedDt * (sprinting ? 14 : 10);
-      this.stepAccumDist += horizDist;
-
-      if (this.stepAccumDist >= PAW_STEP_DIST) {
-        this.stepAccumDist = 0;
-        const lateral = (this.stepLeftNext ? -1 : 1) * 0.09;
-        this.stepLeftNext = !this.stepLeftNext;
-        const px = this.position.x + Math.cos(this.yaw) * lateral;
-        const pz = this.position.z - Math.sin(this.yaw) * lateral;
-        if (pz < SHALLOW_WATER_Z) {
-          this.onScratchEmit?.(new THREE.Vector3(px, 0.08, pz), new THREE.Vector3(0, 0.85, 0));
-        } else {
-          this.decals.stamp(px, pz, this.yaw, false);
-        }
-      }
+    if (step.consumedCrouchToggle) {
+      this.input.consumeCrouchToggle();
+    }
+    if (step.pounced) {
+      soundManager.playCatJump(true);
+      this.emitTwinSandPuffs(0.75, 0.14);
+    } else if (step.jumped) {
+      soundManager.playCatJump(false);
+      this.emitTwinSandPuffs(0.5, 0.06);
+    }
+    if (step.landed) {
+      soundManager.playSandLand(step.landingImpactStrength);
+      this.emitTwinSandPuffs(0.55 + step.landingImpactStrength * 0.35, 0.04);
     }
 
-    const targetGroundY = getIslandSurfaceHeight(this.position.x, this.position.z);
-    const groundLerp = 1 - Math.exp(-14 * clampedDt);
-    this.currentGroundY = THREE.MathUtils.lerp(this.currentGroundY, targetGroundY, groundLerp);
+    this._moveDir.set(0, 0, 0);
+    if (frame.moveForward !== 0) this._moveDir.addScaledVector(this._forward, frame.moveForward);
+    if (frame.moveRight !== 0) this._moveDir.addScaledVector(this._right, frame.moveRight);
+
+    const isInputMoving = this._moveDir.lengthSq() > 0.001;
+    let stepX = step.pounceStepX;
+    let stepZ = step.pounceStepZ;
+    if (isInputMoving) {
+      this._moveDir.normalize();
+      const speed = step.moveSpeed * step.airControlFactor;
+      stepX += this._moveDir.x * speed * clampedDt;
+      stepZ += this._moveDir.z * speed * clampedDt;
+    }
+
+    const movedHoriz = Math.abs(stepX) + Math.abs(stepZ) > 1e-6;
+    if (movedHoriz) {
+      this.position.x += stepX;
+      this.position.z += stepZ;
+    }
+
+    const groundY = getIslandSurfaceHeight(this.position.x, this.position.z);
+    const feetClearance = Math.max(0, this.physics.feetY - groundY);
+    if (movedHoriz || this.physics.grounded) {
+      this.resolveObstaclesAndBounds(feetClearance);
+    }
+
+    const isWalkingOnGround = isInputMoving && this.physics.grounded;
+    if (isWalkingOnGround) {
+      this.stepFootprints(clampedDt, Math.hypot(stepX, stepZ), frame.sprinting);
+    }
+
     const waterWaveBob =
-      this.position.z < SHALLOW_WATER_Z
+      this.physics.grounded && this.position.z < SHALLOW_WATER_Z
         ? Math.sin(totalTime * 2.4 + this.position.x * 0.4) * 0.025
         : 0;
-    const walkBob = isMoving
-      ? Math.sin(this.walkCycle * 2) * 0.018
-      : Math.sin(totalTime * 2.2) * 0.004;
-    this.position.y = this.currentGroundY + CAT_EYE_HEIGHT + walkBob + waterWaveBob;
+    const bobScale = 1 - this.physics.crouchBlend * 0.55;
+    const walkBob = isWalkingOnGround
+      ? Math.sin(this.walkCycle * 2) * 0.018 * bobScale
+      : this.physics.grounded
+        ? Math.sin(totalTime * 2.2) * 0.004 * bobScale
+        : 0;
+
+    this.position.y = this.physics.feetY + step.eyeHeight + walkBob + waterWaveBob;
+
+    if (Math.abs(this.camera.fov - step.targetFov) > 0.04) {
+      this.camera.fov = THREE.MathUtils.lerp(
+        this.camera.fov,
+        step.targetFov,
+        1 - Math.exp(-12 * clampedDt)
+      );
+      this.camera.updateProjectionMatrix();
+    }
+
     this.syncCamera();
+    this.emitPostureIfChanged(computeFpPostureSnapshot(this.physics, this.input.isCrouchDesired()));
 
     this.viewmodel.update({
       dt: clampedDt,
       totalTime,
-      isMoving,
+      isMoving: isWalkingOnGround,
       walkCycle: this.walkCycle,
+      playerX: this.position.x,
+      feetY: this.physics.feetY,
+      playerZ: this.position.z,
+      yaw,
+      pitch,
+      crouchBlend: this.physics.crouchBlend,
+      pounceCharge: this.physics.pounceCharge,
+      grounded: this.physics.grounded,
+      isPouncing: this.physics.isPouncing,
+      verticalVelocity: this.physics.verticalVelocity,
+      landingDip: this.physics.landingDip,
     });
+  }
+
+  private resolveObstaclesAndBounds(feetClearance: number): void {
+    for (const col of this.colliders) {
+      if (col.clearanceHeight !== undefined && feetClearance >= col.clearanceHeight) {
+        continue;
+      }
+      col.getPosition(this._colliderPos);
+      const dx = this.position.x - this._colliderPos.x;
+      const dz = this.position.z - this._colliderPos.z;
+      const minDist = CAT_RADIUS + col.radius;
+      const distSq = dx * dx + dz * dz;
+      if (distSq < minDist * minDist && distSq > 1e-6) {
+        const dist = Math.sqrt(distSq);
+        const push = (minDist - dist) / dist;
+        this.position.x += dx * push;
+        this.position.z += dz * push;
+      }
+    }
+    this.position.x = THREE.MathUtils.clamp(this.position.x, ISLAND_MIN_X, ISLAND_MAX_X);
+    this.position.z = THREE.MathUtils.clamp(this.position.z, ISLAND_MIN_Z, ISLAND_MAX_Z);
+  }
+
+  private stepFootprints(dt: number, horizDist: number, sprinting: boolean): void {
+    const isStalking = this.physics.crouchBlend > 0.55;
+    const cycleRate = isStalking ? 7.2 : sprinting ? 14 : 10;
+    this.walkCycle += dt * cycleRate;
+    this.stepAccumDist += horizDist;
+
+    // Quiet feline stalk suppresses noisy paw-print dust and splashes
+    if (this.stepAccumDist >= PAW_STEP_DIST && !isStalking) {
+      this.stepAccumDist = 0;
+      const yaw = this.input.yaw;
+      const lateral = (this.stepLeftNext ? -1 : 1) * 0.09;
+      this.stepLeftNext = !this.stepLeftNext;
+      const px = this.position.x + Math.cos(yaw) * lateral;
+      const pz = this.position.z - Math.sin(yaw) * lateral;
+      if (pz < SHALLOW_WATER_Z) {
+        this._emitPos.set(px, 0.08, pz);
+        this._emitDir.set(0, 0.85, 0);
+        this.onScratchEmit?.(this._emitPos, this._emitDir);
+      } else {
+        this.decals.stamp(px, pz, yaw, false);
+      }
+    }
   }
 
   private syncCamera(): void {
     this.camera.position.copy(this.position);
-    this._euler.set(this.pitch, this.yaw, 0, 'YXZ');
+    this._euler.set(this.input.pitch, this.input.yaw, 0, 'YXZ');
     this.camera.quaternion.setFromEuler(this._euler);
   }
 
   public dispose(): void {
     this.deactivate();
-    window.removeEventListener('keydown', this.onKeyDown);
-    window.removeEventListener('keyup', this.onKeyUp);
-    this.domElement.removeEventListener('pointerdown', this.onPointerDown);
-    window.removeEventListener('pointermove', this.onPointerMove);
-    window.removeEventListener('pointerup', this.onPointerUp);
-
+    this.input.dispose();
     this.viewmodel.dispose();
     this.decals.dispose();
   }

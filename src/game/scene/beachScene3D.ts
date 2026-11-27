@@ -7,29 +7,36 @@ import {
   type BeachEnvironmentController,
   type TimeOfDay,
 } from '../../threeJSAssets/environment/beachEnvironment';
+import { type IslandInteractable } from '../../threeJSAssets/environment/islandLandmarks';
 import {
   buildSandBoardMeshes,
   type SandParticle3D,
 } from '../../threeJSAssets/environment/sandBoardMeshes';
 import { disposeThreeScene } from '../../threeJSAssets/shared/resourceDisposer';
-import {
-  DynamicSandBoardTexture,
-  createSandTexture,
-} from '../../threeJSAssets/textures/beachTextures';
+import { DynamicSandBoardTexture } from '../../threeJSAssets/textures/beachTextures';
+import { type FpPostureState } from '../fpMovementPhysics';
 import { canTriggerPetReaction, clampDeltaTime } from '../interactionGuards';
+import { type MinigameHudState } from '../minigames/minigameTypes';
 import { type SouvenirType } from '../souvenirs';
 import { type BoardState, type WinningLine } from '../ticTacToe';
+import { type RealmId, type WorldProgressState } from '../worldProgress';
 import { BoardOrbitController } from './boardOrbitController';
 import { FirstPersonCatController } from './firstPersonCatController';
 import { createCellHoverIndicator, type CellHoverIndicator } from './hoverIndicator';
-import { type IslandInteractable } from '../../threeJSAssets/environment/islandLandmarks';
 import { IslandRuntimeController } from './islandRuntimeController';
-import { type MinigameHudState } from '../minigames/minigameTypes';
-import { type RealmId, type WorldProgressState } from '../worldProgress';
 import { SandEffectsController, type TideWavePhase } from './sandEffectsController';
 import {
+  applySandBoardBumpTexture,
+  buildBeachSceneDebugState,
+  buildDefaultFpColliders,
+  computeCellWorldPos,
+  computeResponsiveBoardFov,
   createBeachSceneCore,
   detectSoftwareGl,
+  projectWorldPointToScreen,
+  registerTelemetryHandle,
+  stepBeachSceneFrame,
+  transitionCameraMode,
   type BeachSceneDebugState,
   type CameraMode,
 } from './sceneBootstrap';
@@ -58,8 +65,10 @@ export class BeachScene3D {
   public mouse = new THREE.Vector2();
   public hoveredCell: number | null = null;
   public isSoftwareGl: boolean;
+  public readonly island: IslandRuntimeController;
 
   private readonly _projVec = new THREE.Vector3();
+  private readonly fpPosTmp = new THREE.Vector3();
   private viewportWidth = 0;
   private viewportHeight = 0;
 
@@ -73,6 +82,7 @@ export class BeachScene3D {
   private onCellSelectCallback?: (cellIndex: number) => void;
   private onSouvenirSelectCallback?: (type: SouvenirType) => void;
   private onCharacterPetCallback?: (who: 'cat' | 'dog') => void;
+  private onFpPostureChangeCallback?: (posture: FpPostureState | null) => void;
   private cleanupEvents?: () => void;
   private cleanupOrbitControls?: () => void;
   private animFrameId: number | null = null;
@@ -82,8 +92,6 @@ export class BeachScene3D {
   private currentTimeOfDay: TimeOfDay = 'sunny';
   private cameraMode: CameraMode = 'board';
   private fpCat: FirstPersonCatController;
-  public readonly island: IslandRuntimeController;
-  private readonly fpPosTmp = new THREE.Vector3();
   private telemetry: SceneTelemetryTracker;
   private telemetryHandle?: ClawsTelemetryHandle;
 
@@ -108,7 +116,6 @@ export class BeachScene3D {
   public get souvenirActive(): boolean {
     return this.souvenirs.active;
   }
-
   public get isInteractive(): boolean {
     return this._isInteractive;
   }
@@ -142,15 +149,7 @@ export class BeachScene3D {
     );
     this.boardPlane = boardPlane;
     this.cellBoxes = cellBoxes;
-
-    const { colorMap, bumpMap } = createSandTexture(512);
-    colorMap.dispose();
-    const boardMat = this.boardPlane.material as THREE.MeshStandardMaterial;
-    boardMat.bumpMap = bumpMap;
-    boardMat.bumpScale = 0.04;
-    boardMat.roughness = 0.88;
-    boardMat.metalness = 0.02;
-    boardMat.needsUpdate = true;
+    applySandBoardBumpTexture(this.boardPlane);
     this.scene.add(boardPlane);
 
     this.hoverIndicator = createCellHoverIndicator(this.scene);
@@ -178,18 +177,13 @@ export class BeachScene3D {
       scene: this.scene,
       camera: this.camera,
       domElement: this.renderer.domElement,
-      colliders: [
-        { id: 'dog', getPosition: (out) => out.copy(this.dog.group.position), radius: 0.48 },
-        {
-          id: 'beachBall',
-          getPosition: (out) => out.copy(this.env.props.beachBall.position),
-          radius: 0.32,
-        },
-        { id: 'sandcastle', getPosition: (out) => out.set(1.48, 0, -1.42), radius: 0.5 },
-        { id: 'crab', getPosition: (out) => out.copy(this.env.crabGroup.position), radius: 0.28 },
-        ...this.island.getObstacleColliders(),
-      ],
+      colliders: buildDefaultFpColliders(
+        this.dog.group,
+        this.env,
+        this.island.getObstacleColliders()
+      ),
       onScratchEmit: (pos, dir) => this.emitSandParticles(pos, dir, 6),
+      onPostureChange: (posture) => this.onFpPostureChangeCallback?.(posture),
     });
 
     this.cleanupEvents = bindBeachScenePointerEvents({
@@ -222,22 +216,15 @@ export class BeachScene3D {
     });
 
     this.telemetry = new SceneTelemetryTracker(this.isSoftwareGl);
-    if (typeof window !== 'undefined') {
-      const handle: ClawsTelemetryHandle = {
-        getSnapshot: () => this.getTelemetrySnapshot(),
-        resetSamples: () => this.telemetry.resetSamples(),
-      };
-      this.telemetryHandle = handle;
-      window.__CLAWS_TELEMETRY__ = handle;
-    }
-
+    this.telemetryHandle = registerTelemetryHandle(this.telemetry, () =>
+      this.getTelemetrySnapshot()
+    );
     this.startLoop();
   }
 
   public getTelemetrySnapshot(): SceneTelemetrySnapshot {
     return this.telemetry.getSnapshot();
   }
-
   public getCameraMode(): CameraMode {
     return this.cameraMode;
   }
@@ -253,71 +240,38 @@ export class BeachScene3D {
   }
 
   public getDebugState(): BeachSceneDebugState {
-    const round3 = (n: number) => Math.round(n * 1000) / 1000;
-    return {
+    return buildBeachSceneDebugState({
       isDestroyed: this.isDestroyed,
       isSoftwareGl: this.isSoftwareGl,
       cameraMode: this.cameraMode,
       timeOfDay: this.currentTimeOfDay,
       isInteractive: this._isInteractive,
       hoveredCell: this.hoveredCell,
-      waveActive: this.sandEffects.waveActive,
-      wavePhase: this.sandEffects.wavePhase,
-      waveY: round3(this.sandEffects.waveY),
-      currentSouvenirType: this.souvenirs.currentType,
-      souvenirActive: this.souvenirs.active,
-      souvenirAttachedToMouth: this.souvenirs.attachedToMouth,
-      isEatingSouvenir: this.souvenirs.isEating,
-      kittenEscapeActive: this.souvenirs.kittenEscapeActive,
-      totalElapsedTime: round3(this.totalElapsedTime),
-      cameraPosition: [
-        round3(this.camera.position.x),
-        round3(this.camera.position.y),
-        round3(this.camera.position.z),
-      ],
-      cameraFov: round3(this.camera.fov),
-      souvenirPosition: [
-        round3(this.souvenirs.group.position.x),
-        round3(this.souvenirs.group.position.y),
-        round3(this.souvenirs.group.position.z),
-      ],
-      souvenirVisible: this.souvenirs.group.visible,
-      rendererSize: {
-        width: this.renderer.domElement.width,
-        height: this.renderer.domElement.height,
-      },
-    };
+      totalElapsedTime: this.totalElapsedTime,
+      camera: this.camera,
+      renderer: this.renderer,
+      sandEffects: this.sandEffects,
+      souvenirs: this.souvenirs,
+    });
   }
 
   public setCameraMode(mode: CameraMode) {
     if (this.cameraMode === mode) return;
     this.cameraMode = mode;
-    const aspect = this.viewportWidth / (this.viewportHeight || 1);
-    if (mode === 'menu') {
-      this.orbit.stopDrag();
-      this.fpCat.deactivate();
-      this.hoveredCell = null;
-      this.catPaws.setMouseTrackPoint(null, false);
-      this.dog.setCursorLookTarget(null);
-      this.catPaws.group.visible = false;
-      this.island.sandMenu.setActive(true, this.camera, aspect);
-    } else if (mode === 'firstPersonCat') {
-      this.island.sandMenu.setActive(false, this.camera, aspect);
-      this.orbit.stopDrag();
-      this.hoveredCell = null;
-      this.catPaws.setMouseTrackPoint(null, false);
-      this.dog.setCursorLookTarget(null);
-      this.catPaws.group.visible = false;
-      this.fpCat.activate();
-    } else {
-      this.island.sandMenu.setActive(false, this.camera, aspect);
-      this.fpCat.deactivate();
-      this.catPaws.group.visible = true;
-      this.orbit.resetToNeutral();
-      this.camera.position.set(0, 1.22, 1.56);
-      this.camera.lookAt(0, 0.32, -0.72);
-      this.resize(this.container.clientWidth, this.container.clientHeight);
-    }
+    transitionCameraMode({
+      mode,
+      aspect: this.viewportWidth / (this.viewportHeight || 1),
+      camera: this.camera,
+      orbit: this.orbit,
+      fpCat: this.fpCat,
+      catPaws: this.catPaws,
+      dog: this.dog,
+      island: this.island,
+      onClearHover: () => {
+        this.hoveredCell = null;
+      },
+      onResizeBoard: () => this.resize(this.container.clientWidth, this.container.clientHeight),
+    });
   }
 
   public setTimeOfDay(mode: TimeOfDay) {
@@ -363,15 +317,7 @@ export class BeachScene3D {
   }
 
   private writeCellWorldPos(index: number, out: THREE.Vector3): THREE.Vector3 {
-    const safeIdx = Math.max(0, Math.min(8, Math.trunc(index)));
-    if (this.cellBoxes[safeIdx]) return out.copy(this.cellBoxes[safeIdx].position);
-    const size = 1.85;
-    const { x, y } = this.boardTexture.getCellCenter(safeIdx);
-    return out.set(
-      (x / this.boardTexture.size - 0.5) * size,
-      0.03,
-      -0.2 + (y / this.boardTexture.size - 0.5) * size
-    );
+    return computeCellWorldPos(index, this.cellBoxes, this.boardTexture, out);
   }
 
   public getCellWorldPos(index: number): THREE.Vector3 {
@@ -409,11 +355,9 @@ export class BeachScene3D {
   public triggerTideWash(onComplete: () => void) {
     this.sandEffects.triggerTideWash(this.env, this.boardTexture, onComplete);
   }
-
   public revealSouvenir(type: SouvenirType) {
     this.souvenirs.reveal(type);
   }
-
   public hideSouvenir() {
     this.souvenirs.hide();
   }
@@ -429,15 +373,9 @@ export class BeachScene3D {
   }
 
   public getCellScreenPosition(index: number, out: { x: number; y: number }): boolean {
-    const w = this.viewportWidth;
-    const h = this.viewportHeight;
-    if (w <= 0 || h <= 0) return false;
     const v = this.writeCellWorldPos(index, this._projVec);
     v.y = 0.03;
-    v.project(this.camera);
-    out.x = (v.x * 0.5 + 0.5) * w;
-    out.y = (-v.y * 0.5 + 0.5) * h;
-    return v.z < 1;
+    return projectWorldPointToScreen(v, this.camera, this.viewportWidth, this.viewportHeight, out);
   }
 
   public onCellSelect(cb: (cellIndex: number) => void) {
@@ -448,6 +386,9 @@ export class BeachScene3D {
   }
   public onCharacterPet(cb: (who: 'cat' | 'dog') => void) {
     this.onCharacterPetCallback = cb;
+  }
+  public onFpPostureChange(cb: (posture: FpPostureState | null) => void) {
+    this.onFpPostureChangeCallback = cb;
   }
   public onNearestInteractableChange(cb: (target: IslandInteractable | null) => void) {
     this.island.onNearestInteractableChange(cb);
@@ -468,9 +409,7 @@ export class BeachScene3D {
   }
   public exitMinigame() {
     this.island.exitMinigame(this.camera, this.fpCat, this.cameraMode === 'firstPersonCat');
-    if (this.cameraMode === 'firstPersonCat') {
-      this.fpCat.setViewmodelVisible(true);
-    }
+    if (this.cameraMode === 'firstPersonCat') this.fpCat.setViewmodelVisible(true);
   }
   public handleMinigameKeyDown(e: KeyboardEvent) {
     this.island.minigames.handleKeyDown(e);
@@ -495,13 +434,7 @@ export class BeachScene3D {
     const aspect = w / (h || 1);
     this.camera.aspect = aspect;
     if (this.cameraMode === 'board') {
-      if (aspect < 1.0) {
-        const minHFovRad = THREE.MathUtils.degToRad(60);
-        const vFovRad = 2 * Math.atan(Math.tan(minHFovRad / 2) / Math.max(aspect, 0.35));
-        this.camera.fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(vFovRad), 54, 96);
-      } else {
-        this.camera.fov = 54;
-      }
+      this.camera.fov = computeResponsiveBoardFov(aspect);
     }
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
@@ -515,41 +448,32 @@ export class BeachScene3D {
       const dt = clampDeltaTime(rawDtMs / 1000, 0.05);
       this.lastTimeMs = now;
       this.totalElapsedTime += dt;
-      const totalTime = this.totalElapsedTime;
 
-      if (this.cameraMode === 'board' && !this.island.cameraGlide.isGliding()) {
-        this.orbit.updateCamera(this.camera, dt, totalTime, this.mouse, this.isInteractive);
-      }
-
-      this.fpCat.update(dt, totalTime);
-      this.island.update(
-        this.camera,
+      stepBeachSceneFrame({
         dt,
-        totalTime,
-        this.cameraMode === 'firstPersonCat',
-        this.fpCat.getPosition(this.fpPosTmp),
-        this.viewportWidth / (this.viewportHeight || 1)
-      );
-      this.catPaws.update(dt, totalTime);
-      this.dog.update(dt, totalTime);
-      this.env.update(totalTime, dt);
-      this.sandEffects.update(dt, this.env, this.boardTexture);
-
-      const hoverTarget =
-        this.cameraMode === 'board' && this.isInteractive && this.hoveredCell !== null
-          ? this.getCellWorldPos(this.hoveredCell)
-          : null;
-      this.hoverIndicator.stepSmooth(hoverTarget, dt, totalTime);
-
-      this.souvenirs.update(
-        dt,
-        totalTime,
-        this.camera,
-        () => this.isDestroyed,
-        (pos, dir, count) => {
-          this.emitSandParticles(pos, dir, count);
-        }
-      );
+        totalTime: this.totalElapsedTime,
+        cameraMode: this.cameraMode,
+        isInteractive: this.isInteractive,
+        hoveredCell: this.hoveredCell,
+        viewportWidth: this.viewportWidth,
+        viewportHeight: this.viewportHeight,
+        camera: this.camera,
+        mouse: this.mouse,
+        orbit: this.orbit,
+        fpCat: this.fpCat,
+        fpPosTmp: this.fpPosTmp,
+        island: this.island,
+        catPaws: this.catPaws,
+        dog: this.dog,
+        env: this.env,
+        sandEffects: this.sandEffects,
+        boardTexture: this.boardTexture,
+        hoverIndicator: this.hoverIndicator,
+        souvenirs: this.souvenirs,
+        getCellWorldPos: (idx) => this.getCellWorldPos(idx),
+        isDestroyed: () => this.isDestroyed,
+        emitSandParticles: (pos, dir, count) => this.emitSandParticles(pos, dir, count),
+      });
 
       this.renderer.render(this.scene, this.camera);
       this.telemetry.recordFrame(rawDtMs, this.renderer, this.cameraMode);
