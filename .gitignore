@@ -12,6 +12,7 @@ test-results/
 tester_*.png
 .agents/*
 !.agents/plugins/
+!.agents/skills/
 .agents/plugins/*/node_modules/
 playwright-report/
 metrics/.tmp-*.json
