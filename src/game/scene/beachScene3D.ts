@@ -131,6 +131,7 @@ export class BeachScene3D {
     this.scene = core.scene;
     this.camera = core.camera;
     this.renderer = core.renderer;
+    this.resize(this.viewportWidth, this.viewportHeight);
 
     this.env = createBeachEnvironment(this.scene, this.isSoftwareGl);
     this.boardTexture = new DynamicSandBoardTexture();
@@ -490,7 +491,13 @@ export class BeachScene3D {
     const aspect = w / (h || 1);
     this.camera.aspect = aspect;
     if (this.cameraMode === 'board') {
-      this.camera.fov = aspect < 1.0 ? 54 + (1.0 - aspect) * 16 : 54;
+      if (aspect < 1.0) {
+        const minHFovRad = THREE.MathUtils.degToRad(60);
+        const vFovRad = 2 * Math.atan(Math.tan(minHFovRad / 2) / Math.max(aspect, 0.35));
+        this.camera.fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(vFovRad), 54, 96);
+      } else {
+        this.camera.fov = 54;
+      }
     }
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);

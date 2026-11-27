@@ -85,24 +85,24 @@ export const SandControlsScreen: React.FC<SandControlsScreenProps> = ({
         onPointerMoveNormalized={onPointerMoveNormalized}
         topRightBadge={devButtons}
       >
-        <h2 className="font-sand-title text-4xl sm:text-5xl font-bold sand-carved-title mb-2">
+        <h2 className="font-sand-title text-3xl sm:text-4xl font-bold sand-carved-title mb-1.5">
           CONTROLS
         </h2>
-        <p className="font-sand-hand text-base sm:text-lg font-bold sand-carved-item opacity-85 mb-4 pointer-events-none">
+        <p className="font-sand-hand text-sm sm:text-base font-bold sand-carved-item opacity-85 mb-3 pointer-events-none">
           Carve 3 claws in a row · Tide washes the sand after every round
         </p>
 
-        <div className="w-full max-w-xl grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2.5 text-left font-sand-hand text-lg sm:text-xl font-bold sand-carved-item pointer-events-none px-4">
-          <div className="space-y-1">
-            <div className="text-sm uppercase tracking-wider opacity-75">Sand Board</div>
+        <div className="w-full max-w-lg grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-left font-sand-hand text-base sm:text-lg font-bold sand-carved-item pointer-events-none px-3">
+          <div className="space-y-0.5">
+            <div className="text-xs uppercase tracking-wider opacity-75">Sand Board</div>
             <div>Click / [1–9] — Scratch Mark</div>
             <div>[Space] / [Enter] — Collect &amp; Next</div>
             <div>[R] — Carve Fresh Board</div>
             <div>[P] — Pet Cat or Buster</div>
           </div>
 
-          <div className="space-y-1">
-            <div className="text-sm uppercase tracking-wider opacity-75">Beach &amp; Menu</div>
+          <div className="space-y-0.5">
+            <div className="text-xs uppercase tracking-wider opacity-75">Beach &amp; Menu</div>
             <div>[Esc] — Sand Pause Menu</div>
             <div>[T] — Sky (Sunny / Sunset / Starlight)</div>
             <div>[H] — Grid Hints · [M] — Audio</div>
@@ -110,7 +110,7 @@ export const SandControlsScreen: React.FC<SandControlsScreenProps> = ({
           </div>
 
           {showFreeRoamControls && (
-            <div className="sm:col-span-2 pt-2 border-t border-amber-900/25 flex flex-wrap justify-center gap-x-5 gap-y-1 text-base sm:text-lg">
+            <div className="sm:col-span-2 pt-1.5 border-t border-amber-900/25 flex flex-wrap justify-center gap-x-4 gap-y-0.5 text-sm sm:text-base">
               <span>[V] Stand Up / Board</span>
               <span>[WASD] Walk Cove</span>
               <span>[E] Talk / Interact</span>
@@ -118,15 +118,16 @@ export const SandControlsScreen: React.FC<SandControlsScreenProps> = ({
             </div>
           )}
 
-          <div className="sm:col-span-2 pt-2 border-t border-amber-900/25 flex flex-wrap justify-center gap-x-6 gap-y-1 text-base sm:text-lg">
+          <div className="sm:col-span-2 pt-1.5 border-t border-amber-900/25 flex flex-wrap justify-center gap-x-5 gap-y-0.5 text-sm sm:text-base">
             <span>🐟 Win = Fish Snack</span>
             <span>🐱 Tie = Tide Kitten</span>
             <span>🦴 Dog Win = Buster Bone</span>
           </div>
         </div>
 
-        <div className="mt-5">
+        <div className="mt-3">
           <SandMenuOption
+            compact
             testId="controls-back-btn"
             label="Back"
             selected

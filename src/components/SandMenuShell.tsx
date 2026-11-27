@@ -43,17 +43,12 @@ export const SandMenuShell: React.FC<SandMenuShellProps> = ({
         {topRightBadge}
       </div>
 
-      {/* Main Carved Sand Content centered on the live 3D sand patch */}
-      <main
-        className="relative z-20 w-full max-w-2xl px-4 pt-12 sm:pt-16 pb-20 sm:pb-24 my-auto flex flex-col items-center text-center"
-        style={{
-          transform: 'perspective(900px) rotateX(6deg)',
-        }}
-      >
+      {/* Main Carved Sand Content centered cleanly in the sunlit sand clearing */}
+      <main className="relative z-20 w-full max-w-xl px-4 pt-6 sm:pt-8 pb-12 sm:pb-16 my-auto flex flex-col items-center text-center">
         {children}
       </main>
 
-      <div className="h-6" aria-hidden="true" />
+      <div className="h-4" aria-hidden="true" />
 
       {/* Frothy Ocean Tide-Wash Transition */}
       {tideWipeKey > 0 && !reducedMotion && (
@@ -74,6 +69,7 @@ export const SandMenuShell: React.FC<SandMenuShellProps> = ({
 interface SandMenuOptionProps {
   label: string;
   selected?: boolean;
+  compact?: boolean;
   onClick: () => void;
   onFocusOrHover?: () => void;
   testId?: string;
@@ -86,6 +82,7 @@ interface SandMenuOptionProps {
 export const SandMenuOption: React.FC<SandMenuOptionProps> = ({
   label,
   selected = false,
+  compact = false,
   onClick,
   onFocusOrHover,
   testId,
@@ -99,12 +96,18 @@ export const SandMenuOption: React.FC<SandMenuOptionProps> = ({
       onClick={onClick}
       onMouseEnter={onFocusOrHover}
       onFocus={onFocusOrHover}
-      className="group relative inline-flex items-center justify-center px-9 py-1.5 sm:py-2 font-sand-hand text-3xl sm:text-4xl font-bold sand-carved-item cursor-pointer focus:outline-none"
+      className={`group relative inline-flex items-center justify-center font-sand-hand font-bold sand-carved-item cursor-pointer focus:outline-none ${
+        compact
+          ? 'px-5 py-0.5 sm:py-1 text-xl sm:text-2xl'
+          : 'px-9 py-1.5 sm:py-2 text-3xl sm:text-4xl'
+      }`}
     >
       {/* Glowing orange paw marker */}
       <span
         aria-hidden="true"
-        className={`absolute -left-5 sm:-left-7 text-lg sm:text-xl transition-opacity duration-150 ${
+        className={`absolute transition-opacity duration-150 ${
+          compact ? '-left-4 text-sm sm:text-base' : '-left-5 sm:-left-7 text-lg sm:text-xl'
+        } ${
           selected
             ? 'opacity-100 drop-shadow-[0_0_10px_rgba(249,115,22,0.9)]'
             : 'opacity-0 group-hover:opacity-100'

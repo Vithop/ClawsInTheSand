@@ -23,7 +23,7 @@ export type KeyboardAction =
   | { type: 'TOGGLE_BAG' }
   | { type: 'TOGGLE_CAMERA_MODE' }
   | { type: 'SECRET_WASD_EXPLORE' }
-  | { type: 'INTERACT_NEAREST' }
+  | { type: 'INTERACT_NEAREST'; preventDefault: boolean }
   | { type: 'TOGGLE_MUTE' }
   | { type: 'CYCLE_TIME_OF_DAY' }
   | { type: 'TOGGLE_FULLSCREEN' }
@@ -48,13 +48,17 @@ export function isEditableEventTarget(target: EventTarget | null): boolean {
  * Pure keyboard shortcut precedence resolver for Claws in the Sand.
  */
 export function resolveKeyboardAction(input: KeyboardGuardInput): KeyboardAction | null {
-  if (input.inTitleScreen || input.isRepeat || input.isFormTarget) {
+  if (input.inTitleScreen || input.isRepeat) {
     return null;
   }
 
   const { key } = input;
   if (key === 'Escape') {
     return { type: 'CLOSE_OVERLAYS' };
+  }
+
+  if (input.isFormTarget) {
+    return null;
   }
 
   // Prevent modal stacking: [B] cannot open Treasure Bag if Improvements modal is open.
@@ -72,7 +76,7 @@ export function resolveKeyboardAction(input: KeyboardGuardInput): KeyboardAction
 
   // In First-Person Cat mode, Space and WASD/Arrows belong to movement & sand scratching.
   if (input.cameraMode === 'firstPersonCat') {
-    if (key === 'e' || key === 'E') return { type: 'INTERACT_NEAREST' };
+    if (key === 'e' || key === 'E') return { type: 'INTERACT_NEAREST', preventDefault: true };
     if (key === 'm' || key === 'M') return { type: 'TOGGLE_MUTE' };
     if (key === 't' || key === 'T') return { type: 'CYCLE_TIME_OF_DAY' };
     if (key === 'f' || key === 'F') return { type: 'TOGGLE_FULLSCREEN' };

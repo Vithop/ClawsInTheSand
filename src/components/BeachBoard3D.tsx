@@ -306,10 +306,10 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
         </div>
       )}
 
-      {/* Dev-only Animation Inspector Toggle & Panel */}
+      {/* Dev-only Animation Inspector Toggle & Panel (hidden on narrow mobile to avoid HUD overlap) */}
       {__ENABLE_DEVTOOLS__ && LazyAnimationInspector && cameraMode !== 'menu' && (
         <>
-          <div className="fixed bottom-14 right-4 z-30 pointer-events-auto">
+          <div className="hidden md:block fixed bottom-14 right-4 z-30 pointer-events-auto">
             <button
               type="button"
               data-testid="toggle-anim-inspector"

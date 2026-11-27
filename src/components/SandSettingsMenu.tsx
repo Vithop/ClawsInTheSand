@@ -89,11 +89,12 @@ export const SandSettingsMenu: React.FC<SandSettingsMenuProps> = ({
         reducedMotion={reducedMotion}
         onPointerMoveNormalized={onPointerMoveNormalized}
       >
-        <h2 className="font-sand-title text-3xl sm:text-5xl font-bold sand-carved-title mb-3">
+        <h2 className="font-sand-title text-3xl sm:text-4xl font-bold sand-carved-title mb-2">
           SETTINGS
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 items-center justify-items-center max-w-xl w-full">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5 items-center justify-items-center max-w-lg w-full">
           <SandMenuOption
+            compact
             testId="settings-atmosphere-btn"
             label={`Sky: ${TIME_NAMES[timeOfDay]}`}
             onFocusOrHover={onMenuPawTap}
@@ -104,11 +105,13 @@ export const SandSettingsMenu: React.FC<SandSettingsMenuProps> = ({
             }}
           />
           <SandMenuOption
+            compact
             testId="settings-audio-btn"
             label={`Audio: ${isMuted ? 'Off' : 'On'}`}
             onClick={onToggleMute}
           />
           <SandMenuOption
+            compact
             testId="settings-difficulty-btn"
             label={`Buster AI: ${DIFF_NAMES[difficulty]}`}
             onClick={() => {
@@ -117,6 +120,7 @@ export const SandSettingsMenu: React.FC<SandSettingsMenuProps> = ({
             }}
           />
           <SandMenuOption
+            compact
             testId="first-mover-toggle"
             label={`First: ${firstMover === 'cat' ? 'Cat' : 'Dog'}`}
             onClick={() => {
@@ -125,6 +129,7 @@ export const SandSettingsMenu: React.FC<SandSettingsMenuProps> = ({
             }}
           />
           <SandMenuOption
+            compact
             testId="two-player-toggle"
             label={`2P Local: ${twoPlayerMode ? 'On' : 'Off'}`}
             onClick={() => {
@@ -133,6 +138,7 @@ export const SandSettingsMenu: React.FC<SandSettingsMenuProps> = ({
             }}
           />
           <SandMenuOption
+            compact
             testId="settings-hints-btn"
             label={`Grid Hints: ${showKeyHints ? 'On' : 'Off'}`}
             onClick={() => {
@@ -141,6 +147,7 @@ export const SandSettingsMenu: React.FC<SandSettingsMenuProps> = ({
             }}
           />
           <SandMenuOption
+            compact
             testId="reduced-motion-toggle"
             label={`Reduced Motion: ${reducedMotion ? 'On' : 'Off'}`}
             onClick={() => {
@@ -149,6 +156,7 @@ export const SandSettingsMenu: React.FC<SandSettingsMenuProps> = ({
             }}
           />
           <SandMenuOption
+            compact
             testId="turbo-mode-toggle"
             label={`Turbo Mode: ${turboMode ? 'On' : 'Off'}`}
             onClick={() => {
@@ -157,6 +165,7 @@ export const SandSettingsMenu: React.FC<SandSettingsMenuProps> = ({
             }}
           />
           <SandMenuOption
+            compact
             testId="settings-fullscreen-btn"
             label={`Fullscreen: ${isFullscreen ? 'On' : 'Off'}`}
             onClick={() => {
@@ -165,6 +174,7 @@ export const SandSettingsMenu: React.FC<SandSettingsMenuProps> = ({
             }}
           />
           <SandMenuOption
+            compact
             testId="reset-score-btn"
             label={confirmReset ? 'Confirm Reset?' : 'Reset Adventure'}
             onClick={() => {
@@ -179,8 +189,9 @@ export const SandSettingsMenu: React.FC<SandSettingsMenuProps> = ({
           />
         </div>
 
-        <div className="mt-4">
+        <div className="mt-2.5">
           <SandMenuOption
+            compact
             testId="settings-back-btn"
             label="Back"
             selected

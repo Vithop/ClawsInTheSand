@@ -207,9 +207,9 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
         </div>
       </div>
 
-      {/* Dev-only 3D Asset Studio & Debug Dump dock (tree-shaken in production) */}
+      {/* Dev-only 3D Asset Studio & Debug Dump dock (desktop only; accessible via Pause Menu on mobile) */}
       {__ENABLE_DEVTOOLS__ && !photoMode && (onOpenAnimalEditor || onOpenDebugDump) && (
-        <div className="pointer-events-auto fixed bottom-4 right-4 z-30 flex items-center gap-2">
+        <div className="pointer-events-auto fixed bottom-4 right-4 z-30 hidden md:flex items-center gap-2">
           {onOpenAnimalEditor && (
             <button
               type="button"
