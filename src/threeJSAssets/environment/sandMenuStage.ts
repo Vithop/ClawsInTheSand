@@ -127,12 +127,15 @@ export class SandMenuStage3D {
     this.propsGroup.add(driftwood);
 
     // Bottom foreground: Whiskers' real 3D Taboon paws resting directly on the 3D sand
+    // Hidden by default so menu arms never float in the world outside 'menu' camera mode.
     const taboonMats = createTaboonMaterials();
     this.leftPawPivot = buildRestingSandPaw('MenuLeft', taboonMats, -1);
     this.leftPawPivot.position.set(MENU_CENTER_X - 0.52, 0.01, MENU_LOOK_Z + 1.04);
+    this.leftPawPivot.visible = false;
 
     this.rightPawPivot = buildRestingSandPaw('MenuRight', taboonMats, 1);
     this.rightPawPivot.position.set(MENU_CENTER_X + 0.52, 0.01, MENU_LOOK_Z + 1.04);
+    this.rightPawPivot.visible = false;
 
     this.propsGroup.add(this.leftPawPivot, this.rightPawPivot);
 
@@ -146,10 +149,10 @@ export class SandMenuStage3D {
   }
 
   public setActive(active: boolean, camera: THREE.PerspectiveCamera, aspect: number): void {
-    if (this.active === active) return;
-    this.active = active;
     this.leftPawPivot.visible = active;
     this.rightPawPivot.visible = active;
+    if (this.active === active) return;
+    this.active = active;
 
     if (active) {
       this.env.setShadowFocus?.(MENU_CENTER_X, MENU_LOOK_Z);

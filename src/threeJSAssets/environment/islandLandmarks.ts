@@ -4,6 +4,7 @@ import { buildOctopusMesh } from '../characters/octopus/octopusMeshBuilder';
 import { buildSeagullMesh } from '../characters/seagull/seagullMeshBuilder';
 import { buildSharkMesh } from '../characters/shark/sharkMeshBuilder';
 import { buildTurtleMesh } from '../characters/turtle/turtleCharacter';
+import { buildMajesticSandcastle } from './majesticSandcastleBuilder';
 import { buildPalmTreeMesh } from './palmTreeMeshBuilder';
 import { type NpcId, type RealmId } from '../../game/worldProgress';
 
@@ -34,57 +35,98 @@ export interface IslandLandmarksHandle {
   update: (totalTime: number) => void;
 }
 
-function buildSandcastleRuins(): THREE.Group {
-  const group = new THREE.Group();
-  const sandMat = new THREE.MeshStandardMaterial({ color: 0xe3ba76, roughness: 0.9 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: 0xc99c58, roughness: 0.85 });
+const CASTLE_STATION_POS = new THREE.Vector3(11.5, 0, 3.5);
+const SURF_STATION_POS = new THREE.Vector3(-11.5, 0, -0.6);
+const SKY_STATION_POS = new THREE.Vector3(-14.0, 0, 5.5);
+const DEEP_STATION_POS = new THREE.Vector3(17.5, 0, 2.0);
+const SHRINE_POS = new THREE.Vector3(15.0, 0, 12.0);
 
-  // Base mound
-  const mound = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.8, 0.45, 16), sandMat);
-  mound.position.y = 0.22;
-  group.add(mound);
-
-  // Corner turrets
-  const turretOffsets = [
-    [-1.2, -1.0],
-    [1.2, -1.0],
-    [-1.2, 1.0],
-    [1.2, 1.0],
-  ];
-  for (const [tx, tz] of turretOffsets) {
-    const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 1.3, 12), sandMat);
-    tower.position.set(tx, 0.85, tz);
-    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.45, 12), trimMat);
-    cap.position.set(tx, 1.72, tz);
-    group.add(tower, cap);
+/**
+ * Returns the walkable ground / deck / ramp surface elevation at (x, z)
+ * so First-Person Cat smoothly walks up the Driftwood Pier ramp, onto the
+ * Beach Shrine steps, or wades buoyantly through the shallow ocean surf.
+ */
+export function getIslandSurfaceHeight(x: number, z: number): number {
+  // 1. Sky Realm Driftwood Pier deck & sloped south entrance ramp
+  const pierRelX = x - SKY_STATION_POS.x;
+  const pierRelZ = z - SKY_STATION_POS.z;
+  if (Math.abs(pierRelX) <= 1.15) {
+    if (pierRelZ >= -4.05 && pierRelZ <= 0.42) {
+      return 0.41;
+    }
+    if (pierRelZ > 0.42 && pierRelZ <= 1.98) {
+      const t = 1 - (pierRelZ - 0.42) / 1.56;
+      return THREE.MathUtils.clamp(t, 0, 1) * 0.41;
+    }
   }
 
-  // Central keep arch
-  const keep = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 1.2), trimMat);
-  keep.position.set(0, 0.78, -0.5);
-  group.add(keep);
+  // 2. Beach Shrine tiered sandstone terrace steps
+  const shrineRelX = Math.abs(x - SHRINE_POS.x);
+  const shrineRelZ = z - SHRINE_POS.z;
+  if (shrineRelX <= 2.25 && shrineRelZ >= -1.65 && shrineRelZ <= 1.95) {
+    const inner = shrineRelX <= 1.65 && shrineRelZ >= -1.1 && shrineRelZ <= 1.35;
+    return inner ? 0.24 : 0.12;
+  }
 
-  return group;
+  // 3. Shallow coastal wading water lifts eye baseline cleanly above gentle waves
+  if (z < -2.35) {
+    return 0.08;
+  }
+  return 0;
 }
 
 function buildDriftwoodPier(): THREE.Group {
   const group = new THREE.Group();
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0x8b6239, roughness: 0.92 });
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x8b6239, roughness: 0.9 });
+  const rampMat = new THREE.MeshStandardMaterial({ color: 0x9c7246, roughness: 0.92 });
   const postMat = new THREE.MeshStandardMaterial({ color: 0x6c4a28, roughness: 0.95 });
 
-  for (let i = 0; i < 7; i++) {
-    const plank = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.1, 0.48), woodMat);
-    plank.position.set(0, 0.36, -i * 0.56);
-    plank.rotation.y = (i % 2 === 0 ? 1 : -1) * 0.015;
+  // Under-deck longitudinal stringers
+  for (const sx of [-0.72, 0.72]) {
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 4.15), postMat);
+    beam.position.set(sx, 0.26, -1.78);
+    group.add(beam);
+  }
+
+  // Main walkable pier planks (top surface at y = 0.41)
+  for (let i = 0; i < 8; i++) {
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.1, 0.48), woodMat);
+    plank.position.set(0, 0.36, 0.16 - i * 0.56);
+    plank.rotation.y = (i % 2 === 0 ? 1 : -1) * 0.012;
     group.add(plank);
   }
 
-  for (const px of [-0.9, 0.9]) {
-    for (const pz of [-0.2, -1.8, -3.4]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 1.1, 8), postMat);
+  // Sloped landward wooden entrance ramp so Taboon walks smoothly onto the dock
+  const rampLength = 1.56;
+  const rampRise = 0.39;
+  const rampPitch = Math.atan2(rampRise, rampLength);
+  for (const sx of [-0.68, 0.68]) {
+    const rampBeam = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, rampLength + 0.1), postMat);
+    rampBeam.position.set(sx, rampRise * 0.44, 0.42 + rampLength * 0.5);
+    rampBeam.rotation.x = rampPitch;
+    group.add(rampBeam);
+  }
+  for (let i = 0; i < 5; i++) {
+    const t = (i + 0.5) / 5;
+    const rz = 0.42 + t * rampLength;
+    const ry = (1 - t) * rampRise + 0.02;
+    const step = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.08, 0.31), rampMat);
+    step.position.set(0, ry, rz);
+    step.rotation.x = rampPitch;
+    group.add(step);
+  }
+
+  // Pilings (height 1.1 centered at y = 0.35 -> top cleanly at y = 0.90)
+  for (const px of [-0.92, 0.92]) {
+    for (const pz of [-0.15, -1.85, -3.55]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 1.1, 10), postMat);
       post.position.set(px, 0.35, pz);
       group.add(post);
     }
+    // Low entrance bollards flanking the beach ramp
+    const bollard = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.55, 8), postMat);
+    bollard.position.set(px * 1.1, 0.25, 1.88);
+    group.add(bollard);
   }
   return group;
 }
@@ -112,6 +154,7 @@ function buildVolleyballNet(): THREE.Group {
 function buildTidePoolRocks(): THREE.Group {
   const group = new THREE.Group();
   const rockMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.92 });
+  const mossyRockMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.88 });
   const poolMat = new THREE.MeshStandardMaterial({
     color: 0x0ea5e9,
     roughness: 0.18,
@@ -120,17 +163,32 @@ function buildTidePoolRocks(): THREE.Group {
     opacity: 0.82,
   });
 
-  const pool = new THREE.Mesh(new THREE.CircleGeometry(2.2, 20), poolMat);
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(2.05, 24), poolMat);
   pool.rotation.x = -Math.PI / 2;
   pool.position.y = 0.03;
   group.add(pool);
 
-  for (let i = 0; i < 8; i++) {
-    const angle = (i / 8) * Math.PI * 2;
-    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42 + (i % 3) * 0.16, 0), rockMat);
-    rock.position.set(Math.cos(angle) * 2.25, 0.22, Math.sin(angle) * 2.15);
-    rock.scale.y = 0.65;
+  // Scenic crescent of coastal boulders around the northern/back rim ONLY,
+  // keeping the entire southern sandy clearing completely open for Barnacle & Connect-4.
+  const backArcAngles = [-0.16, -0.62, -1.08, -1.57, -2.06, -2.52, -2.98];
+  backArcAngles.forEach((angle, i) => {
+    const radius = 0.44 + (i % 3) * 0.15;
+    const rock = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(radius, 0),
+      i % 2 === 0 ? rockMat : mossyRockMat
+    );
+    rock.position.set(Math.cos(angle) * 2.15, 0.24, Math.sin(angle) * 2.05);
+    rock.scale.set(1.05, 0.68, 0.95);
+    rock.rotation.y = i * 0.9;
     group.add(rock);
+  });
+
+  // Two small low shoreline pebbles flanking the pool edges (well clear of NPC & rack)
+  for (const side of [-1, 1]) {
+    const pebble = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), mossyRockMat);
+    pebble.position.set(side * 2.15, 0.1, 0.45);
+    pebble.scale.set(1.2, 0.48, 0.9);
+    group.add(pebble);
   }
   return group;
 }
@@ -143,19 +201,19 @@ export function buildIslandLandmarks(scene: THREE.Scene): IslandLandmarksHandle 
   const root = new THREE.Group();
   root.name = 'IslandLandmarksRoot';
 
-  const castleStationPos = new THREE.Vector3(11.5, 0, 3.5);
-  const surfStationPos = new THREE.Vector3(-11.5, 0, -0.6);
-  const skyStationPos = new THREE.Vector3(-14.0, 0, 5.5);
-  const deepStationPos = new THREE.Vector3(17.5, 0, 2.0);
-  const shrinePos = new THREE.Vector3(15.0, 0, 12.0);
+  const castleStationPos = CASTLE_STATION_POS.clone();
+  const surfStationPos = SURF_STATION_POS.clone();
+  const skyStationPos = SKY_STATION_POS.clone();
+  const deepStationPos = DEEP_STATION_POS.clone();
+  const shrinePos = SHRINE_POS.clone();
 
-  // 1. Castle Realm (East)
-  const sandcastle = buildSandcastleRuins();
-  sandcastle.position.copy(castleStationPos);
-  root.add(sandcastle);
+  // 1. Castle Realm (East): Majestic Multi-Tiered Sandcastle + Pinchy
+  const majesticCastle = buildMajesticSandcastle();
+  majesticCastle.group.position.copy(castleStationPos);
+  root.add(majesticCastle.group);
 
   const pinchyGroup = buildCrabMesh();
-  pinchyGroup.position.set(castleStationPos.x - 1.3, 0.08, castleStationPos.z + 1.5);
+  pinchyGroup.position.set(castleStationPos.x - 1.9, 0.08, castleStationPos.z + 3.25);
   pinchyGroup.scale.setScalar(1.35);
   root.add(pinchyGroup);
 
@@ -173,23 +231,26 @@ export function buildIslandLandmarks(scene: THREE.Scene): IslandLandmarksHandle 
   inkyGroup.position.set(surfStationPos.x + 1.1, 0.14, surfStationPos.z - 0.6);
   root.add(inkyGroup);
 
-  // 3. Sky Realm (West Driftwood Pier)
+  // 3. Sky Realm (West Walkable Driftwood Pier + Sculpted Captain Squawk)
   const pier = buildDriftwoodPier();
   pier.position.copy(skyStationPos);
   root.add(pier);
 
-  const squawkGroup = buildSeagullMesh();
-  squawkGroup.position.set(skyStationPos.x + 0.9, 1.02, skyStationPos.z - 0.2);
-  squawkGroup.scale.setScalar(1.3);
+  const squawkGroup = buildSeagullMesh({ perched: true, pirateHat: true });
+  // Webbed feet sit flush on top of the right front pier piling (y = 0.90)
+  squawkGroup.position.set(skyStationPos.x + 0.92, 0.9, skyStationPos.z - 0.15);
+  squawkGroup.scale.setScalar(1.35);
+  squawkGroup.rotation.y = -0.35;
   root.add(squawkGroup);
 
-  // 4. Deep Realm (Far East Tide-Pool Cove)
+  // 4. Deep Realm (Far East Tide-Pool Cove: Barnacle cleanly on open southern sand)
   const tidePool = buildTidePoolRocks();
   tidePool.position.copy(deepStationPos);
   root.add(tidePool);
 
   const barnacleAnchor = new THREE.Group();
-  barnacleAnchor.position.set(deepStationPos.x - 1.5, 0, deepStationPos.z + 1.4);
+  barnacleAnchor.position.set(deepStationPos.x - 1.95, 0, deepStationPos.z + 2.05);
+  barnacleAnchor.rotation.y = -0.38;
   barnacleAnchor.add(buildTurtleMesh());
   root.add(barnacleAnchor);
 
@@ -205,7 +266,7 @@ export function buildIslandLandmarks(scene: THREE.Scene): IslandLandmarksHandle 
     [-8.0, 14.5, 1.1],
     [7.5, 14.2, 1.08],
     [19.5, 10.5, 1.2],
-    [18.0, -0.5, 0.95],
+    [20.2, 0.2, 0.95],
   ];
   for (const [px, pz, scale] of palmSpots) {
     const palm = buildPalmTreeMesh();
@@ -227,6 +288,15 @@ export function buildIslandLandmarks(scene: THREE.Scene): IslandLandmarksHandle 
       realmId: 'sand',
     },
     {
+      id: 'npc_water_volleyball',
+      kind: 'npc',
+      label: '[E] Splash & Play Volleyball with Octopus & Shark',
+      position: new THREE.Vector3(-3.8, 0.35, -4.8),
+      radius: 3.9,
+      npcId: 'chompers',
+      realmId: 'surf',
+    },
+    {
       id: 'npc_pinchy',
       kind: 'npc',
       label: '[E] Talk to Pinchy (Castle Realm)',
@@ -240,7 +310,7 @@ export function buildIslandLandmarks(scene: THREE.Scene): IslandLandmarksHandle 
       kind: 'npc',
       label: '[E] Talk to Chompers & Inky (Surf Realm)',
       position: new THREE.Vector3(surfStationPos.x, 0.4, surfStationPos.z + 1.2),
-      radius: 3.4,
+      radius: 3.6,
       npcId: 'chompers',
       realmId: 'surf',
     },
@@ -248,8 +318,8 @@ export function buildIslandLandmarks(scene: THREE.Scene): IslandLandmarksHandle 
       id: 'npc_squawk',
       kind: 'npc',
       label: '[E] Talk to Captain Squawk (Sky Realm)',
-      position: new THREE.Vector3(skyStationPos.x, 0.4, skyStationPos.z + 0.6),
-      radius: 3.2,
+      position: new THREE.Vector3(skyStationPos.x + 0.5, 0.8, skyStationPos.z - 0.15),
+      radius: 3.4,
       npcId: 'squawk',
       realmId: 'sky',
     },
@@ -267,21 +337,28 @@ export function buildIslandLandmarks(scene: THREE.Scene): IslandLandmarksHandle 
       kind: 'shrine',
       label: '[E] Inspect Beach Shrine',
       position: shrinePos.clone(),
-      radius: 3.4,
+      radius: 3.5,
     },
   ];
 
   const colliders = [
-    { id: 'castle_keep', x: castleStationPos.x, z: castleStationPos.z - 0.3, radius: 1.8 },
-    { id: 'tide_pool_center', x: deepStationPos.x, z: deepStationPos.z, radius: 1.5 },
-    { id: 'shrine_pedestal', x: shrinePos.x, z: shrinePos.z, radius: 1.2 },
+    { id: 'castle_keep', x: castleStationPos.x, z: castleStationPos.z - 0.1, radius: 2.75 },
+    { id: 'tide_pool_center', x: deepStationPos.x, z: deepStationPos.z - 0.2, radius: 1.85 },
+    {
+      id: 'barnacle_turtle',
+      x: barnacleAnchor.position.x,
+      z: barnacleAnchor.position.z,
+      radius: 0.65,
+    },
+    { id: 'shrine_pedestal', x: shrinePos.x, z: shrinePos.z + 0.85, radius: 0.95 },
   ];
 
   const update = (totalTime: number) => {
+    majesticCastle.update(totalTime);
     pinchyGroup.position.y = 0.08 + Math.sin(totalTime * 2.2) * 0.015;
     chompersGroup.position.y = 0.2 + Math.sin(totalTime * 1.8) * 0.04;
     inkyGroup.rotation.y = Math.sin(totalTime * 1.1) * 0.2;
-    squawkGroup.rotation.y = Math.sin(totalTime * 0.9) * 0.25;
+    squawkGroup.rotation.y = -0.35 + Math.sin(totalTime * 0.9) * 0.22;
   };
 
   return {

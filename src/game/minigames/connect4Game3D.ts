@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { soundManager } from '../../audio/soundEffects';
+import { buildStarfishMesh } from '../../threeJSAssets/environment/beachSceneryMeshes';
+import { disposeObject3DResources } from '../../threeJSAssets/shared/resourceDisposer';
 import { type CameraGlideTarget } from '../scene/islandInteractionManager';
 import {
   CONNECT4_COLS,
@@ -12,9 +14,83 @@ import {
 } from './connect4Logic';
 import { type MinigameController, type MinigameHudState } from './minigameTypes';
 
+interface FallingToken {
+  mesh: THREE.Group;
+  targetY: number;
+  velocityY: number;
+}
+
+function buildBeachTokenMesh(player: 'cat' | 'turtle'): THREE.Group {
+  const token = new THREE.Group();
+
+  if (player === 'cat') {
+    // Warm cream scallop shell medallion with sculpted coral-orange 5-point Starfish emblem
+    const shellDisc = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.132, 0.132, 0.056, 16),
+      new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.45 })
+    );
+    shellDisc.rotation.x = Math.PI / 2;
+    token.add(shellDisc);
+
+    const rim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.128, 0.016, 8, 18),
+      new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.42 })
+    );
+    token.add(rim);
+
+    // Dual-sided sculpted orange starfish relief so it shines from front & back
+    for (const faceZ of [-0.03, 0.03]) {
+      const star = buildStarfishMesh(0xf97316);
+      star.scale.setScalar(0.92);
+      star.rotation.x = faceZ > 0 ? Math.PI / 2 : -Math.PI / 2;
+      star.position.z = faceZ;
+      token.add(star);
+    }
+  } else {
+    // Sea-glass emerald turquoise medallion with 5-petal Ivory Sand-Dollar blossom emblem
+    const glassDisc = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.132, 0.132, 0.056, 16),
+      new THREE.MeshStandardMaterial({
+        color: 0x0d9488,
+        emissive: 0x0f766e,
+        emissiveIntensity: 0.14,
+        roughness: 0.28,
+        metalness: 0.12,
+      })
+    );
+    glassDisc.rotation.x = Math.PI / 2;
+    token.add(glassDisc);
+
+    const rim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.128, 0.015, 8, 18),
+      new THREE.MeshStandardMaterial({ color: 0x5eead4, roughness: 0.35 })
+    );
+    token.add(rim);
+
+    const petalMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 });
+    const petalGeo = new THREE.SphereGeometry(0.022, 8, 6);
+    for (const faceZ of [-0.032, 0.032]) {
+      const centerDot = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), petalMat);
+      centerDot.position.z = faceZ;
+      token.add(centerDot);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        const petal = new THREE.Mesh(petalGeo, petalMat);
+        petal.scale.set(0.85, 1.55, 0.45);
+        petal.position.set(Math.sin(a) * 0.052, Math.cos(a) * 0.052, faceZ);
+        petal.rotation.z = -a;
+        token.add(petal);
+      }
+    }
+  }
+
+  return token;
+}
+
 /**
- * Deep Realm Mini-Game (Barnacle): 3D Sand Connect-4.
- * 7x6 driftwood & sandstone beach rack with falling shell pieces vs. tactical Turtle AI.
+ * Deep Realm Mini-Game (Barnacle): 3D Beach Island Connect-4.
+ * 7x6 driftwood & bamboo beach rack placed cleanly on open sand clear of tide-pool rocks,
+ * with falling Starfish vs. Sea-Glass Sand-Dollar tokens.
  */
 export class Connect4Game3D implements MinigameController {
   public readonly realmId = 'deep' as const;
@@ -27,6 +103,7 @@ export class Connect4Game3D implements MinigameController {
   private status: 'playing' | 'won' | 'lost' = 'playing';
   private turn: 'cat' | 'turtle' = 'cat';
   private turtleThinkTimer = 0;
+  private fallingTokens: FallingToken[] = [];
 
   private readonly onWin: () => void;
   private readonly onNotify: () => void;
@@ -37,26 +114,63 @@ export class Connect4Game3D implements MinigameController {
     onWin: () => void,
     onNotify: () => void
   ) {
-    this.origin = new THREE.Vector3(deepStationPos.x - 0.5, 0.05, deepStationPos.z + 2.4);
+    // Positioned squarely on flat open southern sand clear of Barnacle & tide-pool rocks
+    this.origin = new THREE.Vector3(deepStationPos.x + 0.65, 0.0, deepStationPos.z + 2.95);
     this.onWin = onWin;
     this.onNotify = onNotify;
     this.group.position.copy(this.origin);
 
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x8b6239, roughness: 0.9 });
-    const base = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.16, 0.35), frameMat);
+    const driftwoodMat = new THREE.MeshStandardMaterial({ color: 0x8b6239, roughness: 0.9 });
+    const bambooMat = new THREE.MeshStandardMaterial({ color: 0xd4a363, roughness: 0.75 });
+    const ropeMat = new THREE.MeshStandardMaterial({ color: 0xe7d3a8, roughness: 0.92 });
+
+    // Wide driftwood beach plinth + decorative starfish at ends
+    const base = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.16, 0.42), driftwoodMat);
     base.position.y = 0.08;
     this.group.add(base);
 
+    for (const side of [-1, 1]) {
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.72), driftwoodMat);
+      foot.position.set(side * 1.24, 0.06, 0);
+      this.group.add(foot);
+    }
+
+    // Bamboo vertical column dividers + rope top/bottom crossbars
     for (let c = 0; c <= CONNECT4_COLS; c++) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.9, 8), frameMat);
-      post.position.set((c - CONNECT4_COLS / 2) * 0.34, 1.05, 0);
+      const isOuter = c === 0 || c === CONNECT4_COLS;
+      const post = new THREE.Mesh(
+        new THREE.CylinderGeometry(isOuter ? 0.052 : 0.028, isOuter ? 0.058 : 0.032, 1.92, 8),
+        isOuter ? driftwoodMat : bambooMat
+      );
+      post.position.set((c - CONNECT4_COLS / 2) * 0.34, 1.06, 0);
       this.group.add(post);
     }
 
+    const topBeam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.044, 0.044, 2.66, 10),
+      driftwoodMat
+    );
+    topBeam.rotation.z = Math.PI / 2;
+    topBeam.position.set(0, 2.02, 0);
+    this.group.add(topBeam);
+
+    for (const side of [-1, 1]) {
+      const rope = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.018, 6, 12), ropeMat);
+      rope.position.set(side * 1.19, 2.0, 0);
+      rope.rotation.y = Math.PI / 4;
+      this.group.add(rope);
+    }
+
+    const cornerStar = buildStarfishMesh(0xf472b6);
+    cornerStar.scale.setScalar(1.3);
+    cornerStar.position.set(-1.24, 0.16, 0.24);
+    cornerStar.rotation.y = 0.4;
+    this.group.add(cornerStar);
+
     const hitMat = new THREE.MeshBasicMaterial({ visible: false });
     for (let c = 0; c < CONNECT4_COLS; c++) {
-      const hit = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.9, 0.4), hitMat);
-      hit.position.set((c - 3) * 0.34, 1.05, 0);
+      const hit = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.92, 0.44), hitMat);
+      hit.position.set((c - 3) * 0.34, 1.06, 0);
       hit.userData.col = c;
       this.colHitboxes.push(hit);
       this.group.add(hit);
@@ -69,8 +183,8 @@ export class Connect4Game3D implements MinigameController {
 
   public getCameraTarget(): CameraGlideTarget {
     return {
-      position: new THREE.Vector3(this.origin.x, 1.35, this.origin.z + 2.95),
-      lookAt: new THREE.Vector3(this.origin.x, 0.95, this.origin.z),
+      position: new THREE.Vector3(this.origin.x, 1.38, this.origin.z + 3.0),
+      lookAt: new THREE.Vector3(this.origin.x, 0.98, this.origin.z),
       fov: 50,
     };
   }
@@ -78,18 +192,18 @@ export class Connect4Game3D implements MinigameController {
   public getHudState(): MinigameHudState {
     return {
       realmId: this.realmId,
-      title: 'Deep Realm — 3D Sand Connect-4',
+      title: 'Deep Realm — 3D Island Connect-4',
       subtitle:
         this.status === 'won'
           ? 'Barnacle nods wisely! You won the Emerald Deep Rune!'
           : this.status === 'lost'
-            ? 'Barnacle connected 4 shells first!'
+            ? 'Barnacle lined up 4 Sand Dollars first!'
             : this.turn === 'turtle'
-              ? 'Barnacle is pondering his next shell...'
-              : 'Drop an orange shell into columns [1]–[7]!',
+              ? 'Barnacle is pondering his next Sand Dollar...'
+              : 'Drop a Starfish Medallion into columns [1]–[7]!',
       controlsHint: 'Click column or press [1]–[7] · [Esc] Exit',
       status: this.status,
-      scoreLabel: this.turn === 'cat' ? 'Your Turn (Orange)' : 'Barnacle’s Turn (Emerald)',
+      scoreLabel: this.turn === 'cat' ? 'Your Turn (Starfish)' : 'Barnacle’s Turn (Sand Dollar)',
       actionButtons:
         this.status === 'playing' && this.turn === 'cat'
           ? Array.from({ length: CONNECT4_COLS }, (_, c) => ({
@@ -106,19 +220,18 @@ export class Connect4Game3D implements MinigameController {
     this.status = 'playing';
     this.turn = 'cat';
     this.turtleThinkTimer = 0;
+    this.fallingTokens = [];
+    disposeObject3DResources(this.piecesGroup);
     this.piecesGroup.clear();
     this.onNotify();
   }
 
   private spawnPieceMesh(row: number, col: number, player: 'cat' | 'turtle'): void {
-    const mat = new THREE.MeshStandardMaterial({
-      color: player === 'cat' ? 0xf59e0b : 0x10b981,
-      roughness: 0.45,
-    });
-    const piece = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.1, 14), mat);
-    piece.rotation.x = Math.PI / 2;
-    piece.position.set((col - 3) * 0.34, 0.28 + row * 0.28, 0);
+    const piece = buildBeachTokenMesh(player);
+    const targetY = 0.29 + row * 0.28;
+    piece.position.set((col - 3) * 0.34, 2.08, 0);
     this.piecesGroup.add(piece);
+    this.fallingTokens.push({ mesh: piece, targetY, velocityY: 0 });
   }
 
   private tryDrop(col: number): void {
@@ -164,7 +277,24 @@ export class Connect4Game3D implements MinigameController {
   }
 
   public update(dt: number): void {
-    if (!this.group.visible || this.status !== 'playing' || this.turn !== 'turtle') return;
+    if (!this.group.visible) return;
+
+    // Smooth gravity drop + settle bounce for newly dropped beach tokens
+    for (let i = this.fallingTokens.length - 1; i >= 0; i--) {
+      const f = this.fallingTokens[i];
+      f.velocityY -= 14.5 * dt;
+      f.mesh.position.y += f.velocityY * dt;
+      if (f.mesh.position.y <= f.targetY) {
+        f.mesh.position.y = f.targetY;
+        if (Math.abs(f.velocityY) > 1.4) {
+          f.velocityY = -f.velocityY * 0.24;
+        } else {
+          this.fallingTokens.splice(i, 1);
+        }
+      }
+    }
+
+    if (this.status !== 'playing' || this.turn !== 'turtle') return;
     this.turtleThinkTimer -= dt;
     if (this.turtleThinkTimer <= 0) {
       const col = pickTurtleConnect4Move(this.board);

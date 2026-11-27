@@ -31,7 +31,7 @@ export class ShellShuffle3D implements MinigameController {
     onWin: () => void,
     onNotify: () => void
   ) {
-    this.origin = new THREE.Vector3(castleStationPos.x, 0.08, castleStationPos.z + 2.4);
+    this.origin = new THREE.Vector3(castleStationPos.x + 0.55, 0.08, castleStationPos.z + 3.65);
     this.onWin = onWin;
     this.onNotify = onNotify;
     this.group.position.copy(this.origin);
