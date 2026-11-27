@@ -5,14 +5,123 @@ import { type MinigameController, type MinigameHudState } from './minigameTypes'
 
 const CONCH_COLORS = [0xf43f5e, 0xf59e0b, 0x38bdf8, 0xa855f7];
 
+interface BuiltConchShell {
+  group: THREE.Group;
+  glowMaterials: THREE.MeshStandardMaterial[];
+  baseY: number;
+}
+
+/**
+ * Builds a sculpted 3D tropical Queen Conch shell with ascending spiral spire whorls,
+ * shoulder crown nodules, and a flared glossy pearlescent aperture lip.
+ */
+function buildMusicalConchMesh(colorHex: number, conchIndex: number): BuiltConchShell {
+  const group = new THREE.Group();
+  group.name = `MusicalConch_${conchIndex}`;
+  group.userData.conchIndex = conchIndex;
+
+  const shellMat = new THREE.MeshStandardMaterial({
+    color: colorHex,
+    emissive: colorHex,
+    emissiveIntensity: 0.14,
+    roughness: 0.36,
+    metalness: 0.08,
+  });
+  const lipMat = new THREE.MeshStandardMaterial({
+    color: 0xfff1f2,
+    emissive: colorHex,
+    emissiveIntensity: 0.18,
+    roughness: 0.24,
+    metalness: 0.12,
+    side: THREE.DoubleSide,
+  });
+  const innerMat = new THREE.MeshStandardMaterial({
+    color: 0x451a2b,
+    roughness: 0.72,
+  });
+
+  // Main bulbous body whorl
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 12), shellMat);
+  body.scale.set(1.22, 0.88, 0.92);
+  body.position.set(-0.02, 0, 0);
+  group.add(body);
+
+  // Tapered siphonal canal tip pointing left-down
+  const canal = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.17, 10), shellMat);
+  canal.rotation.z = Math.PI / 2 + 0.14;
+  canal.position.set(-0.2, -0.025, 0.01);
+  group.add(canal);
+
+  // 4 ascending spiral spire whorls tapering to an apex on the right
+  const whorls: Array<[number, number, number]> = [
+    [0.105, 0.095, 0.025],
+    [0.175, 0.072, 0.045],
+    [0.23, 0.05, 0.062],
+    [0.272, 0.032, 0.076],
+  ];
+  for (const [wx, wr, wy] of whorls) {
+    const whorl = new THREE.Mesh(new THREE.SphereGeometry(wr, 12, 10), shellMat);
+    whorl.scale.set(0.95, 0.92, 0.92);
+    whorl.position.set(wx, wy, 0);
+    group.add(whorl);
+  }
+  const apex = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.075, 8), lipMat);
+  apex.rotation.z = -Math.PI / 2 + 0.28;
+  apex.position.set(0.312, 0.088, 0);
+  group.add(apex);
+
+  // Iconic queen-conch shoulder crown spines encircling the main ridge
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const spine = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.062, 6), lipMat);
+    spine.position.set(0.06, Math.cos(a) * 0.115, Math.sin(a) * 0.115);
+    spine.rotation.x = a;
+    spine.rotation.z = -0.35;
+    group.add(spine);
+  }
+
+  // Flared glossy aperture wing + recessed shell opening facing the camera
+  const lipWing = new THREE.Mesh(
+    new THREE.SphereGeometry(0.135, 14, 10, 0, Math.PI, 0, Math.PI),
+    lipMat
+  );
+  lipWing.scale.set(1.18, 0.92, 0.42);
+  lipWing.position.set(-0.03, -0.02, 0.092);
+  lipWing.rotation.y = 0.12;
+  group.add(lipWing);
+
+  const cavity = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 8), innerMat);
+  cavity.scale.set(1.3, 0.56, 0.35);
+  cavity.position.set(-0.04, -0.028, 0.115);
+  group.add(cavity);
+
+  // Invisible click hitbox covering the entire sculpted conch
+  const hitProxy = new THREE.Mesh(
+    new THREE.SphereGeometry(0.24, 8, 8),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  hitProxy.userData.conchIndex = conchIndex;
+  group.add(hitProxy);
+
+  group.traverse((obj) => {
+    obj.userData.conchIndex = conchIndex;
+  });
+
+  // Gentle coastal tilt so the flared glossy opening & spiral spire read clearly from the pier camera
+  group.rotation.set(-0.22, -0.35, 0.18);
+
+  return { group, glowMaterials: [shellMat, lipMat], baseY: 0.16 };
+}
+
 /**
  * Sky Realm Mini-Game (Captain Squawk): 3D Conch Shell Melody.
- * 4 glowing conches on the driftwood pier; repeat 3 escalating audio-visual note patterns.
+ * 4 sculpted spiral conch shells on the driftwood pier with generous round pauses
+ * and glowing audio-visual melody playback.
  */
 export class ConchMelody3D implements MinigameController {
   public readonly realmId = 'sky' as const;
   private readonly group = new THREE.Group();
-  private readonly conches: THREE.Mesh[] = [];
+  private readonly conches: BuiltConchShell[] = [];
   private readonly origin: THREE.Vector3;
 
   private round = 1;
@@ -21,8 +130,9 @@ export class ConchMelody3D implements MinigameController {
   private playbackIdx = 0;
   private inputIdx = 0;
   private playbackTimer = 0;
+  private roundPauseTimer = 0;
   private glowTimers = [0, 0, 0, 0];
-  private phase: 'playing_seq' | 'listening' | 'won' | 'lost' = 'playing_seq';
+  private phase: 'playing_seq' | 'listening' | 'round_clear' | 'won' | 'lost' = 'playing_seq';
 
   private readonly onWin: () => void;
   private readonly onNotify: () => void;
@@ -33,24 +143,16 @@ export class ConchMelody3D implements MinigameController {
     onWin: () => void,
     onNotify: () => void
   ) {
-    this.origin = new THREE.Vector3(skyStationPos.x, 0.44, skyStationPos.z - 0.8);
+    this.origin = new THREE.Vector3(skyStationPos.x, 0.43, skyStationPos.z - 0.85);
     this.onWin = onWin;
     this.onNotify = onNotify;
     this.group.position.copy(this.origin);
 
     for (let i = 0; i < 4; i++) {
-      const mat = new THREE.MeshStandardMaterial({
-        color: CONCH_COLORS[i],
-        emissive: CONCH_COLORS[i],
-        emissiveIntensity: 0.15,
-        roughness: 0.35,
-      });
-      const conch = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.38, 12), mat);
-      conch.rotation.z = Math.PI * 0.35;
-      conch.position.set((i - 1.5) * 0.52, 0.18, 0);
-      conch.userData.conchIndex = i;
-      this.conches.push(conch);
-      this.group.add(conch);
+      const built = buildMusicalConchMesh(CONCH_COLORS[i], i);
+      built.group.position.set((i - 1.5) * 0.56, built.baseY, 0);
+      this.conches.push(built);
+      this.group.add(built.group);
     }
 
     this.group.visible = false;
@@ -59,8 +161,8 @@ export class ConchMelody3D implements MinigameController {
 
   public getCameraTarget(): CameraGlideTarget {
     return {
-      position: new THREE.Vector3(this.origin.x, 1.5, this.origin.z + 2.2),
-      lookAt: new THREE.Vector3(this.origin.x, 0.55, this.origin.z),
+      position: new THREE.Vector3(this.origin.x, 1.52, this.origin.z + 2.25),
+      lookAt: new THREE.Vector3(this.origin.x, 0.56, this.origin.z),
       fov: 50,
     };
   }
@@ -70,13 +172,15 @@ export class ConchMelody3D implements MinigameController {
       realmId: this.realmId,
       title: 'Sky Realm — Conch Shell Melody',
       subtitle:
-        this.phase === 'playing_seq'
-          ? 'Listen closely to Captain Squawk’s conch tune...'
-          : this.phase === 'listening'
-            ? `Repeat the melody (${this.inputIdx}/${this.sequence.length}) using [1]-[4] or clicking conches!`
-            : this.phase === 'won'
-              ? 'Squawk salutes! You won the Pearl Sky Rune!'
-              : 'Off-key note! Captain Squawk squawks in dismay.',
+        this.phase === 'round_clear'
+          ? `✨ Purr-fect! Take a breath — Melody ${this.round + 1} coming up...`
+          : this.phase === 'playing_seq'
+            ? 'Listen closely to Captain Squawk’s conch tune...'
+            : this.phase === 'listening'
+              ? `Repeat the melody (${this.inputIdx}/${this.sequence.length}) using [1]-[4] or clicking conches!`
+              : this.phase === 'won'
+                ? 'Squawk salutes! You won the Pearl Sky Rune!'
+                : 'Off-key note! Captain Squawk squawks in dismay.',
       controlsHint: 'Click conches or press [1] [2] [3] [4] · [Esc] Exit',
       status: this.phase === 'won' ? 'won' : this.phase === 'lost' ? 'lost' : 'playing',
       scoreLabel: `Melody ${this.round} / ${this.maxRounds}`,
@@ -95,6 +199,7 @@ export class ConchMelody3D implements MinigameController {
   public start(): void {
     this.group.visible = true;
     this.round = 1;
+    this.roundPauseTimer = 0;
     this.startRound();
   }
 
@@ -103,13 +208,14 @@ export class ConchMelody3D implements MinigameController {
     this.sequence = Array.from({ length: len }, () => Math.floor(Math.random() * 4));
     this.playbackIdx = 0;
     this.inputIdx = 0;
-    this.playbackTimer = 0.5;
+    // Generous lead-in pause before playing the first conch note
+    this.playbackTimer = 0.95;
     this.phase = 'playing_seq';
     this.onNotify();
   }
 
   private pulseConch(idx: number): void {
-    this.glowTimers[idx] = 0.36;
+    this.glowTimers[idx] = 0.44;
     soundManager.playConchNote(idx);
   }
 
@@ -124,9 +230,9 @@ export class ConchMelody3D implements MinigameController {
           soundManager.playRuneChime(3);
           this.onWin();
         } else {
-          this.round++;
-          this.startRound();
-          return;
+          // Comfortable breathing room between rounds so notes never blur together
+          this.phase = 'round_clear';
+          this.roundPauseTimer = 1.75;
         }
       }
     } else {
@@ -151,17 +257,36 @@ export class ConchMelody3D implements MinigameController {
 
   public handlePointerClick(raycaster: THREE.Raycaster): void {
     if (this.phase !== 'listening') return;
-    const hits = raycaster.intersectObjects(this.conches, false);
+    const roots = this.conches.map((c) => c.group);
+    const hits = raycaster.intersectObjects(roots, true);
     if (hits.length === 0) return;
-    this.handleNoteInput(hits[0].object.userData.conchIndex as number);
+    const idx = hits[0].object.userData.conchIndex;
+    if (typeof idx === 'number') {
+      this.handleNoteInput(idx);
+    }
   }
 
   public update(dt: number): void {
     if (!this.group.visible) return;
     for (let i = 0; i < 4; i++) {
       this.glowTimers[i] = Math.max(0, this.glowTimers[i] - dt);
-      const mat = this.conches[i].material as THREE.MeshStandardMaterial;
-      mat.emissiveIntensity = this.glowTimers[i] > 0 ? 1.2 : 0.15;
+      const active = this.glowTimers[i] / 0.44;
+      const pulse = Math.sin(active * Math.PI);
+      const conch = this.conches[i];
+      conch.group.position.y = conch.baseY + pulse * 0.1;
+      conch.group.scale.setScalar(1 + pulse * 0.12);
+      for (const mat of conch.glowMaterials) {
+        mat.emissiveIntensity = 0.15 + pulse * 1.15;
+      }
+    }
+
+    if (this.phase === 'round_clear') {
+      this.roundPauseTimer -= dt;
+      if (this.roundPauseTimer <= 0) {
+        this.round++;
+        this.startRound();
+      }
+      return;
     }
 
     if (this.phase === 'playing_seq') {
@@ -170,7 +295,7 @@ export class ConchMelody3D implements MinigameController {
         if (this.playbackIdx < this.sequence.length) {
           this.pulseConch(this.sequence[this.playbackIdx]);
           this.playbackIdx++;
-          this.playbackTimer = 0.55;
+          this.playbackTimer = 0.68;
         } else {
           this.phase = 'listening';
           this.onNotify();
