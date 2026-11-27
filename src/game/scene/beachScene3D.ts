@@ -463,10 +463,14 @@ export class BeachScene3D {
   }
   public startMinigame(realmId: RealmId): boolean {
     this.fpCat.setInputPaused(true);
+    this.fpCat.setViewmodelVisible(false);
     return this.island.startMinigame(realmId, this.camera);
   }
   public exitMinigame() {
     this.island.exitMinigame(this.camera, this.fpCat, this.cameraMode === 'firstPersonCat');
+    if (this.cameraMode === 'firstPersonCat') {
+      this.fpCat.setViewmodelVisible(true);
+    }
   }
   public handleMinigameKeyDown(e: KeyboardEvent) {
     this.island.minigames.handleKeyDown(e);

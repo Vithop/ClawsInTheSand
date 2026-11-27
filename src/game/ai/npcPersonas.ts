@@ -41,13 +41,14 @@ export const NPC_PROFILES: Record<NpcId, NpcProfile> = {
   },
   chompers: {
     id: 'chompers',
-    name: 'Chompers & Inky',
-    emoji: '🦈',
+    name: 'Sammy & Pip',
+    emoji: '🦭',
     realmId: 'surf',
-    role: 'Surf Duo · Surf Realm',
+    role: 'Seal & Beach Mouse · Surf Realm',
     voicePrompt:
-      'You are Chompers the chill surfer shark and Inky the octopus, guarding the Beach Volleyball Rally in the shallows.',
-    greeting: 'Sup, kitty! The surf is righteous—up for a 5-point volleyball rally?',
+      'You are Sammy the playful harbor seal and Pip the nimble beach mouse, hosting Pong-style Beach Volleyball on the sand court while the shark and octopus swim offshore.',
+    greeting:
+      'Arf-squeak! Ready for 5-point Pong-style Beach Volleyball? Keep it inside the white ropes!',
   },
   squawk: {
     id: 'squawk',

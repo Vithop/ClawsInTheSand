@@ -55,8 +55,8 @@ export const REALM_METADATA: Record<RealmId, RealmMetadata> = {
     name: 'Surf Realm',
     runeName: 'Azure Surf Rune',
     npcId: 'chompers',
-    npcName: 'Chompers & Inky',
-    minigameTitle: 'Beach Volleyball Rally',
+    npcName: 'Sammy & Pip',
+    minigameTitle: 'Beach Volleyball Pong',
     colorHex: '#38bdf8',
   },
   sky: {

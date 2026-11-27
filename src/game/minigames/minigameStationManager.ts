@@ -14,7 +14,11 @@ export class MinigameStationManager {
   private onHudChange?: (hud: MinigameHudState | null) => void;
   private onWinRealm?: (realm: RealmId) => void;
 
-  constructor(scene: THREE.Scene, landmarks: IslandLandmarksHandle) {
+  constructor(
+    scene: THREE.Scene,
+    landmarks: IslandLandmarksHandle,
+    getCarriedKittenCount: () => number = () => 0
+  ) {
     const notify = () => {
       this.onHudChange?.(this.activeStation ? this.activeStation.getHudState() : null);
     };
@@ -25,7 +29,15 @@ export class MinigameStationManager {
 
     this.stations = {
       castle: new ShellShuffle3D(scene, landmarks.castleStationPos, makeWin('castle'), notify),
-      surf: new BeachVolleyball3D(scene, landmarks.surfStationPos, makeWin('surf'), notify),
+      surf: new BeachVolleyball3D(
+        scene,
+        landmarks.surfStationPos,
+        landmarks.sealGroup,
+        landmarks.mouseGroup,
+        getCarriedKittenCount,
+        makeWin('surf'),
+        notify
+      ),
       sky: new ConchMelody3D(scene, landmarks.skyStationPos, makeWin('sky'), notify),
       deep: new Connect4Game3D(scene, landmarks.deepStationPos, makeWin('deep'), notify),
     };

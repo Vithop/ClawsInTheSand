@@ -320,6 +320,10 @@ export class FirstPersonCatController {
     }
   }
 
+  public setViewmodelVisible(visible: boolean): void {
+    this.fpPawsGroup.visible = this.active && visible;
+  }
+
   public getPosition(out = new THREE.Vector3()): THREE.Vector3 {
     return out.copy(this.position);
   }
