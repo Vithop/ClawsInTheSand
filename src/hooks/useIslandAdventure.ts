@@ -105,7 +105,7 @@ export function useIslandAdventure({
       setWorldProgress((prev) => {
         const next = findKitten(prev, kittenId);
         setBannerNotice(
-          `🐾 Kitten #${next.kittensFound.length}/${ALL_KITTENS.length} hopped over to the Beach Shrine!`
+          `🐾 Kitten #${next.kittensFound.length}/${ALL_KITTENS.length} hopped onto your back and is clinging tightly!`
         );
         return next;
       });

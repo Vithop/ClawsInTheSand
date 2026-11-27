@@ -143,12 +143,26 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
         )}
       </div>
 
-      {/* Center / Top Toast Notice */}
-      {!photoMode && bannerNotice && (
+      {/* Center / Top Toast Notice (hidden during active minigame so it never overlaps MinigameStationHud) */}
+      {!photoMode && !activeMinigameId && bannerNotice && (
         <div className="mx-auto mt-2 max-w-md rounded-full bg-amber-950/85 text-amber-100 px-4 py-1.5 text-xs sm:text-sm font-medium shadow-lg text-center">
           {bannerNotice}
         </div>
       )}
+
+      {/* Piggyback Kittens Indicator in First-Person Cat POV */}
+      {!photoMode &&
+        cameraMode === 'firstPersonCat' &&
+        !activeMinigameId &&
+        worldProgress.kittensFound.length > 0 && (
+          <div
+            data-testid="piggyback-kittens-badge"
+            className="mx-auto mt-1.5 rounded-full bg-amber-100/90 border border-amber-400/75 text-amber-950 px-3.5 py-1 text-xs font-bold shadow-md"
+          >
+            🐱 Carrying {worldProgress.kittensFound.length}/5 kitten
+            {worldProgress.kittensFound.length === 1 ? '' : 's'} on your back
+          </div>
+        )}
 
       {/* Bottom Row: Contextual [E] Prompt, FP Controls Hint, Non-overlapping Action Pills, Mobile Notice */}
       <div className="mt-auto flex flex-col items-center gap-2">

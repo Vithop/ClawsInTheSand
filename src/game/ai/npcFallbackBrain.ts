@@ -39,7 +39,7 @@ export function generateFallbackNpcReply(
   }
 
   if (msg.includes('kitten') || msg.includes('scout') || msg.includes('cat')) {
-    return `I spotted ${ALL_KITTENS.length - progress.kittensFound.length} escaped kittens still hiding near dunes, palm roots, and the pier—pet them and they hop straight to the North-East Beach Shrine!`;
+    return `I spotted ${ALL_KITTENS.length - progress.kittensFound.length} escaped kittens still hiding near dunes, palm roots, and the pier—scoop them up and carry them piggyback on your back!`;
   }
 
   if (

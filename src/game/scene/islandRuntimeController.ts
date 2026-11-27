@@ -41,8 +41,10 @@ export class IslandRuntimeController {
     onEmitSand?: (pos: THREE.Vector3, dir: THREE.Vector3, count: number) => void
   ) {
     this.landmarks = buildIslandLandmarks(scene);
-    this.minigames = new MinigameStationManager(scene, this.landmarks);
-    this.shrine = buildBeachShrineAndKittens(scene, this.landmarks.shrineAnchor);
+    this.shrine = buildBeachShrineAndKittens(scene, this.landmarks.shrineAnchor, camera);
+    this.minigames = new MinigameStationManager(scene, this.landmarks, () =>
+      this.shrine.getCarriedKittenCount()
+    );
     this.landmarks.interactables.push(...this.shrine.kittenInteractables);
     this.sandMenu = new SandMenuStage3D(scene, camera, env, isSoftwareGl, onEmitSand);
   }
@@ -123,7 +125,9 @@ export class IslandRuntimeController {
     aspect = 1.6
   ): void {
     this.landmarks.update(totalTime);
-    this.shrine.update(dt, totalTime);
+    const showPiggyback =
+      isFirstPerson && !this.cameraGlide.isGliding() && this.minigames.getActiveRealm() === null;
+    this.shrine.update(dt, totalTime, showPiggyback);
     this.sandMenu.update(camera, dt, totalTime, aspect);
     this.cameraGlide.update(camera, dt);
     this.minigames.update(dt, totalTime);

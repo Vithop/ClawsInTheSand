@@ -1,5 +1,8 @@
 import * as THREE from 'three';
-import { buildKittenSouvenirGroup } from '../characters/kitten/kittenSouvenirBuilder';
+import {
+  buildKittenSouvenirGroup,
+  type KittenRigController,
+} from '../characters/kitten/kittenSouvenirBuilder';
 import { GeometryBatchCollector } from '../shared/geometryBatcher';
 import { buildStarfishMesh } from './beachSceneryMeshes';
 import {
@@ -15,16 +18,17 @@ import { type IslandInteractable } from './islandLandmarks';
 interface KittenInstance {
   id: KittenId;
   group: THREE.Group;
+  rig: KittenRigController;
   hidePos: THREE.Vector3;
-  shrinePos: THREE.Vector3;
   found: boolean;
-  hopProgress: number;
+  mountSlot: number;
 }
 
 export interface BeachShrineHandle {
   kittenInteractables: IslandInteractable[];
+  getCarriedKittenCount: () => number;
   syncProgress: (progress: WorldProgressState) => void;
-  update: (dt: number, totalTime: number) => void;
+  update: (dt: number, totalTime: number, showPiggyback?: boolean) => void;
 }
 
 const KITTEN_SPOTS: Record<KittenId, [number, number]> = {
@@ -34,6 +38,33 @@ const KITTEN_SPOTS: Record<KittenId, [number, number]> = {
   kitten_surf: [-9.2, 2.2],
   kitten_tidepool: [19.8, 5.8],
 };
+
+// Camera-relative shoulder & back piggyback perches so Taboon visibly carries rescued kittens
+// along her shoulders/back like a mama cat without obstructing center vision.
+const PIGGYBACK_SLOTS: ReadonlyArray<{ pos: [number, number, number]; rotY: number }> = [
+  { pos: [-0.32, -0.17, -0.38], rotY: Math.PI + 0.78 },
+  { pos: [0.32, -0.17, -0.38], rotY: Math.PI - 0.78 },
+  { pos: [-0.38, -0.08, -0.43], rotY: Math.PI + 0.65 },
+  { pos: [0.38, -0.08, -0.43], rotY: Math.PI - 0.65 },
+  { pos: [-0.31, 0.01, -0.47], rotY: Math.PI + 0.55 },
+];
+
+function applyPiggybackClingPose(rig: KittenRigController, totalTime: number, idx: number): void {
+  const sway = Math.sin(totalTime * 2.5 + idx * 1.4);
+  rig.kittenGroup.position.set(0, 0, 0);
+  rig.kittenGroup.rotation.set(0, 0, 0);
+  rig.torsoGroup.position.set(0, sway * 0.006, 0);
+  rig.torsoGroup.rotation.set(0.28, 0, sway * 0.04);
+  rig.headGroup.position.set(0, 0.195, 0.075);
+  rig.headGroup.rotation.set(-0.18, Math.sin(totalTime * 1.7 + idx) * 0.12, sway * 0.05);
+
+  // Front paws stretch forward clinging snugly onto Mama Taboon's shoulder fur
+  rig.frontLeftLeg.rotation.set(-1.18, 0, 0.16);
+  rig.frontRightLeg.rotation.set(-1.18, 0, -0.16);
+  rig.backLeftLeg.rotation.set(-0.82, 0.22, 0.18);
+  rig.backRightLeg.rotation.set(-0.82, -0.22, -0.18);
+  rig.tailGroup.rotation.set(-0.25, Math.sin(totalTime * 3.4 + idx) * 0.28, 0);
+}
 
 function buildSculptedTempleShrine(shrineAnchor: THREE.Group): void {
   const batch = new GeometryBatchCollector();
@@ -58,7 +89,7 @@ function buildSculptedTempleShrine(shrineAnchor: THREE.Group): void {
     position: [0, 0.28, 0.0],
   });
 
-  // 4 Fluted Sandstone Columns (outer sentinels + tall inner sanctum columns)
+  // 4 Fluted Sandstone Columns
   const colSpecs: Array<[number, number, number]> = [
     [-1.45, 1.95, 0.2],
     [1.45, 1.95, 0.2],
@@ -94,13 +125,12 @@ function buildSculptedTempleShrine(shrineAnchor: THREE.Group): void {
       rotation: [0, Math.PI / 4, side * -0.1],
     });
   }
-  // Golden Sun-Shell Medallion centered in the pediment
   batch.add(new THREE.CylinderGeometry(0.24, 0.24, 0.14, 14), goldInlayMat, 'ShrineGold', {
     position: [0, 3.12, 0.32],
     rotation: [Math.PI / 2, 0, 0],
   });
 
-  // Ornate Stepped Sandstone & Coral Rune Altar (replaces flat pink cylinder)
+  // Ornate Stepped Sandstone & Coral Rune Altar
   batch.add(new THREE.CylinderGeometry(0.76, 0.92, 0.18, 8), carvedTrimMat, 'ShrineTrim', {
     position: [0, 0.33, 0.85],
   });
@@ -115,7 +145,6 @@ function buildSculptedTempleShrine(shrineAnchor: THREE.Group): void {
     rotation: [Math.PI / 2, 0, 0],
   });
 
-  // Delicate coral branch clusters flanking the altar foot
   for (const side of [-1, 1]) {
     batch.add(new THREE.CylinderGeometry(0.035, 0.06, 0.36, 7), coralAccentMat, 'ShrineCoral', {
       position: [side * 0.88, 0.42, 0.92],
@@ -137,12 +166,14 @@ function buildSculptedTempleShrine(shrineAnchor: THREE.Group): void {
 }
 
 /**
- * Builds the 5 hidden escaped kittens, the sculpted Sandstone & Coral Cat-Kingdom Shrine
- * with 5 Shell Rune sockets, and the Sunken Pirate Treasure Hoard + Royal Cat Crown.
+ * Builds the sculpted Sandstone & Coral Cat-Kingdom Shrine with 5 Shell Rune sockets,
+ * Sunken Pirate Treasure Hoard, and 5 hidden escaped kittens that cling piggyback
+ * onto Taboon's back/shoulders once rescued!
  */
 export function buildBeachShrineAndKittens(
   scene: THREE.Scene,
-  shrineAnchor: THREE.Group
+  shrineAnchor: THREE.Group,
+  camera?: THREE.PerspectiveCamera
 ): BeachShrineHandle {
   buildSculptedTempleShrine(shrineAnchor);
 
@@ -192,42 +223,47 @@ export function buildBeachShrineAndKittens(
   hoardGroup.add(chestBody, goldPile, crown);
   shrineAnchor.add(hoardGroup);
 
-  // 5 Hidden Escaped Kittens
+  // Piggyback anchor attached to Taboon's First-Person camera/shoulders
+  const piggybackAnchor = new THREE.Group();
+  piggybackAnchor.name = 'TaboonPiggybackKittens';
+  piggybackAnchor.visible = false;
+  if (camera) {
+    camera.add(piggybackAnchor);
+  } else {
+    scene.add(piggybackAnchor);
+  }
+
+  // 5 Hidden Escaped Kittens (pure 4-legged kittens without souvenir bowl saucers)
   const kittens: KittenInstance[] = [];
   const kittenInteractables: IslandInteractable[] = [];
-  const shrineWorldPos = shrineAnchor.position;
+  let carriedCount = 0;
 
-  ALL_KITTENS.forEach((id, idx) => {
+  ALL_KITTENS.forEach((id) => {
     const [hx, hz] = KITTEN_SPOTS[id];
-    const hidePos = new THREE.Vector3(hx, 0.06, hz);
-    const angle = ((idx - 2) / 4) * Math.PI * 0.75;
-    const shrinePos = new THREE.Vector3(
-      shrineWorldPos.x + Math.sin(angle) * 2.25,
-      0.06,
-      shrineWorldPos.z + 2.35 + Math.cos(angle) * 0.55
-    );
+    const hidePos = new THREE.Vector3(hx, 0.04, hz);
     const group = new THREE.Group();
     const rig = buildKittenSouvenirGroup(group);
-    rig.setPose('stand');
+    rig.shellGroup.visible = false;
+    rig.setPose('stand', 1, true);
     group.position.copy(hidePos);
-    group.scale.setScalar(1.35);
+    group.scale.setScalar(1.3);
     scene.add(group);
 
     kittens.push({
       id,
       group,
+      rig,
       hidePos,
-      shrinePos,
       found: false,
-      hopProgress: 0,
+      mountSlot: -1,
     });
 
     kittenInteractables.push({
       id,
       kind: 'kitten',
-      label: '[E] Pet Escaped Kitten',
+      label: '[E] Carry Escaped Kitten',
       position: hidePos.clone(),
-      radius: 2.6,
+      radius: 1.65,
     });
   });
 
@@ -241,20 +277,38 @@ export function buildBeachShrineAndKittens(
       mat.emissiveIntensity = socketed ? 1.15 : 0.14;
     }
 
+    let nextSlot = 0;
     for (const k of kittens) {
       const isFound = progress.kittensFound.includes(k.id);
-      if (isFound && !k.found) {
+      if (isFound) {
         k.found = true;
-      } else if (!isFound && k.found) {
+        k.mountSlot = nextSlot;
+        nextSlot++;
+        if (k.group.parent !== piggybackAnchor) {
+          piggybackAnchor.add(k.group);
+        }
+        const slot = PIGGYBACK_SLOTS[Math.min(k.mountSlot, PIGGYBACK_SLOTS.length - 1)];
+        k.group.scale.setScalar(0.37);
+        k.group.position.set(...slot.pos);
+        k.group.rotation.set(0, slot.rotY, 0);
+      } else {
         k.found = false;
-        k.hopProgress = 0;
+        k.mountSlot = -1;
+        if (k.group.parent !== scene) {
+          scene.add(k.group);
+        }
+        k.group.scale.setScalar(1.3);
         k.group.position.copy(k.hidePos);
+        k.group.rotation.set(0, 0, 0);
+        k.rig.setPose('stand', 1, true);
       }
+
       const inter = kittenInteractables.find((i) => i.id === k.id);
       if (inter) {
-        inter.radius = k.found ? 0 : 2.6;
+        inter.radius = k.found ? 0 : 1.65;
       }
     }
+    carriedCount = nextSlot;
 
     if (progress.isKingOfTheBeach) {
       hoardGroup.visible = true;
@@ -266,15 +320,19 @@ export function buildBeachShrineAndKittens(
     }
   };
 
-  const update = (dt: number, totalTime: number) => {
+  const update = (dt: number, totalTime: number, showPiggyback = false) => {
+    piggybackAnchor.visible = showPiggyback && carriedCount > 0;
+
     for (let i = 0; i < kittens.length; i++) {
       const k = kittens[i];
-      if (k.found && k.hopProgress < 1) {
-        k.hopProgress = Math.min(1, k.hopProgress + dt * 0.45);
-        k.group.position.lerpVectors(k.hidePos, k.shrinePos, k.hopProgress);
-        k.group.position.y = 0.06 + Math.abs(Math.sin(k.hopProgress * Math.PI * 5)) * 0.35;
+      if (k.found) {
+        if (piggybackAnchor.visible) {
+          applyPiggybackClingPose(k.rig, totalTime, i);
+        }
       } else {
-        k.group.position.y = 0.06 + Math.abs(Math.sin(totalTime * 2.6 + i)) * 0.06;
+        k.group.position.y = 0.04 + Math.abs(Math.sin(totalTime * 2.6 + i)) * 0.05;
+        k.rig.headGroup.rotation.y = Math.sin(totalTime * 1.6 + i) * 0.28;
+        k.rig.tailGroup.rotation.z = Math.sin(totalTime * 3.8 + i) * 0.25;
       }
     }
 
@@ -289,5 +347,10 @@ export function buildBeachShrineAndKittens(
     }
   };
 
-  return { kittenInteractables, syncProgress, update };
+  return {
+    kittenInteractables,
+    getCarriedKittenCount: () => carriedCount,
+    syncProgress,
+    update,
+  };
 }

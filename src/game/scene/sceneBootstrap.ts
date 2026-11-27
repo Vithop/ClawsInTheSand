@@ -55,6 +55,7 @@ export function createBeachSceneCore(
   const camera = new THREE.PerspectiveCamera(54, aspect, 0.1, 100);
   camera.position.set(0, 1.22, 1.56);
   camera.lookAt(0, 0.32, -0.72);
+  scene.add(camera);
 
   const renderer = new THREE.WebGLRenderer({
     antialias: !isSoftwareGl,
