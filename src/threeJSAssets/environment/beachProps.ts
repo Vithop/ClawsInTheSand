@@ -46,21 +46,21 @@ export function populateBeachProps(scene: THREE.Scene): BeachPropsHandle {
   addPalmTree(scene, 3.4, 2.8);
   addPalmTree(scene, 5.6, 3.6);
 
-  // Decorative Pink Starfish & Sculpted Spiral Conches around the sand board perimeter
-  addStarfish(scene, -1.16, -0.35, 0xf472b6, 0.2);
-  addStarfish(scene, 1.18, 0.22, 0xf9a8d4, -0.5);
-  addStarfish(scene, -1.95, -1.75, 0xec4899, 0.9);
-  addSpiralConch(scene, -1.12, 0.38, 0xfde68a, 0.4);
-  addSpiralConch(scene, 1.14, -0.8, 0xfecdd3, -0.8);
-  addSpiralConch(scene, -1.32, -0.95, 0xfdba74, 1.1);
+  // Decorative Pink Starfish & Sculpted Spiral Conches around the cat-sized sand board perimeter
+  addStarfish(scene, -0.92, -0.26, 0xf472b6, 0.2);
+  addStarfish(scene, 0.94, 0.16, 0xf9a8d4, -0.5);
+  addStarfish(scene, -1.62, -1.52, 0xec4899, 0.9);
+  addSpiralConch(scene, -0.88, 0.3, 0xfde68a, 0.4);
+  addSpiralConch(scene, 0.88, -0.44, 0xfecdd3, -0.8);
+  addSpiralConch(scene, -0.86, -0.62, 0xfdba74, 1.1);
 
   // Playground Beach Ball & Turreted Sandcastle with Gate & Tide-Filled Moat
   const beachBall = buildBeachBallMesh();
-  beachBall.position.set(-1.38, 0.22, -1.25);
+  beachBall.position.set(-1.18, 0.22, -1.04);
   scene.add(beachBall);
 
   const { castle, flagMesh, updateMoatFill } = buildSandcastleMesh();
-  castle.position.set(1.48, 0, -1.42);
+  castle.position.set(1.24, 0, -1.18);
   castle.rotation.y = -0.35;
   scene.add(castle);
 

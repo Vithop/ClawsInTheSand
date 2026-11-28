@@ -1,12 +1,20 @@
 import * as THREE from 'three';
+import { SAND_BOARD_CENTER_Z } from '../../threeJSAssets/environment/sandBoardMeshes';
 
 type SyntheticMouseEvent = MouseEvent & { _syntheticClick?: boolean };
 
-const NEUTRAL_PITCH = 0.5984; // ~34.3° neutral tilt atan2(1.20, 1.76)
+const NEUTRAL_PITCH = 0.625; // ~35.8° zoomed-in neutral tilt framing the cat-sized board & Buster
 const MIN_PITCH = 0.4886; // 28°
 const MAX_PITCH = 1.0123; // 58°
 const MAX_YAW = 0.3142; // 18°
-const ORBIT_RADIUS = 2.1302; // distance to sand board center (0, 0.02, -0.2)
+const ORBIT_RADIUS = 1.72; // zoomed-in distance framing all 9 cells + Buster cleanly
+
+export const BOARD_CAMERA_NEUTRAL_POS = new THREE.Vector3(
+  0,
+  0.02 + ORBIT_RADIUS * Math.sin(NEUTRAL_PITCH),
+  SAND_BOARD_CENTER_Z + ORBIT_RADIUS * Math.cos(NEUTRAL_PITCH)
+);
+export const BOARD_CAMERA_NEUTRAL_LOOK_AT = new THREE.Vector3(0, 0.24, -0.54);
 
 /**
  * Manages bounded board-view pointer drag orbiting, neutral spring-back damping,
@@ -138,8 +146,8 @@ export class BoardOrbitController {
       ORBIT_RADIUS * Math.sin(this.currentPitch) +
       (isInteractive ? mouse.y * 0.02 : 0) +
       impulseY;
-    const camZ = -0.2 + hDist * Math.cos(this.currentYaw);
+    const camZ = SAND_BOARD_CENTER_Z + hDist * Math.cos(this.currentYaw);
     camera.position.set(camX, camY, camZ);
-    camera.lookAt(0, 0.32, -0.72);
+    camera.lookAt(BOARD_CAMERA_NEUTRAL_LOOK_AT);
   }
 }

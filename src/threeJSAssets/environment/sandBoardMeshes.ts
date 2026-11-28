@@ -111,6 +111,11 @@ export function updateParticlePool3D(pool: SandParticlePool3D, dt: number) {
   pool.mesh.visible = anyActive;
 }
 
+export const SAND_BOARD_SIZE = 1.24;
+export const SAND_BOARD_CENTER_Z = -0.2;
+export const SAND_BOARD_CELL_SIZE =
+  ((512 - DynamicSandBoardTexture.PADDING * 2) / 3 / 512) * SAND_BOARD_SIZE;
+
 /**
  * Creates the 3D sand board plane and 9 invisible raycast hitboxes.
  */
@@ -119,7 +124,7 @@ export function buildSandBoardMeshes(
   boardTexture: DynamicSandBoardTexture,
   isSoftwareGl: boolean
 ): { boardPlane: THREE.Mesh; cellBoxes: THREE.Mesh[] } {
-  const size = 1.85;
+  const size = SAND_BOARD_SIZE;
   const geo = new THREE.PlaneGeometry(size, size);
   const mat = new THREE.MeshStandardMaterial({
     map: boardTexture.texture,
@@ -131,7 +136,7 @@ export function buildSandBoardMeshes(
   });
   const boardPlane = new THREE.Mesh(geo, mat);
   boardPlane.rotation.x = -Math.PI / 2;
-  boardPlane.position.set(0, 0.02, -0.2);
+  boardPlane.position.set(0, 0.02, SAND_BOARD_CENTER_Z);
   boardPlane.receiveShadow = !isSoftwareGl;
 
   const cellBoxes: THREE.Mesh[] = [];

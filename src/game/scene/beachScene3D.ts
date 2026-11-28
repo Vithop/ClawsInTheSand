@@ -9,6 +9,7 @@ import {
 } from '../../threeJSAssets/environment/beachEnvironment';
 import { type IslandInteractable } from '../../threeJSAssets/environment/islandLandmarks';
 import {
+  SAND_BOARD_CELL_SIZE,
   buildSandBoardMeshes,
   type SandParticle3D,
 } from '../../threeJSAssets/environment/sandBoardMeshes';
@@ -152,7 +153,7 @@ export class BeachScene3D {
     applySandBoardBumpTexture(this.boardPlane);
     this.scene.add(boardPlane);
 
-    this.hoverIndicator = createCellHoverIndicator(this.scene);
+    this.hoverIndicator = createCellHoverIndicator(this.scene, SAND_BOARD_CELL_SIZE);
     this.cleanupOrbitControls = this.orbit.bind(
       this.renderer.domElement,
       () => this.cameraMode === 'board'
@@ -306,7 +307,7 @@ export class BeachScene3D {
     } else {
       this.dog.triggerPetReaction();
       soundManager.playDogBark();
-      this.emitSandParticles(new THREE.Vector3(0, 0.65, -1.45), new THREE.Vector3(0, 1, 0.3), 10);
+      this.emitSandParticles(new THREE.Vector3(0, 0.65, -1.12), new THREE.Vector3(0, 1, 0.3), 10);
     }
   }
 

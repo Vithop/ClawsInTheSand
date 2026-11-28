@@ -6,9 +6,17 @@ import {
   type BeachEnvironmentController,
   type TimeOfDay,
 } from '../../threeJSAssets/environment/beachEnvironment';
+import {
+  SAND_BOARD_CENTER_Z,
+  SAND_BOARD_SIZE,
+} from '../../threeJSAssets/environment/sandBoardMeshes';
 import { createSandTexture } from '../../threeJSAssets/textures/beachTextures';
 import { type SouvenirType } from '../souvenirs';
-import { type BoardOrbitController } from './boardOrbitController';
+import {
+  BOARD_CAMERA_NEUTRAL_LOOK_AT,
+  BOARD_CAMERA_NEUTRAL_POS,
+  type BoardOrbitController,
+} from './boardOrbitController';
 import { type FirstPersonCatController, type ObstacleCollider } from './firstPersonCatController';
 import { type IslandRuntimeController } from './islandRuntimeController';
 import { type SandEffectsController, type TideWavePhase } from './sandEffectsController';
@@ -68,8 +76,8 @@ export function createBeachSceneCore(
   const scene = new THREE.Scene();
   const aspect = container.clientWidth / (container.clientHeight || 1);
   const camera = new THREE.PerspectiveCamera(54, aspect, 0.1, 100);
-  camera.position.set(0, 1.22, 1.56);
-  camera.lookAt(0, 0.32, -0.72);
+  camera.position.copy(BOARD_CAMERA_NEUTRAL_POS);
+  camera.lookAt(BOARD_CAMERA_NEUTRAL_LOOK_AT);
   scene.add(camera);
 
   const renderer = new THREE.WebGLRenderer({
@@ -118,7 +126,7 @@ export function buildDefaultFpColliders(
       radius: 0.32,
       clearanceHeight: 0.34,
     },
-    { id: 'sandcastle', getPosition: (out) => out.set(1.48, 0, -1.42), radius: 0.5 },
+    { id: 'sandcastle', getPosition: (out) => out.set(1.24, 0, -1.18), radius: 0.48 },
     {
       id: 'crab',
       getPosition: (out) => out.copy(env.crabGroup.position),
@@ -184,9 +192,22 @@ export function transitionCameraMode(params: {
     fpCat.deactivate();
     catPaws.group.visible = true;
     orbit.resetToNeutral();
-    camera.position.set(0, 1.22, 1.56);
-    camera.lookAt(0, 0.32, -0.72);
     params.onResizeBoard();
+    if (prevMode === 'firstPersonCat') {
+      // Smoothly zoom from Taboon's free-roam stance into the cat-sized sand board
+      island.glideCameraTo(
+        camera,
+        {
+          position: BOARD_CAMERA_NEUTRAL_POS.clone(),
+          lookAt: BOARD_CAMERA_NEUTRAL_LOOK_AT.clone(),
+          fov: computeResponsiveBoardFov(aspect),
+        },
+        0.42
+      );
+    } else {
+      camera.position.copy(BOARD_CAMERA_NEUTRAL_POS);
+      camera.lookAt(BOARD_CAMERA_NEUTRAL_LOOK_AT);
+    }
   }
 }
 
@@ -198,12 +219,12 @@ export function computeCellWorldPos(
 ): THREE.Vector3 {
   const safeIdx = Math.max(0, Math.min(8, Math.trunc(index)));
   if (cellBoxes[safeIdx]) return out.copy(cellBoxes[safeIdx].position);
-  const size = 1.85;
+  const size = SAND_BOARD_SIZE;
   const { x, y } = boardTexture.getCellCenter(safeIdx);
   return out.set(
     (x / boardTexture.size - 0.5) * size,
     0.03,
-    -0.2 + (y / boardTexture.size - 0.5) * size
+    SAND_BOARD_CENTER_Z + (y / boardTexture.size - 0.5) * size
   );
 }
 

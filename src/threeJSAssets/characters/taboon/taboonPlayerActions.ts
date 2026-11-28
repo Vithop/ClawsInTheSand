@@ -24,20 +24,20 @@ export type TaboonFpPhase =
   | 'kitten_reach'
   | 'kitten_watch';
 
-export const UPPER_ARM_LEN = 0.36;
-export const FOREARM_LEN = 0.38;
-export const REST_PAW_LEFT = new THREE.Vector3(-0.68, 0.08, 0.48);
-export const REST_PAW_RIGHT = new THREE.Vector3(0.68, 0.08, 0.48);
-export const SHOULDER_LEFT = new THREE.Vector3(-0.56, 0.38, 1.08);
-export const SHOULDER_RIGHT = new THREE.Vector3(0.56, 0.38, 1.08);
+export const UPPER_ARM_LEN = 0.27;
+export const FOREARM_LEN = 0.29;
+export const REST_PAW_LEFT = new THREE.Vector3(-0.46, 0.06, 0.34);
+export const REST_PAW_RIGHT = new THREE.Vector3(0.46, 0.06, 0.34);
+export const SHOULDER_LEFT = new THREE.Vector3(-0.38, 0.28, 0.78);
+export const SHOULDER_RIGHT = new THREE.Vector3(0.38, 0.28, 0.78);
 
 const _wristTarget = new THREE.Vector3();
-const _wristOffset = new THREE.Vector3(0, 0.06, 0.07);
-const _poleRight = new THREE.Vector3(-0.18, -0.55, 0.65);
-const _poleLeft = new THREE.Vector3(0.18, -0.55, 0.65);
+const _wristOffset = new THREE.Vector3(0, 0.045, 0.05);
+const _poleRight = new THREE.Vector3(-0.14, -0.42, 0.5);
+const _poleLeft = new THREE.Vector3(0.14, -0.42, 0.5);
 const _worldTmp = new THREE.Vector3();
-const MOUTH_LEFT = new THREE.Vector3(-0.21, 0.54, 0.68);
-const MOUTH_RIGHT = new THREE.Vector3(0.21, 0.54, 0.68);
+const MOUTH_LEFT = new THREE.Vector3(-0.15, 0.42, 0.5);
+const MOUTH_RIGHT = new THREE.Vector3(0.15, 0.42, 0.5);
 const _grabL = new THREE.Vector3();
 const _grabR = new THREE.Vector3();
 
@@ -265,7 +265,7 @@ export function stepTaboonFpAction(
         s.phaseTimer = 0;
         s.phaseDuration = 0.28;
         s.startPos.copy(rig.rightPaw.position);
-        s.targetPos.set(s.cellWorldPos.x - 0.22, 0.35, s.cellWorldPos.z - 0.22);
+        s.targetPos.set(s.cellWorldPos.x - 0.15, 0.28, s.cellWorldPos.z - 0.15);
       }
       return { done: false, resetAfterEat: false };
     }
@@ -278,7 +278,7 @@ export function stepTaboonFpAction(
         s.phaseTimer = 0;
         s.phaseDuration = 0.4;
         s.startPos.copy(rig.rightPaw.position);
-        s.targetPos.set(s.cellWorldPos.x + 0.22, 0.02, s.cellWorldPos.z + 0.22);
+        s.targetPos.set(s.cellWorldPos.x + 0.15, 0.02, s.cellWorldPos.z + 0.15);
         soundManager.playPawScrape(true);
       }
       return { done: false, resetAfterEat: false };
@@ -289,7 +289,7 @@ export function stepTaboonFpAction(
       rig.rightPaw.rotation.z = Math.sin(progress * Math.PI) * 0.2;
       s.drawCallbacks?.onStroke1Progress?.(progress);
       if (s.drawCallbacks?.onParticleEmit && progress > 0.1 && progress < 0.9) {
-        const tip = rig.rightPaw.position.clone().add(new THREE.Vector3(0, -0.02, -0.1));
+        const tip = rig.rightPaw.position.clone().add(new THREE.Vector3(0, -0.02, -0.08));
         s.drawCallbacks.onParticleEmit(tip, new THREE.Vector3(1, 0.5, 1).normalize());
       }
       if (progress >= 1) {
@@ -297,7 +297,7 @@ export function stepTaboonFpAction(
         s.phaseTimer = 0;
         s.phaseDuration = 0.2;
         s.startPos.copy(rig.rightPaw.position);
-        s.targetPos.set(s.cellWorldPos.x + 0.22, 0.32, s.cellWorldPos.z - 0.22);
+        s.targetPos.set(s.cellWorldPos.x + 0.15, 0.26, s.cellWorldPos.z - 0.15);
       }
       return { done: false, resetAfterEat: false };
     }
@@ -310,7 +310,7 @@ export function stepTaboonFpAction(
         s.phaseTimer = 0;
         s.phaseDuration = 0.4;
         s.startPos.copy(rig.rightPaw.position);
-        s.targetPos.set(s.cellWorldPos.x - 0.22, 0.02, s.cellWorldPos.z + 0.22);
+        s.targetPos.set(s.cellWorldPos.x - 0.15, 0.02, s.cellWorldPos.z + 0.15);
         soundManager.playPawScrape(true);
       }
       return { done: false, resetAfterEat: false };

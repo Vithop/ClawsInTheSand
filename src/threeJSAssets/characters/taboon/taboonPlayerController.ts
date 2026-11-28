@@ -25,8 +25,8 @@ import {
 
 export type { DrawAnimCallback } from './taboonPlayerActions';
 
-const TORSO_REST_POS = new THREE.Vector3(0, 0.14, 1.54);
-const PAW_VISUAL_SCALE = 2.65;
+const TORSO_REST_POS = new THREE.Vector3(0, 0.1, 1.06);
+const PAW_VISUAL_SCALE = 1.82;
 
 /**
  * First-person POV player controller for Taboon the spotted tabby cat:
@@ -82,15 +82,15 @@ export class TaboonPlayerController {
     this.torsoGroup = builtTorso.torsoGroup;
     this.torsoGroup.position.copy(TORSO_REST_POS);
     this.torsoGroup.rotation.y = Math.PI;
-    this.torsoGroup.scale.setScalar(2.05);
+    this.torsoGroup.scale.setScalar(1.42);
     this.group.add(this.torsoGroup);
 
     // Stretchy 2-bone spotted tabby forearms in first-person foreground
     const leftUpperArm = buildTaboonFrontLimbSegment(
       'FpLeftUpper',
       UPPER_ARM_LEN,
-      0.11,
-      0.135,
+      0.078,
+      0.095,
       mats
     );
     const leftElbow = new THREE.Group();
@@ -98,8 +98,8 @@ export class TaboonPlayerController {
     const leftForearm = buildTaboonFrontLimbSegment(
       'FpLeftForearm',
       FOREARM_LEN,
-      0.095,
-      0.11,
+      0.066,
+      0.078,
       mats
     );
     leftElbow.add(leftForearm);
@@ -109,8 +109,8 @@ export class TaboonPlayerController {
     const rightUpperArm = buildTaboonFrontLimbSegment(
       'FpRightUpper',
       UPPER_ARM_LEN,
-      0.11,
-      0.135,
+      0.078,
+      0.095,
       mats
     );
     const rightElbow = new THREE.Group();
@@ -118,8 +118,8 @@ export class TaboonPlayerController {
     const rightForearm = buildTaboonFrontLimbSegment(
       'FpRightForearm',
       FOREARM_LEN,
-      0.095,
-      0.11,
+      0.066,
+      0.078,
       mats
     );
     rightElbow.add(rightForearm);
@@ -246,7 +246,7 @@ export class TaboonPlayerController {
   }
 
   public getPetParticlePos(): THREE.Vector3 {
-    return new THREE.Vector3(0.36, 0.24, 0.48);
+    return new THREE.Vector3(0.26, 0.18, 0.34);
   }
 
   public isEating(): boolean {
@@ -309,12 +309,12 @@ export class TaboonPlayerController {
     this.state.isHoveringCell = isHoveringCell;
     this.state.lastHoverPoint.copy(pointOnSand);
 
-    const clampedX = Math.max(-0.92, Math.min(0.92, pointOnSand.x));
-    const clampedZ = Math.max(-1.05, Math.min(0.75, pointOnSand.z));
+    const clampedX = Math.max(-0.64, Math.min(0.64, pointOnSand.x));
+    const clampedZ = Math.max(-0.82, Math.min(0.48, pointOnSand.z));
     this.state.targetTrackPos.set(
-      THREE.MathUtils.lerp(REST_PAW_RIGHT.x, clampedX + 0.1, 0.65),
-      isHoveringCell ? 0.22 : 0.15,
-      THREE.MathUtils.lerp(REST_PAW_RIGHT.z, clampedZ + 0.16, 0.58)
+      THREE.MathUtils.lerp(REST_PAW_RIGHT.x, clampedX + 0.08, 0.65),
+      isHoveringCell ? 0.18 : 0.12,
+      THREE.MathUtils.lerp(REST_PAW_RIGHT.z, clampedZ + 0.12, 0.58)
     );
   }
 

@@ -18,7 +18,7 @@ export type DogActionPhase =
   | 'eating_chew'
   | 'eating_return';
 
-export const DOG_REST_POS = new THREE.Vector3(0, 0, -1.68);
+export const DOG_REST_POS = new THREE.Vector3(0, 0, -1.34);
 export const DOG_REST_HEAD = new THREE.Vector3(0, 0.74, 0.12);
 
 export interface DogAnimationContext {
