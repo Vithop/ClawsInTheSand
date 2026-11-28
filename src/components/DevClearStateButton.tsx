@@ -60,7 +60,9 @@ export const DevClearStateButton: React.FC<DevClearStateButtonProps> = ({
     <button
       type="button"
       data-testid={testId}
-      aria-label={confirming ? 'Confirm Clear Local State and Reload' : 'Clear Local State (Debug)'}
+      aria-label={
+        confirming ? 'Confirm Clear Local State and Reload' : 'Clear State (Debug local storage)'
+      }
       title="Clear all localStorage & sessionStorage keys and reload fresh (Dev only)"
       onClick={handleClick}
       className={`flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold shadow-lg backdrop-blur-md cursor-pointer transition-colors ${

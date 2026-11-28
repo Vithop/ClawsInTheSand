@@ -77,7 +77,7 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
         <button
           type="button"
           data-testid="seashell-esc-btn"
-          aria-label="Open Pause Menu (Esc)"
+          aria-label="ESC Open Pause Menu"
           onClick={onOpenPauseMenu}
           className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full bg-amber-100/90 hover:bg-amber-50 border border-amber-400/70 px-3 py-1.5 shadow-md text-amber-950 font-sand-hand text-sm font-bold cursor-pointer transition-transform active:scale-95"
         >
