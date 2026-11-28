@@ -26,7 +26,16 @@
 - For invisible raycast hit proxies, set `material.visible = false` (not `transparent: true, opacity: 0`) so they incur zero draw calls.
 - Never read DOM layout properties (`offsetWidth`, `offsetHeight`, `clientWidth`, `clientHeight`) inside `requestAnimationFrame` loops; use CSS `translate3d(...) translate(-50%, -50%)`, cache viewport dimensions on resize, and skip style writes below a `0.5px` delta.
 
+## Input & Lifecycle Safety
+
+- Every `window` or `document` `keydown` listener in `src/` MUST guard with `isEditableEventTarget(e.target)` (enforced by ESLint) and yield while modal dialogs or dev overlays are open so typing `Space`, `Enter`, or `Backspace` inside inputs/textareas is never hijacked.
+- Mode teardown and cleanup methods (`deactivate()`, `dispose()`, `exitMinigame()`) MUST be unconditional and idempotent—never early-return on transient flags such as `inputPaused` that may be toggled before React runs sibling `useEffect` hooks.
+- Never attach unbatched multi-mesh 3D collectibles directly to the first-person camera viewport; prefer lightweight corner HUD indicators or strictly batched (`<= 2` draw calls) look-down rigs that hide when not pitched down.
+
 ## Hygiene & Verification
 
 - Do not commit or leave ad-hoc `tester_*.png` or debug screenshots at the repo root or in `screenshots/`.
-- Verify changes with `npm run verify` (ESLint, `tsc --noEmit`, Prettier, Vitest + coverage, AI balance eval) and `npm run build`; promote verified benchmark updates with `npm run scorecard:promote`.
+- Enforce `<= 500 LOC`, directory boundaries (`threeJSAssets` vs. `game/scene`, pure `src/game/` WebGL-free, zero static `@devtools/*` imports), and `isEditableEventTarget` guards via `npm run lint` (`eslint.config.js`).
+- Before declaring any 3D camera, viewmodel, HUD, or video-prototype deliverable complete (including subagent handoffs), independently verify live browser screenshots and/or `<video>` playback frames plus WebGL draw-call and `0`-leak gates (`visual-craft-qa`).
+- Set `NotificationTimeoutSeconds` on background verification scripts and always race Playwright `page.evaluate` media/event promises against explicit `setTimeout` fallbacks so scripts can never hang silently.
+- Verify changes with `npm run verify` (ESLint, `tsc --noEmit`, Prettier, Vitest + coverage, AI balance eval), `npm run build`, and `npm run verify:e2e`; promote verified benchmark updates with `npm run scorecard:promote`.
