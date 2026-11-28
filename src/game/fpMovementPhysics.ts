@@ -40,8 +40,8 @@ export interface FpMovementConfig {
 }
 
 export const DEFAULT_FP_MOVEMENT_CONFIG: FpMovementConfig = {
-  standingEyeHeight: 0.34,
-  crouchEyeHeight: 0.19,
+  standingEyeHeight: 0.5,
+  crouchEyeHeight: 0.31,
   standingFov: 68,
   crouchFov: 64,
   walkSpeed: 3.6,
@@ -359,4 +359,55 @@ export function isSameFpPosture(a: FpPostureState | null, b: FpPostureState | nu
   return (
     a.mode === b.mode && a.pounceChargePct === b.pounceChargePct && a.isCrouched === b.isCrouched
   );
+}
+
+/**
+ * Computes the local camera-space Y lift needed so neither the viewmodel paws nor
+ * spotted forearms can dip below the sand surface during crouch, pounce coil,
+ * landing dips, or downward gaze.
+ */
+export function computeViewmodelGroundLift(
+  cameraY: number,
+  pitch: number,
+  sandFloorY: number,
+  pawY: number,
+  pawZ: number,
+  armY: number,
+  armZ: number,
+  armLowestRadius = 0.038
+): number {
+  const cosP = Math.cos(pitch);
+  if (cosP <= 0.25) return 0;
+  const sinP = Math.sin(pitch);
+  const pawWorldBottom = cameraY + (pawY - armLowestRadius) * cosP - pawZ * sinP;
+  const armWorldBottom = cameraY + (armY - armLowestRadius) * cosP - armZ * sinP;
+  const minWorldY = Math.min(pawWorldBottom, armWorldBottom);
+  if (minWorldY >= sandFloorY) return 0;
+  return (sandFloorY - minWorldY) / cosP;
+}
+
+/**
+ * Computes Tabby's 2-joint look-down tail wag angles (base + phase-lagged sinuous tip)
+ * across calm idle, walking stride, taut stalk, and excited pounce coil states.
+ */
+export function computeLookDownTailWag(
+  totalTime: number,
+  isMoving: boolean,
+  walkCycle: number,
+  crouchBlend: number,
+  pounceCharge: number
+): { baseYaw: number; tipYaw: number; tipPitch: number } {
+  const calmAmp = lerp(0.28, 0.14, crouchBlend);
+  const walkSway = isMoving ? Math.sin(walkCycle) * 0.16 : 0;
+  const stalkTipFlick = crouchBlend > 0.2 ? Math.sin(totalTime * 4.6) * 0.22 * crouchBlend : 0;
+  const pounceTwitch = pounceCharge > 0.04 ? Math.sin(totalTime * 16.5) * 0.34 * pounceCharge : 0;
+
+  const baseYaw = Math.sin(totalTime * 2.6) * calmAmp + walkSway * 0.75 + pounceTwitch * 0.55;
+  const tipYaw =
+    Math.sin(totalTime * 2.6 - 0.85) * (calmAmp + 0.1) +
+    walkSway * 0.9 +
+    stalkTipFlick +
+    pounceTwitch;
+  const tipPitch = Math.sin(totalTime * 1.9 - 0.4) * 0.055 + pounceCharge * 0.08;
+  return { baseYaw, tipYaw, tipPitch };
 }

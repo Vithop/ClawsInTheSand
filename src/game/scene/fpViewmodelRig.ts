@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { computeLookDownTailWag, computeViewmodelGroundLift } from '../fpMovementPhysics';
 import { buildTaboonFpBody } from '../../threeJSAssets/characters/taboon/taboonFpBodyBuilder';
 import {
   buildTaboonFrontLimbSegment,
@@ -16,6 +17,7 @@ export interface FpViewmodelUpdateParams {
   isMoving: boolean;
   walkCycle: number;
   playerX: number;
+  cameraY: number;
   feetY: number;
   playerZ: number;
   yaw: number;
@@ -29,10 +31,12 @@ export interface FpViewmodelUpdateParams {
 }
 
 const LOOK_DOWN_BODY_PITCH_THRESHOLD = -0.45;
+const PAW_FLOOR_CLEARANCE = 0.036;
+const BODY_SAND_FLOOR_OFFSET = 0.022;
 
 /**
  * Owns Taboon's first-person viewmodel front paws (camera-attached) and world-yaw-aligned
- * look-down body awareness group (chest ruff, flanks, grounded cream paws, low curved tail).
+ * look-down body awareness group (chest ruff, flanks, grounded cream paws, 2-joint wagging tail).
  */
 export class FpViewmodelRig {
   private readonly scene: THREE.Scene;
@@ -46,6 +50,7 @@ export class FpViewmodelRig {
   private readonly rightFpClaws: THREE.Group[] = [];
   private readonly bodyGroup: THREE.Group;
   private readonly tailPivot: THREE.Group;
+  private readonly tailTipPivot: THREE.Group;
 
   private visible = false;
   private scratchTimer = 0;
@@ -89,6 +94,7 @@ export class FpViewmodelRig {
     const builtBody = buildTaboonFpBody(this.taboonMats);
     this.bodyGroup = builtBody.bodyGroup;
     this.tailPivot = builtBody.tailPivot;
+    this.tailTipPivot = builtBody.tailTipPivot;
     this.bodyGroup.visible = false;
     this.scene.add(this.bodyGroup);
   }
@@ -118,6 +124,7 @@ export class FpViewmodelRig {
       isMoving,
       walkCycle,
       playerX,
+      cameraY,
       feetY,
       playerZ,
       yaw,
@@ -135,34 +142,54 @@ export class FpViewmodelRig {
     const leftSwing = isMoving ? Math.sin(walkCycle) * 0.035 * swingScale : 0;
     const rightSwing = isMoving ? -Math.sin(walkCycle) * 0.035 * swingScale : 0;
 
-    // Stalk / crouch frames spotted orange forearms + cream paws wide & low in foreground
-    const stalkOutX = crouchBlend * 0.028;
-    const stalkDropY = -crouchBlend * 0.006;
-    const stalkFwdZ = -crouchBlend * 0.04;
+    // Stalk / crouch frames spotted orange forearms + cream paws wide & taut above the sand
+    const stalkOutX = crouchBlend * 0.032;
+    const stalkLiftY = crouchBlend * 0.016;
+    const stalkFwdZ = -crouchBlend * 0.038;
     const stalkFlatPitch = crouchBlend * 0.14;
 
     // Charged pounce coils paws back tensely while keeping paws + unsheathed claws clearly visible
     const coilBackZ = pounceCharge * 0.032;
-    const coilLiftY = pounceCharge * 0.01;
+    const coilLiftY = pounceCharge * 0.016;
     const coilQuiver = pounceCharge > 0.08 ? Math.sin(totalTime * 38) * 0.0028 * pounceCharge : 0;
 
-    // Gently tuck floating camera-space paws when looking steep down so grounded body takes focus
-    const lookDownTuck = THREE.MathUtils.clamp((-pitch - 0.5) / 0.38, 0, 1);
-    const lookDownDropY = -lookDownTuck * 0.15;
+    // Smoothly tuck & hide camera-space paws when looking steep down so grounded body takes focus
+    const lookDownTuck = THREE.MathUtils.clamp((-pitch - 0.5) / 0.32, 0, 1);
+    const lookDownDropY = -lookDownTuck * 0.14;
+    this.fpPawsGroup.visible = this.visible && lookDownTuck < 0.92;
 
     // Airborne jump tuck & forward pounce reach
     const airLiftY = !grounded ? THREE.MathUtils.clamp(verticalVelocity * 0.009, -0.03, 0.045) : 0;
     const pounceReachZ = isPouncing ? -0.065 : !grounded ? -0.02 : 0;
     const landBounceY = landingDip * 0.42;
 
-    const baseY =
-      -0.155 + idleBreath + stalkDropY + coilLiftY + airLiftY + landBounceY + lookDownDropY;
-    const baseZ = -0.28 + stalkFwdZ + coilBackZ + pounceReachZ;
-    // Compute forearm root from paw cuff position minus arm vector (len=0.24 at rotX=-1.22) so forearms join flush with zero poke-through
-    const armPitch = -1.22 - crouchBlend * 0.06;
     const armLen = 0.24;
-    const baseArmY = baseY + 0.024 - Math.cos(-armPitch) * armLen;
+    // Level forearms slightly more horizontally during stalk so elbows never dip toward sand
+    const armPitch = -1.24 - crouchBlend * 0.14;
+
+    let baseY =
+      -0.155 + idleBreath + stalkLiftY + coilLiftY + airLiftY + landBounceY + lookDownDropY;
+    const baseZ = -0.28 + stalkFwdZ + coilBackZ + pounceReachZ;
+    let baseArmY = baseY + 0.024 - Math.cos(-armPitch) * armLen;
     const baseArmZ = baseZ + 0.018 + Math.sin(-armPitch) * armLen;
+
+    // Enforce world-space sand clearance whenever camera paws are active (prevents arm/paw ground clipping)
+    if (lookDownTuck < 0.5) {
+      const floorLift = computeViewmodelGroundLift(
+        cameraY,
+        pitch,
+        feetY + PAW_FLOOR_CLEARANCE,
+        baseY,
+        baseZ,
+        baseArmY,
+        baseArmZ
+      );
+      if (floorLift > 0) {
+        baseY += floorLift;
+        baseArmY += floorLift;
+      }
+    }
+
     const basePitch = -0.18 + stalkFlatPitch - pounceCharge * 0.24 + (isPouncing ? 0.22 : 0);
 
     this.leftFpPaw.position.set(
@@ -186,9 +213,10 @@ export class FpViewmodelRig {
       this.scratchTimer = Math.max(0, this.scratchTimer - dt);
       const p = 1 - this.scratchTimer / this.scratchDuration;
       const thrust = Math.sin(p * Math.PI);
+      const scratchY = Math.max(baseY - 0.01, -0.135 + stalkLiftY - thrust * 0.025 + landBounceY);
       this.rightFpPaw.position.set(
         0.12 + stalkOutX * 0.5 - thrust * 0.05,
-        -0.14 + stalkDropY * 0.5 - thrust * 0.04 + landBounceY,
+        scratchY,
         -0.28 - thrust * 0.18
       );
       this.rightFpPaw.rotation.set(-0.18 + thrust * 0.45, Math.PI + 0.08, -0.08 - thrust * 0.25);
@@ -223,27 +251,29 @@ export class FpViewmodelRig {
     const showBody = this.visible && pitch < LOOK_DOWN_BODY_PITCH_THRESHOLD;
     this.bodyGroup.visible = showBody;
     if (showBody) {
-      // Scale body proportionally with crouch eye height so standing & crouching both keep 70%+ sand clear
-      const backOffset = THREE.MathUtils.lerp(0.02, 0.012, crouchBlend) + pounceCharge * 0.012;
+      // Ground cleanly on top of the sand board plane (y >= feetY + 0.022) and scale smoothly with crouch
+      const backOffset = THREE.MathUtils.lerp(0.026, 0.018, crouchBlend) + pounceCharge * 0.014;
       this.bodyGroup.position.set(
         playerX + Math.sin(yaw) * backOffset,
-        feetY,
+        feetY + BODY_SAND_FLOOR_OFFSET,
         playerZ + Math.cos(yaw) * backOffset
       );
       this.bodyGroup.rotation.set(0, yaw, 0);
       this.bodyGroup.scale.set(
-        THREE.MathUtils.lerp(1.0, 0.72, crouchBlend),
-        THREE.MathUtils.lerp(1.0, 0.55, crouchBlend) * (1 - pounceCharge * 0.12),
-        THREE.MathUtils.lerp(1.0, 0.65, crouchBlend)
+        THREE.MathUtils.lerp(1.0, 0.78, crouchBlend),
+        THREE.MathUtils.lerp(1.0, 0.62, crouchBlend) * (1 - pounceCharge * 0.1),
+        THREE.MathUtils.lerp(1.0, 0.72, crouchBlend)
       );
 
-      const walkTailSway = isMoving ? Math.sin(walkCycle) * 0.1 : 0;
-      const pounceTwitch = pounceCharge > 0.05 ? Math.sin(totalTime * 18) * 0.2 * pounceCharge : 0;
-      this.tailPivot.rotation.set(
-        0,
-        Math.sin(totalTime * 2.1) * 0.14 + walkTailSway + pounceTwitch,
-        0
+      const tailWag = computeLookDownTailWag(
+        totalTime,
+        isMoving,
+        walkCycle,
+        crouchBlend,
+        pounceCharge
       );
+      this.tailPivot.rotation.set(0, tailWag.baseYaw, 0);
+      this.tailTipPivot.rotation.set(tailWag.tipPitch, tailWag.tipYaw, 0);
     }
   }
 

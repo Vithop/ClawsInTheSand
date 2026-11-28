@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_FP_MOVEMENT_CONFIG,
   computeFpPostureSnapshot,
+  computeLookDownTailWag,
+  computeViewmodelGroundLift,
   createInitialFpMovementState,
   isSameFpPosture,
   stepFpMovement,
@@ -295,5 +297,44 @@ describe('fpMovementPhysics', () => {
 
     state.isPouncing = false;
     expect(computeFpPostureSnapshot(state, false).mode).toBe('airborne');
+  });
+
+  it('prevents viewmodel arms and paws from sinking below the sand floor when crouching or coiling', () => {
+    // High standing camera needs zero lift
+    expect(computeViewmodelGroundLift(0.5, -0.06, 0.036, -0.155, -0.28, -0.21, -0.06)).toBe(0);
+
+    // Low coiled crouch pitched downward must lift arms & paws back above sandFloorY = 0.036
+    const pitch = -0.32;
+    const cameraY = 0.24;
+    const pawY = -0.15;
+    const pawZ = -0.3;
+    const armY = -0.2;
+    const armZ = -0.08;
+    const lift = computeViewmodelGroundLift(cameraY, pitch, 0.036, pawY, pawZ, armY, armZ);
+    expect(lift).toBeGreaterThan(0);
+
+    const cosP = Math.cos(pitch);
+    const sinP = Math.sin(pitch);
+    const liftedPawBottom = cameraY + (pawY + lift - 0.038) * cosP - pawZ * sinP;
+    const liftedArmBottom = cameraY + (armY + lift - 0.038) * cosP - armZ * sinP;
+    expect(Math.min(liftedPawBottom, liftedArmBottom)).toBeGreaterThanOrEqual(0.0359);
+  });
+
+  it('animates Tabby look-down 2-joint tail wag across idle, stalk, and pounce coil states', () => {
+    const t0 = computeLookDownTailWag(0.1, false, 0, 0, 0);
+    const t1 = computeLookDownTailWag(0.65, false, 0, 0, 0);
+    const t2 = computeLookDownTailWag(1.8, false, 0, 0, 0);
+
+    // Idle wag sweeps meaningfully across both positive and negative yaw with phase-lagged tip
+    expect(Math.max(t0.baseYaw, t1.baseYaw, t2.baseYaw)).toBeGreaterThan(0.2);
+    expect(Math.min(t0.baseYaw, t1.baseYaw, t2.baseYaw)).toBeLessThan(-0.2);
+    expect(
+      Math.max(Math.abs(t0.tipYaw - t0.baseYaw), Math.abs(t1.tipYaw - t1.baseYaw))
+    ).toBeGreaterThan(0.15);
+
+    // Pounce coil adds noticeable rapid tail tip twitch
+    const coiled = computeLookDownTailWag(0.1, false, 0, 1, 1);
+    const calmStalk = computeLookDownTailWag(0.1, false, 0, 1, 0);
+    expect(Math.abs(coiled.tipYaw - calmStalk.tipYaw)).toBeGreaterThan(0.2);
   });
 });

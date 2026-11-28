@@ -62,7 +62,7 @@ export class FirstPersonCatController {
   private readonly position = new THREE.Vector3(
     0,
     DEFAULT_FP_MOVEMENT_CONFIG.standingEyeHeight,
-    1.56
+    1.06
   );
   private physics: FpMovementState = createInitialFpMovementState(0);
   private lastPosture: FpPostureState | null = null;
@@ -158,7 +158,7 @@ export class FirstPersonCatController {
       this.input.clearTransientInputs(false);
     } else {
       this.physics = createInitialFpMovementState(0);
-      this.position.set(0, DEFAULT_FP_MOVEMENT_CONFIG.standingEyeHeight, 1.56);
+      this.position.set(0, DEFAULT_FP_MOVEMENT_CONFIG.standingEyeHeight, 1.06);
       this.walkCycle = 0;
       this.stepAccumDist = 0;
       this.input.resetPose(0, -0.06);
@@ -312,6 +312,7 @@ export class FirstPersonCatController {
       isMoving: isWalkingOnGround,
       walkCycle: this.walkCycle,
       playerX: this.position.x,
+      cameraY: this.position.y,
       feetY: this.physics.feetY,
       playerZ: this.position.z,
       yaw,
