@@ -36,7 +36,7 @@ test.describe('Real-Browser Gameplay Flows', () => {
     );
   });
 
-  test('plays a full keyboard-only match, collects souvenir, persists across reload, and restarts', async ({
+  test('plays a full keyboard-only match, unlocks Stand Up & Explore, persists across reload, and restarts', async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -45,22 +45,26 @@ test.describe('Real-Browser Gameplay Flows', () => {
     await expect(page.locator('canvas')).toBeVisible();
     await enableGameModes(page, { turbo: true });
 
+    // Fresh save hides Stand Up & Explore until Round 1 finishes
+    await expect(page.getByTestId('stand-explore-btn')).toHaveCount(0);
+
     await playOneRoundToGameOver(page, {
       useKeyboard: true,
       onCellPlayed: (ms) => latencySamples.push(ms),
     });
 
     expect(await page.evaluate(() => document.body.dataset.state)).toBe('gameover');
+    await expect(page.getByTestId('stand-explore-btn')).toBeVisible({ timeout: 10_000 });
 
-    await expect(page.getByTestId('corner-hud-counter')).toContainText('1 Collected', {
-      timeout: 25_000,
-    });
-
+    // Reload and confirm score & free-roam unlock persist cleanly
     await page.reload();
-    await expect(page.getByTestId('corner-hud-counter')).toContainText('1 Collected', {
-      timeout: 15_000,
-    });
+    await expect(page.getByTestId('stand-explore-btn')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId('cell-0')).toBeEnabled({ timeout: 10_000 });
+
+    // Pause menu also exposes Stand Up & Explore once unlocked
+    await page.getByTestId('seashell-esc-btn').click();
+    await expect(page.getByTestId('pause-explore-btn')).toBeVisible();
+    await page.getByTestId('pause-resume-btn').click();
 
     await page.keyboard.press('r');
     await expect.poll(() => page.evaluate(() => document.body.dataset.state)).toBe('playing');
@@ -78,7 +82,6 @@ test.describe('Real-Browser Gameplay Flows', () => {
       { timeout: 10_000 }
     );
 
-    // Capture projected cell coords first, then click cell 0 and rapidly spam cells 1, 2, 3
     const boxes = await Promise.all(
       [1, 2, 3].map((i) => page.getByTestId(`cell-${i}`).boundingBox())
     );
@@ -99,32 +102,47 @@ test.describe('Real-Browser Gameplay Flows', () => {
       { timeout: 15_000 }
     );
 
-    await page.getByRole('button', { name: 'Restart round [R]' }).click();
+    await page.keyboard.press('r');
     await expect(page.getByTestId('cell-0')).toBeEnabled({ timeout: 10_000 });
     observedErrors += errors.getErrors().length;
     errors.assertNoErrors();
   });
 
-  test('supports 2-Player Pass & Play, Hint, Share Result, and Cat POV without devtools leakage', async ({
+  test('supports 2P Pass & Play, Hint, FP Sprint 1 movement, Pause teardown, and zero devtools leakage', async ({
     page,
   }) => {
     const errors = attachErrorCollector(page);
     await page.goto('/?autostart=1');
     await expect(page.locator('canvas')).toBeVisible();
 
-    await expect(page.getByTestId('debug-dump-btn')).toHaveCount(0);
+    // Production bundle must emit zero dev-only buttons
+    await expect(page.getByTestId('hud-debug-dump-btn')).toHaveCount(0);
+    await expect(page.getByTestId('hud-clear-state-btn')).toHaveCount(0);
     await expect(page.getByTestId('toggle-anim-inspector')).toHaveCount(0);
 
     await page.getByTestId('hint-btn').click();
     await enableGameModes(page, { turbo: true, twoPlayer: true });
-
     await playDeterministicCatWinViaKeys(page);
-    await page.getByTestId('share-result-btn').click();
 
-    await page.getByTestId('toggle-fp-cat').click();
-    await expect(page.getByTestId('toggle-fp-cat')).toContainText('Board View');
-    await page.getByTestId('toggle-fp-cat').click();
+    // Enter First-Person Cat POV via Stand Up & Explore
+    await page.getByTestId('stand-explore-btn').click();
+    await expect(page.getByTestId('stand-explore-btn')).toContainText('Return to Board');
 
+    // Verify Crouch/Stalk [C] and Pause Menu [Esc] clean teardown & resume
+    await page.keyboard.press('KeyC');
+    await expect(page.getByTestId('fp-posture-pill')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Pause Menu' })).toBeVisible();
+    await expect(page.getByTestId('pause-explore-btn')).toContainText('Return to Board');
+    await page.getByTestId('pause-resume-btn').click();
+
+    // Crouch works cleanly after Pause resume
+    await page.keyboard.press('KeyC');
+    await expect(page.getByTestId('fp-posture-pill')).toBeVisible();
+    await page.getByTestId('stand-explore-btn').click();
+    await expect(page.getByTestId('board-score-strip')).toBeVisible();
+
+    // Production ?editor=1 must not mount ThreeJSEditor
     await page.goto('/?editor=1');
     await expect(page.getByTestId('threejs-editor-root')).toHaveCount(0);
 

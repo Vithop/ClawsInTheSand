@@ -26,32 +26,37 @@ export function attachErrorCollector(page: Page): ErrorCollector {
   };
 }
 
+/**
+ * Opens the diegetic Sand Pause Menu -> Settings and enables Turbo / 2P Local modes cleanly.
+ */
 export async function enableGameModes(
   page: Page,
   options: { turbo?: boolean; twoPlayer?: boolean } = {}
 ): Promise<void> {
   const { turbo = false, twoPlayer = false } = options;
-  await page.getByRole('button', { name: 'Game rules and souvenir info' }).click();
+  await page.getByTestId('seashell-esc-btn').click();
+  await page.getByTestId('pause-settings-btn').click();
 
   if (turbo) {
     const turboBtn = page.getByTestId('turbo-mode-toggle');
     await expect(turboBtn).toBeVisible();
-    if ((await turboBtn.textContent())?.includes('OFF')) {
+    if ((await turboBtn.textContent())?.includes('Off')) {
       await turboBtn.click();
-      await expect(turboBtn).toContainText('Turbo: ON');
+      await expect(turboBtn).toContainText('Turbo Mode: On');
     }
   }
 
   if (twoPlayer) {
     const twoPBtn = page.getByTestId('two-player-toggle');
     await expect(twoPBtn).toBeVisible();
-    if ((await twoPBtn.textContent())?.includes('OFF')) {
+    if ((await twoPBtn.textContent())?.includes('Off')) {
       await twoPBtn.click();
-      await expect(twoPBtn).toContainText('2P Local: ON');
+      await expect(twoPBtn).toContainText('2P Local: On');
     }
   }
 
-  await page.keyboard.press('Escape');
+  await page.getByTestId('settings-back-btn').click();
+  await page.getByTestId('pause-resume-btn').click();
 }
 
 /**

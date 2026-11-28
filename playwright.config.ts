@@ -1,5 +1,8 @@
 import { defineConfig } from '@playwright/test';
 
+const PLAYWRIGHT_PORT = Number(process.env.PLAYWRIGHT_PORT || 3010);
+const PLAYWRIGHT_BASE_URL = `http://127.0.0.1:${PLAYWRIGHT_PORT}`;
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
@@ -8,11 +11,16 @@ export default defineConfig({
   timeout: 90_000,
   reporter: [['list'], ['json', { outputFile: 'metrics/.tmp-e2e.json' }]],
   use: {
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL: PLAYWRIGHT_BASE_URL,
     headless: true,
     trace: 'retain-on-failure',
     launchOptions: {
-      args: ['--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'],
+      args: [
+        '--force-device-scale-factor=1',
+        '--enable-unsafe-swiftshader',
+        '--use-gl=angle',
+        '--use-angle=swiftshader',
+      ],
     },
   },
   projects: [
@@ -34,9 +42,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npx vite preview --port 4173 --strictPort --host 127.0.0.1',
-    url: 'http://127.0.0.1:4173',
-    reuseExistingServer: !process.env.CI,
+    command: `npx vite preview --port ${PLAYWRIGHT_PORT} --strictPort --host 127.0.0.1`,
+    url: PLAYWRIGHT_BASE_URL,
+    reuseExistingServer: false,
     timeout: 30_000,
   },
 });

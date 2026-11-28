@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { attachErrorCollector } from './testUtils';
 
-test.describe('Devtools Studio & Debug Dump (build:devtools)', () => {
-  test('opens ThreeJSEditor via ?editor=1, switches assets, triggers presets, and opens debug dump', async ({
+test.describe('Devtools Studio, Debug Dump & Typing Safety (build:devtools)', () => {
+  test('opens ThreeJSEditor via ?editor=1, switches assets, triggers presets, and verifies Debug Dump + Clear Local State + Spacebar typing', async ({
     page,
   }) => {
     const errors = attachErrorCollector(page);
@@ -46,6 +46,22 @@ test.describe('Devtools Studio & Debug Dump (build:devtools)', () => {
     );
     await page.getByTestId('debug-dump-close-btn').click();
     await expect(page.getByTestId('debug-dump-modal')).toBeHidden();
+
+    // Verify Spacebar typing inside Debug Dump textarea during live FP gameplay + 2-click Clear Local State
+    await page.goto('/?autostart=1');
+    await expect(page.locator('canvas')).toBeVisible();
+    await expect(page.getByTestId('hud-clear-state-btn')).toBeVisible();
+    await page.keyboard.press('v');
+    await page.getByTestId('hud-debug-dump-btn').click();
+    const noteInput = page.getByTestId('debug-dump-note-input');
+    await expect(noteInput).toBeVisible();
+    await noteInput.click();
+    await page.keyboard.type('I can type spaces while the game is on!', { delay: 5 });
+    await expect(noteInput).toHaveValue('I can type spaces while the game is on!');
+
+    const clearBtn = page.getByTestId('debug-dump-clear-state-btn');
+    await clearBtn.click();
+    await expect(clearBtn).toContainText('Confirm Wipe & Reload?');
 
     errors.assertNoErrors();
   });

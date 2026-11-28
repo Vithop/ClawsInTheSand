@@ -22,8 +22,9 @@
     "test:e2e": "playwright test --project=chromium",
     "test:e2e:devtools": "playwright test --project=devtools",
     "playtest:1000": "tsx scripts/persona_playtest_1000.ts",
+    "verify:prod-bundle": "tsx scripts/verify_prod_bundle.ts",
     "verify": "npm run lint && npm run format:check && npm run test:coverage && tsx scripts/ai_balance_eval.ts",
-    "verify:e2e": "npm run build && npm run test:e2e",
+    "verify:e2e": "npm run build && npm run verify:prod-bundle && npm run test:e2e",
     "verify:e2e:devtools": "npm run build:devtools && npm run test:e2e:devtools",
     "scorecard": "tsx scripts/scorecard.ts",
     "scorecard:promote": "tsx scripts/scorecard.ts --promote"

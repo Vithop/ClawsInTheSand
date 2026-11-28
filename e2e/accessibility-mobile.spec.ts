@@ -71,37 +71,37 @@ test.describe('Accessibility (WCAG 2.1 A/AA) & Responsive Overflow Gates', () =>
     ).toBe(0);
   }
 
-  test('passes WCAG 2.1 A/AA checks on Title, Active Board, Treasure Bag, and Improvements modals', async ({
+  test('passes WCAG 2.1 A/AA checks on Title, Controls, Active Board, Pause, and Souvenirs screens', async ({
     page,
   }) => {
     const errors = attachErrorCollector(page);
 
     // 1. Title Screen
     await page.goto('/');
-    await expect(page.getByText('Claws in the Sand')).toBeVisible();
+    await expect(page.getByRole('heading', { name: /CLAWS IN THE SAND/i })).toBeVisible();
     await runAxeScan(page, 'TitleScreen');
 
-    // 2. Versioned Improvements Modal from Title Screen
-    await page.getByRole('button', { name: /View Improvements and Reflections/i }).click();
-    const improvementsDialog = page.getByRole('dialog');
-    await expect(improvementsDialog).toBeVisible();
-    await expect
-      .poll(() => improvementsDialog.evaluate((el) => getComputedStyle(el).opacity))
-      .toBe('1');
-    await runAxeScan(page, 'VersionedImprovementsModal');
-    await page.keyboard.press('Escape');
+    // 2. Controls Screen from Title Screen
+    await page.getByTestId('sand-title-controls').click();
+    await expect(page.getByTestId('sand-controls-screen')).toBeVisible();
+    await runAxeScan(page, 'SandControlsScreen');
+    await page.getByTestId('controls-back-btn').click();
 
     // 3. Active Board
     await page.goto('/?autostart=1');
     await expect(page.locator('canvas')).toBeVisible();
     await runAxeScan(page, 'ActiveBoard');
 
-    // 4. Treasure Bag Modal
+    // 4. Pause Menu
+    await page.getByTestId('seashell-esc-btn').click();
+    await expect(page.getByRole('dialog', { name: 'Pause Menu' })).toBeVisible();
+    await runAxeScan(page, 'SandPauseMenu');
+    await page.getByTestId('pause-resume-btn').click();
+
+    // 5. Souvenirs Screen via [B]
     await page.keyboard.press('b');
-    const bagDialog = page.getByRole('dialog');
-    await expect(bagDialog).toBeVisible();
-    await expect.poll(() => bagDialog.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
-    await runAxeScan(page, 'TreasureBagModal');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await runAxeScan(page, 'SandSouvenirsScreen');
 
     errors.assertNoErrors();
   });

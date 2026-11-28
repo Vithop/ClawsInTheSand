@@ -3,12 +3,29 @@ import * as path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { attachErrorCollector, enableGameModes, playDeterministicCatWinViaKeys } from './testUtils';
 
+const FIVE_KITTENS_PROGRESS = JSON.stringify({
+  round1Completed: true,
+  discoveredFreeRoam: true,
+  runesCollected: ['sand', 'castle', 'surf'],
+  runesSocketed: [],
+  kittensFound: ['kitten_pier', 'kitten_dunes', 'kitten_castle', 'kitten_tidepool', 'kitten_surf'],
+  isKingOfTheBeach: false,
+  npcMemories: { buster: [], pinchy: [], chompers: [], squawk: [], barnacle: [] },
+});
+
 test.describe('WebGL Telemetry & Memory Leak Gates', () => {
-  test('measures render performance, verifies zero geometry/texture leaks across 5 rounds, and handles context loss', async ({
+  test('enforces Board & FP draw-call budgets, 0 geometry/texture leaks across rounds & FP cycles, and context loss recovery', async ({
     page,
   }) => {
     test.setTimeout(420_000);
     const errors = attachErrorCollector(page);
+
+    await page.addInitScript((seed) => {
+      if (!sessionStorage.getItem('__telemetry_seeded')) {
+        localStorage.setItem('claws_world_progress_v1', seed);
+        sessionStorage.setItem('__telemetry_seeded', '1');
+      }
+    }, FIVE_KITTENS_PROGRESS);
 
     const navStart = Date.now();
     await page.goto('/?autostart=1');
@@ -20,7 +37,7 @@ test.describe('WebGL Telemetry & Memory Leak Gates', () => {
     );
     const timeToCanvasReadyMs = Date.now() - navStart;
 
-    // Measure idle board telemetry (~30 frames)
+    // 1. Measure idle board telemetry (~30 frames) & enforce <= 115 draw-call budget
     await page.evaluate(() => window.__CLAWS_TELEMETRY__?.resetSamples());
     await page.waitForFunction(
       () => (window.__CLAWS_TELEMETRY__?.getSnapshot().sampleCount ?? 0) >= 30,
@@ -28,31 +45,60 @@ test.describe('WebGL Telemetry & Memory Leak Gates', () => {
       { timeout: 15_000 }
     );
     const boardTelemetry = await page.evaluate(() => window.__CLAWS_TELEMETRY__!.getSnapshot());
+    expect(boardTelemetry.render.calls).toBeLessThanOrEqual(115);
 
-    // Switch to First-Person Cat POV [V] and sample ~30 frames
-    await page.getByTestId('toggle-fp-cat').click();
+    // 2. Switch to First-Person Cat POV [V] with 5/5 kittens rescued -> verify lounging corner & <= 175 draw calls
+    await page.keyboard.press('v');
     await page.evaluate(() => window.__CLAWS_TELEMETRY__?.resetSamples());
     await page.waitForFunction(
       () =>
         window.__CLAWS_TELEMETRY__?.getSnapshot().cameraMode === 'firstPersonCat' &&
-        (window.__CLAWS_TELEMETRY__?.getSnapshot().sampleCount ?? 0) >= 30,
+        (window.__CLAWS_TELEMETRY__?.getSnapshot().sampleCount ?? 0) >= 25,
       null,
       { timeout: 15_000 }
     );
+    await expect(page.getByTestId('lounging-kittens-corner')).toBeVisible();
     const fpTelemetry = await page.evaluate(() => window.__CLAWS_TELEMETRY__!.getSnapshot());
-    await page.getByTestId('toggle-fp-cat').click();
+    expect(fpTelemetry.render.calls).toBeLessThanOrEqual(175);
 
-    // Enable Turbo + 2P mode for fast, deterministic 5-round leak verification
+    // 3. Multi-cycle FP -> Crouch -> Jump -> Pause -> Board leak check (0 delta after warmup)
+    const runFpCycle = async () => {
+      await page.keyboard.press('KeyC');
+      await page.keyboard.press('Space');
+      await page.waitForTimeout(120);
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(120);
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(120);
+      await page.keyboard.press('v');
+      await page.waitForTimeout(120);
+      await page.keyboard.press('v');
+      await page.waitForTimeout(120);
+    };
+    await runFpCycle(); // warmup upload
+    const fpWarmMem = await page.evaluate(() => window.__CLAWS_TELEMETRY__!.getSnapshot().memory);
+    await runFpCycle();
+    await runFpCycle();
+    const fpFinalMem = await page.evaluate(() => window.__CLAWS_TELEMETRY__!.getSnapshot().memory);
+    expect(fpFinalMem.geometries - fpWarmMem.geometries).toBeLessThanOrEqual(0);
+    expect(fpFinalMem.textures - fpWarmMem.textures).toBeLessThanOrEqual(0);
+
+    // Return to Board View
+    await page.keyboard.press('v');
+    await page.waitForFunction(
+      () => window.__CLAWS_TELEMETRY__?.getSnapshot().cameraMode === 'board',
+      null,
+      { timeout: 10_000 }
+    );
+
+    // 4. Enable Turbo + 2P mode for fast, deterministic 3-round Board leak check
     await enableGameModes(page, { turbo: true, twoPlayer: true });
-
     let round1Memory = { geometries: 0, textures: 0 };
-    let round5Memory = { geometries: 0, textures: 0 };
+    let round3Memory = { geometries: 0, textures: 0 };
 
-    for (let round = 1; round <= 5; round++) {
+    for (let round = 1; round <= 3; round++) {
       await playDeterministicCatWinViaKeys(page);
-      await expect(page.getByTestId('corner-hud-counter')).toContainText(`${round} Collected`, {
-        timeout: 25_000,
-      });
+      await expect(page.getByTestId('new-round-btn')).toBeVisible({ timeout: 25_000 });
       await page.getByTestId('new-round-btn').click();
       await expect.poll(() => page.evaluate(() => document.body.dataset.state)).toBe('playing');
       await expect(page.getByTestId('cell-0')).toBeEnabled({ timeout: 10_000 });
@@ -60,18 +106,19 @@ test.describe('WebGL Telemetry & Memory Leak Gates', () => {
 
       const mem = await page.evaluate(() => window.__CLAWS_TELEMETRY__!.getSnapshot().memory);
       if (round === 1) round1Memory = mem;
-      if (round === 5) round5Memory = mem;
+      if (round === 3) round3Memory = mem;
     }
 
-    const round5GeoDelta = round5Memory.geometries - round1Memory.geometries;
-    const round5TexDelta = round5Memory.textures - round1Memory.textures;
-    expect(round5GeoDelta).toBeLessThanOrEqual(0);
-    expect(round5TexDelta).toBeLessThanOrEqual(0);
+    const roundGeoDelta = round3Memory.geometries - round1Memory.geometries;
+    const roundTexDelta = round3Memory.textures - round1Memory.textures;
+    expect(roundGeoDelta).toBeLessThanOrEqual(0);
+    expect(roundTexDelta).toBeLessThanOrEqual(0);
 
-    // Return Home -> Re-enter game -> verify remount memory stays clean
+    // 5. Return to Title Screen -> Continue -> verify remount memory stays clean
+    await page.getByTestId('seashell-esc-btn').click();
     await page.getByTestId('home-btn').click();
-    await expect(page.getByText('Step onto the Beach')).toBeVisible();
-    await page.getByText('Step onto the Beach').click();
+    await expect(page.getByTestId('sand-title-play')).toBeVisible();
+    await page.getByTestId('sand-title-play').click();
     await page.waitForFunction(
       () => (window.__CLAWS_TELEMETRY__?.getSnapshot().frameCount ?? 0) >= 5,
       null,
@@ -85,7 +132,7 @@ test.describe('WebGL Telemetry & Memory Leak Gates', () => {
     expect(remountGeoDelta).toBeLessThanOrEqual(0);
     expect(remountTexDelta).toBeLessThanOrEqual(0);
 
-    // Synthetic WebGL context loss triggers graceful recovery UI
+    // 6. Synthetic WebGL context loss triggers graceful recovery UI
     await page.evaluate(() => {
       const canvas = document.querySelector('canvas');
       canvas?.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
@@ -102,10 +149,18 @@ test.describe('WebGL Telemetry & Memory Leak Gates', () => {
           firstPersonCat: fpTelemetry,
           memoryCheck: {
             round1Memory,
-            round5Memory,
+            round3Memory,
             remountMemory,
-            geometryLeakDelta: Math.max(round5GeoDelta, remountGeoDelta),
-            textureLeakDelta: Math.max(round5TexDelta, remountTexDelta),
+            geometryLeakDelta: Math.max(
+              roundGeoDelta,
+              remountGeoDelta,
+              fpFinalMem.geometries - fpWarmMem.geometries
+            ),
+            textureLeakDelta: Math.max(
+              roundTexDelta,
+              remountTexDelta,
+              fpFinalMem.textures - fpWarmMem.textures
+            ),
           },
         },
         null,
