@@ -392,6 +392,35 @@ export class TaboonPlayerController {
     soundManager.playPawScrape(true);
   }
 
+  public startWinLineAnimation(
+    startWorldPos: THREE.Vector3,
+    endWorldPos: THREE.Vector3,
+    callbacks: {
+      onProgress?: (progress: number) => void;
+      onParticleEmit?: (pos: THREE.Vector3, dir: THREE.Vector3) => void;
+      onComplete?: () => void;
+    }
+  ): void {
+    if (this.state.phase !== 'idle') {
+      this.completeCurrentAnimation();
+    }
+    const s = this.state;
+    s.cellWorldPos.copy(startWorldPos);
+    s.eatTargetPos.copy(endWorldPos);
+    s.drawCallbacks = {
+      onStroke1Progress: callbacks.onProgress,
+      onParticleEmit: callbacks.onParticleEmit,
+      onComplete: callbacks.onComplete,
+    };
+    s.happyWaveTimer = 0;
+
+    s.phase = 'win_reach';
+    s.phaseTimer = 0;
+    s.phaseDuration = 0.24;
+    s.startPos.copy(this.rightPaw.position);
+    s.targetPos.set(startWorldPos.x, 0.02, startWorldPos.z);
+  }
+
   public startEatAnimation(
     callbacks?: EatAnimCallback,
     targetWorldPos?: THREE.Vector3,

@@ -50,7 +50,7 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
   isInteractive,
   isMatchOver: _isMatchOver = false,
   showKeyHints = false,
-  winningLine,
+  winningLine: _winningLine,
   hintCell = null,
   souvenir,
   souvenirCollected: _souvenirCollected,
@@ -231,12 +231,9 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
           {board.map((cellValue, idx) => {
             const row = Math.floor(idx / 3) + 1;
             const col = (idx % 3) + 1;
-            const isWinningCell = winningLine ? winningLine.includes(idx) : false;
             const isHintCell = hintCell === idx && cellValue === null && isInteractive;
             const showBadge =
-              (showKeyHints && isInteractive && cellValue === null && !souvenir) ||
-              isWinningCell ||
-              isHintCell;
+              (showKeyHints && isInteractive && cellValue === null && !souvenir) || isHintCell;
             const label = cellValue
               ? `Cell ${idx + 1}, Row ${row}, Column ${col}: ${cellValue === 'cat' ? 'Cat scratch' : 'Dog paw'}`
               : `Cell ${idx + 1}, Row ${row}, Column ${col}: Empty`;
@@ -268,25 +265,21 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
                 onKeyDown={handleCellKeyDown}
                 style={{ position: 'absolute', left: 0, top: 0, willChange: 'transform' }}
                 className={`pointer-events-none focus:pointer-events-auto rounded-full transition-opacity cursor-pointer flex items-center justify-center font-black text-amber-950 touch-manipulation focus-visible:ring-4 focus-visible:ring-amber-400 focus-visible:outline-none ${
-                  isWinningCell
-                    ? 'opacity-100 ring-4 ring-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.95)] bg-amber-300/40'
-                    : isHintCell
-                      ? 'opacity-100 ring-4 ring-cyan-300 shadow-[0_0_20px_rgba(34,211,238,0.9)] animate-pulse'
-                      : showBadge
-                        ? 'opacity-100'
-                        : 'opacity-0 focus:opacity-100'
+                  isHintCell
+                    ? 'opacity-100 ring-4 ring-cyan-300 shadow-[0_0_20px_rgba(34,211,238,0.9)] animate-pulse'
+                    : showBadge
+                      ? 'opacity-100'
+                      : 'opacity-0 focus:opacity-100'
                 }`}
               >
                 <span
                   className={`text-sm sm:text-base font-black border px-3 py-1 rounded-full shadow-md ${
-                    isWinningCell
-                      ? 'bg-amber-400 text-amber-950 border-amber-100'
-                      : isHintCell
-                        ? 'bg-cyan-400 text-slate-950 border-cyan-100'
-                        : 'bg-white/95 text-amber-950 border-amber-300'
+                    isHintCell
+                      ? 'bg-cyan-400 text-slate-950 border-cyan-100'
+                      : 'bg-white/95 text-amber-950 border-amber-300'
                   }`}
                 >
-                  {isWinningCell ? '★' : idx + 1}
+                  {idx + 1}
                 </span>
               </button>
             );

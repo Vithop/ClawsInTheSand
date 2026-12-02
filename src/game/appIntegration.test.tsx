@@ -46,7 +46,7 @@ vi.mock('../components/BeachBoard3D', () => {
         setFirstPersonInputPaused: vi.fn(),
         dog: { setBoardThreat: vi.fn(), triggerPetReaction: vi.fn() },
         catPaws: { triggerHappyWave: vi.fn() },
-        boardTexture: { clear: vi.fn(), drawGrid: vi.fn() },
+        boardTexture: { clear: vi.fn(), drawGrid: vi.fn(), drawWinningLineCarve: vi.fn() },
         revealSouvenir: vi.fn(),
         hideSouvenir: vi.fn(),
         triggerCharacterPet: vi.fn(),

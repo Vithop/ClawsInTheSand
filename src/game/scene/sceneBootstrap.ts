@@ -10,14 +10,19 @@ import {
   SAND_BOARD_CENTER_Z,
   SAND_BOARD_SIZE,
 } from '../../threeJSAssets/environment/sandBoardMeshes';
-import { createSandTexture } from '../../threeJSAssets/textures/beachTextures';
+import {
+  createSandTexture,
+  type DynamicSandBoardTexture,
+} from '../../threeJSAssets/textures/beachTextures';
+import { type FpPostureState } from '../fpMovementPhysics';
+import { bindBeachScenePointerEvents } from './scenePointerEvents';
 import { type SouvenirType } from '../souvenirs';
 import {
   BOARD_CAMERA_NEUTRAL_LOOK_AT,
   BOARD_CAMERA_NEUTRAL_POS,
   type BoardOrbitController,
 } from './boardOrbitController';
-import { type FirstPersonCatController, type ObstacleCollider } from './firstPersonCatController';
+import { FirstPersonCatController, type ObstacleCollider } from './firstPersonCatController';
 import { type IslandRuntimeController } from './islandRuntimeController';
 import { type SandEffectsController, type TideWavePhase } from './sandEffectsController';
 import {
@@ -100,6 +105,76 @@ export function createBeachSceneCore(
   pmremGenerator.dispose();
 
   return { scene, camera, renderer };
+}
+
+export function createBeachFirstPersonCat(params: {
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  domElement: HTMLElement;
+  dogGroup: THREE.Object3D;
+  env: BeachEnvironmentController;
+  island: IslandRuntimeController;
+  onScratchEmit: (pos: THREE.Vector3, dir: THREE.Vector3) => void;
+  onPostureChange: (posture: FpPostureState | null) => void;
+}): FirstPersonCatController {
+  return new FirstPersonCatController({
+    scene: params.scene,
+    camera: params.camera,
+    domElement: params.domElement,
+    colliders: buildDefaultFpColliders(
+      params.dogGroup,
+      params.env,
+      params.island.getObstacleColliders()
+    ),
+    onScratchEmit: params.onScratchEmit,
+    onPostureChange: params.onPostureChange,
+  });
+}
+
+export function registerScenePointerHandlers(params: {
+  dom: HTMLElement;
+  camera: THREE.PerspectiveCamera;
+  raycaster: THREE.Raycaster;
+  mouse: THREE.Vector2;
+  boardPlane: THREE.Mesh;
+  cellBoxes: THREE.Mesh[];
+  boardTexture: DynamicSandBoardTexture;
+  catPaws: TaboonPlayerController;
+  dog: DogCharacter;
+  env: BeachEnvironmentController;
+  souvenirGroup: THREE.Group;
+  isInteractiveBoard: () => boolean;
+  getCameraMode: () => CameraMode;
+  isEmptyCell: (cell: number) => boolean;
+  getActiveSouvenir: () => SouvenirType | null;
+  onHoverCellChange: (cell: number | null) => void;
+  onCellSelect: (cell: number) => void;
+  onSouvenirSelect: (type: SouvenirType) => void;
+  onCharacterPet: (who: 'cat' | 'dog') => void;
+  emitPropParticles: (pos: THREE.Vector3) => void;
+}): () => void {
+  return bindBeachScenePointerEvents({
+    dom: params.dom,
+    camera: params.camera,
+    raycaster: params.raycaster,
+    mouse: params.mouse,
+    boardPlane: params.boardPlane,
+    cellBoxes: params.cellBoxes,
+    boardTexture: params.boardTexture,
+    catPaws: params.catPaws,
+    dog: params.dog,
+    env: params.env,
+    souvenirGroup: params.souvenirGroup,
+    isInteractive: params.isInteractiveBoard,
+    getCameraMode: params.getCameraMode,
+    isEmptyCell: params.isEmptyCell,
+    getActiveSouvenir: params.getActiveSouvenir,
+    onHoverCellChange: params.onHoverCellChange,
+    onCellSelect: params.onCellSelect,
+    onSouvenirSelect: params.onSouvenirSelect,
+    onCharacterPet: params.onCharacterPet,
+    emitPropParticles: params.emitPropParticles,
+  });
 }
 
 export function applySandBoardBumpTexture(boardPlane: THREE.Mesh): void {

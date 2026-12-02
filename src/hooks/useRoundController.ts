@@ -157,24 +157,27 @@ export function useRoundController({
           break;
         case 'MATCH_ENDED': {
           const rm = reducedMotionRef.current;
-          if (effect.winningLine && sceneRef.current && !rm) {
-            sceneRef.current.triggerWinningCelebration(effect.winningLine);
+          if (effect.winningLine && sceneRef.current) {
+            if (rm) {
+              sceneRef.current.boardTexture?.drawWinningLineCarve?.(effect.winningLine);
+            } else {
+              const winner = effect.outcome === 'dog_win' ? 'dog' : 'cat';
+              sceneRef.current.triggerWinningCelebration(effect.winningLine, winner);
+            }
           }
           if (effect.outcome === 'cat_win') {
             soundManager.playCatMeow();
-            sceneRef.current?.catPaws.triggerHappyWave();
             if (!rm) spawnEmotes(['✨', '🐟', '🐾'], 'center');
             setBannerNotice('Victory! Golden sand glows as the tide washes in your snack...');
           } else if (effect.outcome === 'dog_win') {
             soundManager.playDogBark();
-            sceneRef.current?.dog.triggerPetReaction();
             if (!rm) spawnEmotes(['🦴', '✨', '🐶'], 'center');
             setBannerNotice('Buster won! The tide washes in a treat for the pup...');
           } else {
             if (!rm) spawnEmotes(['🐚', '🐱', '✨'], 'center');
             setBannerNotice('Tie match! The gentle tide brings a cute souvenir...');
           }
-          const tideDelay = turboModeRef.current ? 150 : 900;
+          const tideDelay = turboModeRef.current ? 150 : effect.winningLine && !rm ? 1350 : 900;
           if (tideTimeoutRef.current) clearTimeout(tideTimeoutRef.current);
           tideTimeoutRef.current = setTimeout(() => {
             if (roundStateRef.current.roundId !== effect.roundId || !sceneRef.current) return;

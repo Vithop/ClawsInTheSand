@@ -13,6 +13,9 @@ export type DogActionPhase =
   | 'lifting'
   | 'scratching'
   | 'returning'
+  | 'win_reach'
+  | 'win_draw'
+  | 'win_return'
   | 'eating_reach'
   | 'eating_pickup'
   | 'eating_chew'
@@ -199,6 +202,53 @@ export function stepDogActionPhase(ctx: DogAnimationContext, clampedDt: number):
       ctx.headGroup.rotation.y = THREE.MathUtils.lerp(ctx.headGroup.rotation.y, 0, clampedDt * 8);
       ctx.headGroup.rotation.z = THREE.MathUtils.lerp(ctx.headGroup.rotation.z, 0, clampedDt * 8);
 
+      if (progress >= 1) {
+        ctx.isActing = false;
+        ctx.actionPhase = 'idle';
+        ctx.rightPaw.position.copy(ctx.restPawRight);
+        ctx.callbacks?.onComplete?.();
+      }
+      break;
+    }
+
+    case 'win_reach': {
+      ctx.rightPaw.position.lerpVectors(ctx.startPawPos, ctx.targetPawPos, ease);
+      updateHeadLookAtCell();
+      if (progress >= 1) {
+        ctx.actionPhase = 'win_draw';
+        ctx.actionTimer = 0;
+        ctx.actionDuration = 0.56;
+        ctx.startPawPos.copy(ctx.targetPawPos);
+        const localEnd = ctx.eatTargetPos.clone().sub(ctx.group.position);
+        ctx.targetPawPos.set(localEnd.x, 0.04, localEnd.z);
+        soundManager.playPawScrape(false);
+      }
+      break;
+    }
+
+    case 'win_draw': {
+      ctx.rightPaw.position.lerpVectors(ctx.startPawPos, ctx.targetPawPos, ease);
+      updateHeadLookAtCell();
+      ctx.callbacks?.onProgress?.(ease);
+      if (ctx.callbacks?.onParticleEmit && ease > 0.05 && ease < 0.95) {
+        const worldPaw = ctx.rightPaw.position.clone().add(ctx.group.position);
+        ctx.callbacks.onParticleEmit(worldPaw, new THREE.Vector3(0, 0.8, -0.3).normalize());
+      }
+      if (progress >= 1) {
+        ctx.actionPhase = 'win_return';
+        ctx.actionTimer = 0;
+        ctx.actionDuration = 0.34;
+        ctx.startPawPos.copy(ctx.rightPaw.position);
+        ctx.targetPawPos.copy(ctx.restPawRight);
+      }
+      break;
+    }
+
+    case 'win_return': {
+      ctx.rightPaw.position.lerpVectors(ctx.startPawPos, ctx.targetPawPos, ease);
+      ctx.headGroup.rotation.x = THREE.MathUtils.lerp(ctx.headGroup.rotation.x, 0, clampedDt * 8);
+      ctx.headGroup.rotation.y = THREE.MathUtils.lerp(ctx.headGroup.rotation.y, 0, clampedDt * 8);
+      ctx.headGroup.rotation.z = THREE.MathUtils.lerp(ctx.headGroup.rotation.z, 0, clampedDt * 8);
       if (progress >= 1) {
         ctx.isActing = false;
         ctx.actionPhase = 'idle';

@@ -312,6 +312,32 @@ export class DogCharacter {
     soundManager.playDogBark();
   }
 
+  public startWinLineAnimation(
+    startWorldPos: THREE.Vector3,
+    endWorldPos: THREE.Vector3,
+    callbacks: DogAnimCallback
+  ) {
+    if (this.isActing && this.callbacks?.onComplete) {
+      const pendingComplete = this.callbacks.onComplete;
+      this.callbacks.onComplete = undefined;
+      pendingComplete();
+    }
+
+    this.callbacks = callbacks;
+    this.eatCallbacks = null;
+    this.targetCellPos.copy(startWorldPos);
+    this.eatTargetPos.copy(endWorldPos);
+
+    this.isActing = true;
+    this.actionPhase = 'win_reach';
+    this.actionTimer = 0;
+    this.actionDuration = 0.25;
+
+    const localStart = startWorldPos.clone().sub(this.group.position);
+    this.startPawPos.copy(this.rightPaw.position);
+    this.targetPawPos.set(localStart.x, 0.04, localStart.z);
+  }
+
   public startEatAnimation(callbacks?: EatAnimCallback, targetWorldPos?: THREE.Vector3): void {
     if (this.isActing) {
       this.completeCurrentAnimation();

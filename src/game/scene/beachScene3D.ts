@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { soundManager } from '../../audio/soundEffects';
 import { DogCharacter } from '../../threeJSAssets/characters/dog/dogCharacter';
 import { TaboonPlayerController } from '../../threeJSAssets/characters/taboon/taboonPlayerController';
 import {
@@ -13,35 +12,41 @@ import {
   buildSandBoardMeshes,
   type SandParticle3D,
 } from '../../threeJSAssets/environment/sandBoardMeshes';
-import { disposeThreeScene } from '../../threeJSAssets/shared/resourceDisposer';
 import { DynamicSandBoardTexture } from '../../threeJSAssets/textures/beachTextures';
 import { type FpPostureState } from '../fpMovementPhysics';
-import { canTriggerPetReaction, clampDeltaTime } from '../interactionGuards';
 import { type MinigameHudState } from '../minigames/minigameTypes';
 import { type SouvenirType } from '../souvenirs';
 import { type BoardState, type WinningLine } from '../ticTacToe';
 import { type RealmId, type WorldProgressState } from '../worldProgress';
 import { BoardOrbitController } from './boardOrbitController';
-import { FirstPersonCatController } from './firstPersonCatController';
+import { type FirstPersonCatController } from './firstPersonCatController';
 import { createCellHoverIndicator, type CellHoverIndicator } from './hoverIndicator';
 import { IslandRuntimeController } from './islandRuntimeController';
 import { SandEffectsController, type TideWavePhase } from './sandEffectsController';
 import {
   applySandBoardBumpTexture,
   buildBeachSceneDebugState,
-  buildDefaultFpColliders,
   computeCellWorldPos,
   computeResponsiveBoardFov,
+  createBeachFirstPersonCat,
   createBeachSceneCore,
   detectSoftwareGl,
   projectWorldPointToScreen,
+  registerScenePointerHandlers,
   registerTelemetryHandle,
   stepBeachSceneFrame,
   transitionCameraMode,
   type BeachSceneDebugState,
   type CameraMode,
 } from './sceneBootstrap';
-import { bindBeachScenePointerEvents } from './scenePointerEvents';
+import {
+  captureSceneDataUrl,
+  destroyBeachScene,
+  performCharacterPetReaction,
+  raycastMinigameClick,
+  runWinningLineCelebration,
+  startBeachRenderLoop,
+} from './sceneLoopHelpers';
 import {
   SceneTelemetryTracker,
   type ClawsTelemetryHandle,
@@ -88,7 +93,6 @@ export class BeachScene3D {
   private cleanupOrbitControls?: () => void;
   private animFrameId: number | null = null;
   private isDestroyed = false;
-  private lastTimeMs = performance.now();
   private totalElapsedTime = 0;
   private currentTimeOfDay: TimeOfDay = 'sunny';
   private cameraMode: CameraMode = 'board';
@@ -174,20 +178,18 @@ export class BeachScene3D {
     );
     this.boardTexture.drawGrid(1.0);
 
-    this.fpCat = new FirstPersonCatController({
+    this.fpCat = createBeachFirstPersonCat({
       scene: this.scene,
       camera: this.camera,
       domElement: this.renderer.domElement,
-      colliders: buildDefaultFpColliders(
-        this.dog.group,
-        this.env,
-        this.island.getObstacleColliders()
-      ),
+      dogGroup: this.dog.group,
+      env: this.env,
+      island: this.island,
       onScratchEmit: (pos, dir) => this.emitSandParticles(pos, dir, 6),
       onPostureChange: (posture) => this.onFpPostureChangeCallback?.(posture),
     });
 
-    this.cleanupEvents = bindBeachScenePointerEvents({
+    this.cleanupEvents = registerScenePointerHandlers({
       dom: this.renderer.domElement,
       camera: this.camera,
       raycaster: this.raycaster,
@@ -199,7 +201,7 @@ export class BeachScene3D {
       dog: this.dog,
       env: this.env,
       souvenirGroup: this.souvenirs.group,
-      isInteractive: () => this.isInteractive && this.cameraMode === 'board',
+      isInteractiveBoard: () => this.isInteractive && this.cameraMode === 'board',
       getCameraMode: () => this.cameraMode,
       isEmptyCell: (cell) => Boolean(this.emptyCells[cell]),
       getActiveSouvenir: () =>
@@ -209,10 +211,10 @@ export class BeachScene3D {
       },
       onCellSelect: (cell) => this.onCellSelectCallback?.(cell),
       onSouvenirSelect: (type) => this.onSouvenirSelectCallback?.(type),
-      onCharacterPet: (who) => {
-        if (this.onCharacterPetCallback) this.onCharacterPetCallback(who);
-        else this.triggerCharacterPet(who);
-      },
+      onCharacterPet: (who) =>
+        this.onCharacterPetCallback
+          ? this.onCharacterPetCallback(who)
+          : this.triggerCharacterPet(who),
       emitPropParticles: (pos) => this.emitSandParticles(pos, new THREE.Vector3(0, 1, 0), 6),
     });
 
@@ -231,13 +233,7 @@ export class BeachScene3D {
   }
 
   public captureCanvasDataUrl(): string | null {
-    if (this.isDestroyed) return null;
-    try {
-      this.renderer.render(this.scene, this.camera);
-      return this.renderer.domElement.toDataURL('image/png');
-    } catch {
-      return null;
-    }
+    return captureSceneDataUrl(this.renderer, this.scene, this.camera, this.isDestroyed);
   }
 
   public getDebugState(): BeachSceneDebugState {
@@ -297,26 +293,27 @@ export class BeachScene3D {
   }
 
   public triggerCharacterPet(who: 'cat' | 'dog') {
-    const nowMs = Date.now();
-    if (!canTriggerPetReaction(this.lastPetTimeMs[who], nowMs)) return;
-    this.lastPetTimeMs[who] = nowMs;
-    if (who === 'cat') {
-      this.catPaws.triggerHappyWave();
-      soundManager.playCatPurr();
-      this.emitSandParticles(this.catPaws.getPetParticlePos(), new THREE.Vector3(0, 1, 0), 8);
-    } else {
-      this.dog.triggerPetReaction();
-      soundManager.playDogBark();
-      this.emitSandParticles(new THREE.Vector3(0, 0.65, -1.12), new THREE.Vector3(0, 1, 0.3), 10);
-    }
+    performCharacterPetReaction(who, this.lastPetTimeMs, this.catPaws, this.dog, (pos, dir, c) =>
+      this.emitSandParticles(pos, dir, c)
+    );
   }
 
-  public triggerWinningCelebration(line: WinningLine) {
-    this.orbit.addImpulse(0.28);
-    this.boardTexture.drawWinningLineCarve(line);
-    for (const cellIdx of line) {
-      this.emitSandParticles(this.getCellWorldPos(cellIdx), new THREE.Vector3(0, 1.25, 0), 12);
-    }
+  public triggerWinningCelebration(
+    line: WinningLine,
+    winner: 'cat' | 'dog' = 'cat',
+    onComplete?: () => void
+  ) {
+    runWinningLineCelebration({
+      line,
+      winner,
+      orbit: this.orbit,
+      catPaws: this.catPaws,
+      dog: this.dog,
+      boardTexture: this.boardTexture,
+      getCellWorldPos: (idx) => this.getCellWorldPos(idx),
+      emitSandParticles: (pos, dir, count) => this.emitSandParticles(pos, dir, count),
+      onComplete,
+    });
   }
 
   private writeCellWorldPos(index: number, out: THREE.Vector3): THREE.Vector3 {
@@ -421,11 +418,15 @@ export class BeachScene3D {
     this.island.minigames.handleAction(actionId);
   }
   public handleMinigameClick(clientX: number, clientY: number) {
-    const rect = this.renderer.domElement.getBoundingClientRect();
-    this.mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-    this.mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-    this.raycaster.setFromCamera(this.mouse, this.camera);
-    this.island.minigames.handlePointerClick(this.raycaster);
+    raycastMinigameClick(
+      clientX,
+      clientY,
+      this.renderer.domElement,
+      this.mouse,
+      this.raycaster,
+      this.camera,
+      this.island
+    );
   }
   public syncWorldProgress(progress: WorldProgressState) {
     this.island.syncWorldProgress(progress);
@@ -444,57 +445,55 @@ export class BeachScene3D {
   }
 
   private startLoop() {
-    const tick = () => {
-      if (this.isDestroyed) return;
-      const now = performance.now();
-      const rawDtMs = now - this.lastTimeMs;
-      const dt = clampDeltaTime(rawDtMs / 1000, 0.05);
-      this.lastTimeMs = now;
-      this.totalElapsedTime += dt;
-
-      stepBeachSceneFrame({
-        dt,
-        totalTime: this.totalElapsedTime,
-        cameraMode: this.cameraMode,
-        isInteractive: this.isInteractive,
-        hoveredCell: this.hoveredCell,
-        viewportWidth: this.viewportWidth,
-        viewportHeight: this.viewportHeight,
-        camera: this.camera,
-        mouse: this.mouse,
-        orbit: this.orbit,
-        fpCat: this.fpCat,
-        fpPosTmp: this.fpPosTmp,
-        island: this.island,
-        catPaws: this.catPaws,
-        dog: this.dog,
-        env: this.env,
-        sandEffects: this.sandEffects,
-        boardTexture: this.boardTexture,
-        hoverIndicator: this.hoverIndicator,
-        souvenirs: this.souvenirs,
-        getCellWorldPos: (idx) => this.getCellWorldPos(idx),
-        isDestroyed: () => this.isDestroyed,
-        emitSandParticles: (pos, dir, count) => this.emitSandParticles(pos, dir, count),
-      });
-
-      this.renderer.render(this.scene, this.camera);
-      this.telemetry.recordFrame(rawDtMs, this.renderer, this.cameraMode);
-      this.animFrameId = requestAnimationFrame(tick);
-    };
-
-    this.animFrameId = requestAnimationFrame(tick);
+    startBeachRenderLoop(
+      () => this.isDestroyed,
+      (dt, rawDtMs) => {
+        this.totalElapsedTime += dt;
+        stepBeachSceneFrame({
+          dt,
+          totalTime: this.totalElapsedTime,
+          cameraMode: this.cameraMode,
+          isInteractive: this.isInteractive,
+          hoveredCell: this.hoveredCell,
+          viewportWidth: this.viewportWidth,
+          viewportHeight: this.viewportHeight,
+          camera: this.camera,
+          mouse: this.mouse,
+          orbit: this.orbit,
+          fpCat: this.fpCat,
+          fpPosTmp: this.fpPosTmp,
+          island: this.island,
+          catPaws: this.catPaws,
+          dog: this.dog,
+          env: this.env,
+          sandEffects: this.sandEffects,
+          boardTexture: this.boardTexture,
+          hoverIndicator: this.hoverIndicator,
+          souvenirs: this.souvenirs,
+          getCellWorldPos: (idx) => this.getCellWorldPos(idx),
+          isDestroyed: () => this.isDestroyed,
+          emitSandParticles: (pos, dir, count) => this.emitSandParticles(pos, dir, count),
+        });
+        this.renderer.render(this.scene, this.camera);
+        this.telemetry.recordFrame(rawDtMs, this.renderer, this.cameraMode);
+      },
+      (id) => {
+        this.animFrameId = id;
+      }
+    );
   }
 
   public destroy() {
     this.isDestroyed = true;
-    if (this.animFrameId) cancelAnimationFrame(this.animFrameId);
-    if (typeof window !== 'undefined' && window.__CLAWS_TELEMETRY__ === this.telemetryHandle) {
-      delete window.__CLAWS_TELEMETRY__;
-    }
-    this.cleanupOrbitControls?.();
-    this.cleanupEvents?.();
-    this.fpCat.dispose();
-    disposeThreeScene(this.scene, this.renderer, [this.boardTexture.texture]);
+    destroyBeachScene({
+      animFrameId: this.animFrameId,
+      telemetryHandle: this.telemetryHandle,
+      cleanupOrbitControls: this.cleanupOrbitControls,
+      cleanupEvents: this.cleanupEvents,
+      fpCat: this.fpCat,
+      scene: this.scene,
+      renderer: this.renderer,
+      extraTextures: [this.boardTexture.texture],
+    });
   }
 }

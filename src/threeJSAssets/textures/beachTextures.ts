@@ -299,22 +299,26 @@ export class DynamicSandBoardTexture {
   }
 
   /**
-   * Carves a glowing golden sunlit trench connecting the 3 winning cells on the sand board.
+   * Progressively carves a glowing golden sunlit trench connecting the 3 winning cells on the sand board.
    */
-  public drawWinningLineCarve(line: [number, number, number]) {
+  public drawWinningLineCarve(line: [number, number, number], progress = 1.0) {
+    const p = Math.max(0, Math.min(1, progress));
+    if (p <= 0) return;
     const start = this.getCellCenter(line[0]);
     const end = this.getCellCenter(line[2]);
+    const curX = start.x + (end.x - start.x) * p;
+    const curY = start.y + (end.y - start.y) * p;
     const ctx = this.ctx;
 
     ctx.save();
     ctx.lineCap = 'round';
 
     // Warm golden halo glow
-    ctx.lineWidth = 42;
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
+    ctx.lineWidth = 38;
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.24)';
     ctx.beginPath();
     ctx.moveTo(start.x, start.y);
-    ctx.lineTo(end.x, end.y);
+    ctx.lineTo(curX, curY);
     ctx.stroke();
 
     // Deep carved victory trench
@@ -322,7 +326,7 @@ export class DynamicSandBoardTexture {
     ctx.strokeStyle = 'rgba(120, 53, 15, 0.85)';
     ctx.beginPath();
     ctx.moveTo(start.x + 3, start.y + 3);
-    ctx.lineTo(end.x + 3, end.y + 3);
+    ctx.lineTo(curX + 3, curY + 3);
     ctx.stroke();
 
     // Bright sunlit golden ridge
@@ -330,7 +334,7 @@ export class DynamicSandBoardTexture {
     ctx.strokeStyle = 'rgba(254, 240, 138, 0.96)';
     ctx.beginPath();
     ctx.moveTo(start.x - 2, start.y - 2);
-    ctx.lineTo(end.x - 2, end.y - 2);
+    ctx.lineTo(curX - 2, curY - 2);
     ctx.stroke();
 
     ctx.restore();
