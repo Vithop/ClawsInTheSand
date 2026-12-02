@@ -54,6 +54,38 @@ export function computeTideWaveZ(phase: 'surging' | 'retreating', progress: numb
   return 1.8 - eased * 7.8;
 }
 
+export interface CircleObstacle {
+  x: number;
+  z: number;
+  radius: number;
+}
+
+/**
+ * Resolves 2D XZ circle-vs-circle collisions so characters never pass through props or each other.
+ */
+export function resolveCircleObstacles(
+  pos: { x: number; z: number },
+  entityRadius: number,
+  obstacles: readonly CircleObstacle[]
+): void {
+  for (const obs of obstacles) {
+    const dx = pos.x - obs.x;
+    const dz = pos.z - obs.z;
+    const minDist = entityRadius + obs.radius;
+    const distSq = dx * dx + dz * dz;
+    if (distSq < minDist * minDist) {
+      if (distSq > 1e-8) {
+        const dist = Math.sqrt(distSq);
+        const push = (minDist - dist) / dist;
+        pos.x += dx * push;
+        pos.z += dz * push;
+      } else {
+        pos.x += minDist;
+      }
+    }
+  }
+}
+
 /**
  * Computes a playful drop-and-bounce offset and overshoot scale when a 3D souvenir appears.
  */

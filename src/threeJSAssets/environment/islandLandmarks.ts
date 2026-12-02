@@ -375,6 +375,9 @@ export function buildIslandLandmarks(scene: THREE.Scene): IslandLandmarksHandle 
   const colliders = [
     { id: 'castle_keep', x: CASTLE_LANDMARK_POS.x, z: CASTLE_LANDMARK_POS.z - 0.1, radius: 2.8 },
     { id: 'shell_pavilion_table', x: SHELL_PAVILION_POS.x, z: SHELL_PAVILION_POS.z, radius: 1.15 },
+    { id: 'pinchy_crab', x: pinchyGroup.position.x, z: pinchyGroup.position.z, radius: 0.42 },
+    { id: 'sammy_seal', x: sealGroup.position.x, z: sealGroup.position.z, radius: 0.48 },
+    { id: 'pip_mouse', x: mouseGroup.position.x, z: mouseGroup.position.z, radius: 0.36 },
     { id: 'tide_pool_center', x: deepStationPos.x, z: deepStationPos.z - 0.2, radius: 1.85 },
     {
       id: 'barnacle_turtle',

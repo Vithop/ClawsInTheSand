@@ -8,6 +8,7 @@ import {
   computeSouvenirSpawnBounce,
   computeTideWaveZ,
   easeInOutQuad,
+  resolveCircleObstacles,
   shouldTriggerBuddyCombo,
 } from './interactionGuards';
 import { resolveKeyboardAction, type KeyboardGuardInput } from './keyboardActions';
@@ -341,5 +342,13 @@ describe('persistence and telemetry helpers', () => {
     tracker.resetSamples();
     expect(tracker.getSnapshot().sampleCount).toBe(0);
     expect(tracker.getSnapshot().frameCount).toBe(150);
+  });
+
+  it('resolveCircleObstacles pushes characters cleanly out of obstacles', () => {
+    const pos = { x: 1.3, z: -1.1 };
+    const obstacles = [{ x: 1.24, z: -1.18, radius: 0.52 }];
+    resolveCircleObstacles(pos, 0.24, obstacles);
+    const dist = Math.hypot(pos.x - 1.24, pos.z + 1.18);
+    expect(dist).toBeGreaterThanOrEqual(0.759);
   });
 });
