@@ -12,39 +12,6 @@ const MENU_LOOK_Z = -1.08;
 const MENU_CAM_Y = 2.68;
 const MENU_CAM_Z = 0.44;
 
-function buildDriftwoodMesh(): THREE.Group {
-  const group = new THREE.Group();
-  group.name = 'MenuDriftwood';
-  const woodMat = new THREE.MeshStandardMaterial({
-    color: 0x8d633b,
-    roughness: 0.9,
-    metalness: 0.02,
-  });
-  const highlightMat = new THREE.MeshStandardMaterial({
-    color: 0xb08456,
-    roughness: 0.85,
-  });
-
-  const main = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.075, 0.62, 10), woodMat);
-  main.rotation.z = Math.PI / 2 - 0.14;
-  main.rotation.y = 0.22;
-  main.position.set(0, 0.055, 0);
-  group.add(main);
-
-  const spur = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.042, 0.24, 8), highlightMat);
-  spur.rotation.z = Math.PI / 2 + 0.35;
-  spur.rotation.y = -0.35;
-  spur.position.set(0.1, 0.072, -0.06);
-  group.add(spur);
-
-  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.056, 10, 8), highlightMat);
-  tip.scale.set(1.2, 0.75, 0.85);
-  tip.position.set(-0.29, 0.048, 0.05);
-  group.add(tip);
-
-  return group;
-}
-
 function buildRestingSandPaw(
   namePrefix: string,
   mats: ReturnType<typeof createTaboonMaterials>,
@@ -120,11 +87,12 @@ export class SandMenuStage3D {
       this.propsGroup.add(shell);
     }
 
-    // Right foreground: sculpted 3D driftwood branch
-    const driftwood = buildDriftwoodMesh();
-    driftwood.position.set(MENU_CENTER_X + 0.96, 0.01, MENU_LOOK_Z + 0.56);
-    driftwood.rotation.y = -0.32;
-    this.propsGroup.add(driftwood);
+    // Right foreground: sculpted coral starfish & spiral conch balancing the shore
+    const rightStar = buildStarfishMesh(0xf472b6);
+    rightStar.scale.setScalar(1.55);
+    rightStar.position.set(MENU_CENTER_X + 0.98, 0.035, MENU_LOOK_Z + 0.56);
+    rightStar.rotation.y = -0.52;
+    this.propsGroup.add(rightStar);
 
     // Bottom foreground: Whiskers' real 3D Taboon paws resting directly on the 3D sand
     // Hidden by default so menu arms never float in the world outside 'menu' camera mode.
