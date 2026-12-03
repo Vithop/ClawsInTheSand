@@ -277,7 +277,8 @@ export function useRoundController({
   const returnHome = useCallback(() => {
     clearRoundTimers();
     runRoundAction({ type: 'RETURN_HOME' });
-  }, [clearRoundTimers, runRoundAction]);
+    setBannerNotice(null);
+  }, [clearRoundTimers, runRoundAction, setBannerNotice]);
 
   const handleCellClick = useCallback(
     (index: number) => {

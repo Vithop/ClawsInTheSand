@@ -226,19 +226,28 @@ export function reduceRoundState(state: RoundState, action: RoundAction): RoundT
       return { state: nextState, effects: [{ type: 'RESET_SCENE', board: empty }] };
     }
 
-    case 'RETURN_HOME':
+    case 'RETURN_HOME': {
+      const empty = createEmptyBoard();
       return {
         state: {
           ...state,
           roundId: state.roundId + 1,
+          board: empty,
+          currentTurn: 'cat',
+          gameOutcome: 'playing',
+          winningLine: null,
           isMoveLocked: false,
           isDogThinking: false,
           isAnimatingMove: false,
           inputBuffer: null,
+          hintCell: null,
+          souvenir: null,
+          souvenirCollected: false,
           pendingSouvenirCollect: false,
         },
-        effects: [],
+        effects: [{ type: 'RESET_SCENE', board: empty }],
       };
+    }
 
     case 'SELECT_CELL': {
       if (state.gameOutcome !== 'playing') return unchanged(state);

@@ -199,14 +199,11 @@ describe('App React integration (happy-dom + fake timers)', () => {
     render(<App />);
     expect(document.body.dataset.state).toBe('playing');
 
-    // Keyboard shortcuts: mute, time-of-day, hints, fullscreen, Cat POV toggle
+    // Keyboard shortcuts: mute, time-of-day, hints, fullscreen
     fireEvent.keyDown(window, { key: 'm' });
     fireEvent.keyDown(window, { key: 't' });
     fireEvent.keyDown(window, { key: 'h' });
     fireEvent.keyDown(window, { key: 'f' });
-    fireEvent.keyDown(window, { key: 'v' });
-    expect(screen.getByTestId('stand-explore-btn').textContent).toContain('Return to Board');
-    fireEvent.keyDown(window, { key: 'v' });
 
     // Hint + Settings toggles inside SandPauseMenu -> SandSettingsMenu
     fireEvent.click(screen.getByTestId('hint-btn'));
@@ -234,5 +231,9 @@ describe('App React integration (happy-dom + fake timers)', () => {
     // Space after souvenir collected starts next round
     fireEvent.keyDown(window, { key: ' ' });
     expect(document.body.dataset.state).toBe('playing');
+
+    // Standing up to explore with [V] resets the Tic-Tac-Toe board and removes the Return to Board shortcut
+    fireEvent.keyDown(window, { key: 'v' });
+    expect(screen.queryByTestId('stand-explore-btn')).toBeNull();
   });
 });

@@ -31,6 +31,8 @@ interface UseIslandAdventureOptions {
   setCameraMode: (mode: CameraMode | ((prev: CameraMode) => CameraMode)) => void;
   setTimeOfDay: (mode: TimeOfDay) => void;
   setBannerNotice: (msg: string | null) => void;
+  onLeaveBoard?: () => void;
+  onStartBoardGame?: () => void;
 }
 
 /**
@@ -43,6 +45,8 @@ export function useIslandAdventure({
   setCameraMode,
   setTimeOfDay,
   setBannerNotice,
+  onLeaveBoard,
+  onStartBoardGame,
 }: UseIslandAdventureOptions) {
   const [worldProgress, setWorldProgress] = useState<WorldProgressState>(() => loadWorldProgress());
   const [nearestInteractable, setNearestInteractable] = useState<IslandInteractable | null>(null);
@@ -69,21 +73,21 @@ export function useIslandAdventure({
   }, [gameOutcome]);
 
   const enterFreeRoam = useCallback(() => {
+    onLeaveBoard?.();
     setCameraMode('firstPersonCat');
     setWorldProgress((prev) => markFreeRoamDiscovered(prev));
     npcAiManager.warmup();
-  }, [setCameraMode]);
+  }, [onLeaveBoard, setCameraMode]);
 
   const toggleCameraMode = useCallback(() => {
     setCameraMode((prev) => {
-      const next = prev === 'board' ? 'firstPersonCat' : 'board';
-      if (next === 'firstPersonCat') {
-        setWorldProgress((wp) => markFreeRoamDiscovered(wp));
-        npcAiManager.warmup();
-      }
-      return next;
+      if (prev !== 'board') return prev;
+      onLeaveBoard?.();
+      setWorldProgress((wp) => markFreeRoamDiscovered(wp));
+      npcAiManager.warmup();
+      return 'firstPersonCat';
     });
-  }, [setCameraMode]);
+  }, [onLeaveBoard, setCameraMode]);
 
   const handleWinRealm = useCallback(
     (realm: RealmId) => {
@@ -145,12 +149,13 @@ export function useIslandAdventure({
         setBannerNotice('☀️ Sunny skies return — safe to splash into Beach Volleyball!');
       }
       if (realmId === 'sand') {
+        onStartBoardGame?.();
         setCameraMode('board');
         return;
       }
       sceneRef.current?.startMinigame(realmId);
     },
-    [sceneRef, setCameraMode, setTimeOfDay, setBannerNotice]
+    [sceneRef, onStartBoardGame, setCameraMode, setTimeOfDay, setBannerNotice]
   );
 
   const handleRecordNpcMemory = useCallback((npc: NpcId, summary: string) => {

@@ -53,12 +53,12 @@ export const SandPauseMenu: React.FC<SandPauseMenuProps> = ({
 
   const items = [
     { id: 'resume', testId: 'pause-resume-btn', label: 'Resume', action: onResume },
-    ...(canExplore && onToggleExplore
+    ...(canExplore && onToggleExplore && cameraMode === 'board'
       ? [
           {
             id: 'explore',
             testId: 'pause-explore-btn',
-            label: cameraMode === 'firstPersonCat' ? 'Return to Board' : 'Stand Up & Explore',
+            label: 'Stand Up & Explore',
             action: onToggleExplore,
           },
         ]

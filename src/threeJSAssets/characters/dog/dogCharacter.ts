@@ -415,11 +415,14 @@ export class DogCharacter {
     const clampedDt = clampDeltaTime(dt, 0.05);
     const ctx = this.createAnimationContext();
     const isIdle = stepDogAmbientAndIdle(ctx, clampedDt, totalTime);
-    if (!isIdle) {
-      stepDogActionPhase(ctx, clampedDt);
-    }
+    const onComplete = isIdle ? undefined : stepDogActionPhase(ctx, clampedDt);
     this.syncFromAnimationContext(ctx);
+    if (onComplete && this.actionPhase === 'idle') {
+      this.callbacks = null;
+      this.eatCallbacks = null;
+    }
     this.updateLegs();
     this.applyJointOverrides();
+    onComplete?.();
   }
 }

@@ -68,6 +68,7 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
   const showExploreUnlock =
     !photoMode &&
     !activeMinigameId &&
+    cameraMode === 'board' &&
     (worldProgress.round1Completed || worldProgress.discoveredFreeRoam);
 
   return (
@@ -222,7 +223,7 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
 
         {!photoMode && cameraMode === 'firstPersonCat' && !activeMinigameId && (
           <div className="px-4 py-1 rounded-full bg-slate-900/80 text-amber-200 border border-amber-400/40 text-xs font-semibold shadow-lg backdrop-blur-sm text-center">
-            WASD Move • Space Jump • C Stalk • Click Scratch • E Interact • [V] Board View
+            WASD Move • Space Jump • C Stalk • Click Scratch • E Interact
           </div>
         )}
 

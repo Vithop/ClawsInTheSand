@@ -139,7 +139,10 @@ export function stepDogAmbientAndIdle(
   return false;
 }
 
-export function stepDogActionPhase(ctx: DogAnimationContext, clampedDt: number): void {
+export function stepDogActionPhase(
+  ctx: DogAnimationContext,
+  clampedDt: number
+): (() => void) | undefined {
   const actionDt = clampedDt * ctx.animationSpeed;
   ctx.actionTimer += actionDt;
   const progress = Math.min(1, ctx.actionTimer / Math.max(ctx.actionDuration, 0.001));
@@ -206,7 +209,7 @@ export function stepDogActionPhase(ctx: DogAnimationContext, clampedDt: number):
         ctx.isActing = false;
         ctx.actionPhase = 'idle';
         ctx.rightPaw.position.copy(ctx.restPawRight);
-        ctx.callbacks?.onComplete?.();
+        return ctx.callbacks?.onComplete;
       }
       break;
     }
@@ -257,7 +260,7 @@ export function stepDogActionPhase(ctx: DogAnimationContext, clampedDt: number):
         ctx.isActing = false;
         ctx.actionPhase = 'idle';
         ctx.rightPaw.position.copy(ctx.restPawRight);
-        ctx.callbacks?.onComplete?.();
+        return ctx.callbacks?.onComplete;
       }
       break;
     }
@@ -332,9 +335,13 @@ export function stepDogActionPhase(ctx: DogAnimationContext, clampedDt: number):
       if (progress >= 1) {
         const cb = ctx.eatCallbacks?.onComplete;
         ctx.resetToIdle();
-        cb?.();
+        ctx.isActing = false;
+        ctx.actionPhase = 'idle';
+        ctx.actionTimer = 0;
+        return cb;
       }
       break;
     }
   }
+  return undefined;
 }

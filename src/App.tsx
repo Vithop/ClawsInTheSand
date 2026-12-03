@@ -123,6 +123,8 @@ export default function App() {
     setCameraMode,
     setTimeOfDay,
     setBannerNotice,
+    onLeaveBoard: returnHome,
+    onStartBoardGame: () => startNewRound(true),
   });
 
   const cycleTimeOfDay = useCallback(() => {
