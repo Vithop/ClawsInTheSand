@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { attachHeroGlbUpgrade } from '../../shared/glbAssetLoader';
+import { disposeObject3DResources } from '../../shared/resourceDisposer';
 import { type TaboonMaterials } from './taboonMeshBuilder';
 
 export interface BuiltTaboonPaw {
@@ -16,9 +18,21 @@ export interface BuiltTaboonHindLeg {
   metatarsus: THREE.Group;
 }
 
+function disposeGeometriesOnly(root: THREE.Object3D): void {
+  const seen = new Set<THREE.BufferGeometry>();
+  root.traverse((obj) => {
+    if (obj instanceof THREE.Mesh && obj.geometry && !seen.has(obj.geometry)) {
+      seen.add(obj.geometry);
+      obj.geometry.dispose();
+    }
+  });
+}
+
 /**
  * Builds an articulated feline paw (resting on y = 0) with cream sock, 4 sculpted toes,
  * pink metacarpal & toe-bean pads, and optionally extendable claws.
+ * Progressively upgrades to the Cycles-baked Blender GLB (`taboon_paw.glb`) while
+ * preserving shared TaboonMaterials and claw-extension scaling pivots.
  */
 export function buildTaboonPawMesh(
   namePrefix: string,
@@ -28,29 +42,34 @@ export function buildTaboonPawMesh(
   const paw = new THREE.Group();
   paw.name = `${namePrefix}Paw`;
 
+  const fallbackVisuals = new THREE.Group();
+  fallbackVisuals.name = `${namePrefix}PawFallback`;
+  paw.add(fallbackVisuals);
+
   const cuffGeo = new THREE.CylinderGeometry(0.032, 0.036, 0.034, 12);
   const cuff = new THREE.Mesh(cuffGeo, mats.creamMat);
   cuff.name = `${namePrefix}SockCuff`;
   cuff.position.set(0, 0.038, -0.004);
-  paw.add(cuff);
+  fallbackVisuals.add(cuff);
 
   const bridgeGeo = new THREE.SphereGeometry(0.044, 14, 12);
   bridgeGeo.scale(1.06, 0.7, 1.24);
   const bridge = new THREE.Mesh(bridgeGeo, mats.creamMat);
   bridge.name = `${namePrefix}PawDome`;
   bridge.position.set(0, 0.024, 0.012);
-  paw.add(bridge);
+  fallbackVisuals.add(bridge);
 
   const palmPadGeo = new THREE.SphereGeometry(0.022, 10, 8);
   palmPadGeo.scale(1.15, 0.32, 1.0);
   const palmPad = new THREE.Mesh(palmPadGeo, mats.pinkMat);
   palmPad.name = `${namePrefix}PalmPad`;
   palmPad.position.set(0, 0.005, 0.005);
-  paw.add(palmPad);
+  fallbackVisuals.add(palmPad);
 
   const toes: THREE.Group[] = [];
   const toePads: THREE.Mesh[] = [];
   const claws: THREE.Group[] = [];
+  const proceduralToeMeshes: THREE.Mesh[] = [];
   const toeOffsets = [-0.027, -0.009, 0.009, 0.027];
 
   toeOffsets.forEach((tx, idx) => {
@@ -63,7 +82,9 @@ export function buildTaboonPawMesh(
 
     const toeGeo = new THREE.SphereGeometry(0.014, 10, 8);
     toeGeo.scale(0.82, 0.78, 1.25);
-    toeGroup.add(new THREE.Mesh(toeGeo, mats.creamMat));
+    const toeMesh = new THREE.Mesh(toeGeo, mats.creamMat);
+    toeGroup.add(toeMesh);
+    proceduralToeMeshes.push(toeMesh);
 
     const beanGeo = new THREE.SphereGeometry(0.009, 8, 6);
     beanGeo.scale(0.9, 0.42, 1.1);
@@ -71,6 +92,7 @@ export function buildTaboonPawMesh(
     bean.position.set(0, -0.008, 0.002);
     toeGroup.add(bean);
     toePads.push(bean);
+    proceduralToeMeshes.push(bean);
 
     if (hasClaws) {
       const clawGroup = new THREE.Group();
@@ -85,6 +107,50 @@ export function buildTaboonPawMesh(
       toeGroup.add(clawGroup);
       claws.push(clawGroup);
     }
+  });
+
+  attachHeroGlbUpgrade({
+    id: 'taboon_paw',
+    host: paw,
+    castShadow: true,
+    receiveShadow: true,
+    onAttach: (loaded) => {
+      // Dispose only procedural fallback geometries (TaboonMaterials are shared across limbs/torso)
+      fallbackVisuals.parent?.remove(fallbackVisuals);
+      disposeGeometriesOnly(fallbackVisuals);
+      for (const m of proceduralToeMeshes) {
+        m.parent?.remove(m);
+        m.geometry.dispose();
+      }
+
+      const bodyNode = loaded.scene.getObjectByName('TaboonPawBody');
+      if (bodyNode) {
+        paw.add(bodyNode);
+      } else {
+        paw.add(loaded.scene);
+      }
+
+      // Wire sculpted sickle-curved Blender claws into existing claw scaling pivots (or dispose if unsheathed)
+      for (let i = 0; i < 4; i++) {
+        const clawNode = loaded.scene.getObjectByName(`Claw_${i + 1}`);
+        if (!clawNode) continue;
+        if (hasClaws && claws[i]) {
+          const pivot = claws[i];
+          disposeGeometriesOnly(pivot);
+          pivot.clear();
+          // Re-parent pivot directly onto paw at the sculpted claw socket so scale extends cleanly
+          paw.add(pivot);
+          pivot.position.copy(clawNode.position);
+          pivot.quaternion.copy(clawNode.quaternion);
+          clawNode.position.set(0, 0, 0);
+          clawNode.quaternion.identity();
+          pivot.add(clawNode);
+        } else {
+          clawNode.parent?.remove(clawNode);
+          disposeObject3DResources(clawNode);
+        }
+      }
+    },
   });
 
   return { paw, toes, toePads, claws };
