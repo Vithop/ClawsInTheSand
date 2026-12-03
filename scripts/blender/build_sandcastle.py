@@ -500,8 +500,17 @@ def build_sandcastle():
         )
     )
 
-    # Join all static castle geometry into ONE sculpted mesh and bake Cycles PBR + AO!
+    # Join all static castle geometry into ONE sculpted mesh, decimate cleanly to game-ready density,
+    # and bake Cycles PBR + AO!
     castle_mesh = join_objects(parts, "SandcastleStatic")
+    dec = castle_mesh.modifiers.new("GameLOD", "DECIMATE")
+    dec.decimate_type = "COLLAPSE"
+    dec.ratio = 0.46
+    bpy.ops.object.select_all(action="DESELECT")
+    castle_mesh.select_set(True)
+    bpy.context.view_layer.objects.active = castle_mesh
+    bpy.ops.object.modifier_apply(modifier=dec.name)
+
     bake_object_to_single_pbr_material(
         castle_mesh,
         mat_name="SandcastleBakedPBR",
@@ -516,7 +525,7 @@ def build_sandcastle():
         blend_path="assets-src/blender/sandcastle.blend",
         glb_path="public/models/environment/sandcastle.glb",
         required_objects=["SandcastleStatic"],
-        max_triangles=9500,
+        max_triangles=4500,
         max_materials=1,
         webp_quality=84,
     )

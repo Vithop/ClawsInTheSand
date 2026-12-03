@@ -1,0 +1,75 @@
+{
+  "generatedAt": "2026-12-03T04:14:37.964Z",
+  "assets": [
+    {
+      "id": "sandcastle",
+      "blend": "assets-src/blender/sandcastle.blend",
+      "glb": "public/models/environment/sandcastle.glb",
+      "triangles": 3600,
+      "materials": 1,
+      "bones": [],
+      "sizeKb": 379.91
+    },
+    {
+      "id": "buster",
+      "blend": "assets-src/blender/buster.blend",
+      "glb": "public/models/characters/buster.glb",
+      "triangles": 5638,
+      "materials": 4,
+      "bones": [
+        "Ear_L",
+        "Ear_R",
+        "Forearm_L",
+        "Forearm_R",
+        "Head",
+        "Jaw",
+        "Neck",
+        "Paw_L",
+        "Paw_R",
+        "Tail_01",
+        "Tail_02",
+        "Tail_03",
+        "Tongue",
+        "Torso",
+        "UpperArm_L",
+        "UpperArm_R"
+      ],
+      "sizeKb": 367.91
+    },
+    {
+      "id": "taboon_paw",
+      "blend": "assets-src/blender/taboon_paw.blend",
+      "glb": "public/models/characters/taboon_paw.glb",
+      "triangles": 2776,
+      "materials": 2,
+      "bones": [],
+      "sizeKb": 132.59
+    },
+    {
+      "id": "kitten",
+      "blend": "assets-src/blender/kitten.blend",
+      "glb": "public/models/characters/kitten.glb",
+      "triangles": 3588,
+      "materials": 4,
+      "bones": [
+        "BackLeg_L",
+        "BackLeg_R",
+        "FrontLeg_L",
+        "FrontLeg_R",
+        "Head",
+        "Tail",
+        "Torso"
+      ],
+      "sizeKb": 198.87
+    },
+    {
+      "id": "shell_cradle",
+      "blend": "assets-src/blender/shell_cradle.blend",
+      "glb": "public/models/souvenirs/shell_cradle.glb",
+      "triangles": 3656,
+      "materials": 1,
+      "bones": [],
+      "sizeKb": 153.81
+    }
+  ]
+}

@@ -51,13 +51,13 @@ export function createCoastalEnvironmentTexture(renderer: THREE.WebGLRenderer): 
 
         // Warm coastal sun key lobe + soft opposing sky bounce for crisp eye/shell speculars
         vec3 sunDir = normalize(vec3(0.35, 0.74, 0.52));
-        float sunSpec = pow(max(dot(vDir, sunDir), 0.0), 48.0);
+        float sunSpec = pow(max(dot(vDir, sunDir), 0.0), 54.0);
         float sunGlow = pow(max(dot(vDir, sunDir), 0.0), 6.0);
-        col += vec3(1.8, 1.65, 1.35) * sunSpec + vec3(0.28, 0.24, 0.16) * sunGlow;
+        col = col * 0.62 + vec3(1.55, 1.42, 1.15) * sunSpec + vec3(0.18, 0.15, 0.10) * sunGlow;
 
         vec3 rimDir = normalize(vec3(-0.55, 0.38, -0.68));
         float rimGlow = pow(max(dot(vDir, rimDir), 0.0), 10.0);
-        col += vec3(0.24, 0.48, 0.62) * rimGlow;
+        col += vec3(0.16, 0.32, 0.44) * rimGlow;
 
         gl_FragColor = vec4(col, 1.0);
       }

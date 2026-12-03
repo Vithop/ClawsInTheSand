@@ -41,8 +41,8 @@ def srgb(r, g, b, a=1.0):
 def build_fluted_scallop_shell(col, shell_mat):
     """Build a true radially fluted scalloped seashell bowl with hinge wings & rolled rim."""
     bm = bmesh.new()
-    radial_segs = 38
-    ring_steps = 7
+    radial_segs = 30
+    ring_steps = 5
     ribs = 11
 
     rings = []

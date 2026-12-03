@@ -57,8 +57,12 @@ function buildBoneSouvenir(group: THREE.Group) {
  * composing the fish & kitten character models alongside the sculpted dog bone.
  */
 export function populateSouvenirGroup(group: THREE.Group, type: SouvenirType) {
-  disposeObject3DResources(group);
-  group.clear();
+  // Dispose previous children only so the reusable host `group` is never marked disposed
+  // (which would cancel async Blender GLB upgrades attached to its newly built children).
+  for (const child of [...group.children]) {
+    group.remove(child);
+    disposeObject3DResources(child);
+  }
   delete group.userData.kittenRig;
   group.position.set(0, 0.15, -0.2);
 

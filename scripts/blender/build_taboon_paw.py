@@ -115,12 +115,11 @@ def create_taboon_paw_shader():
     fur_noise.inputs["Roughness"].default_value = 0.62
     nt.links.new(mapping.outputs["Vector"], fur_noise.inputs["Vector"])
 
-    # Warm cream sock gradient (lower & forward paw = velvety cream; upper wrist z > 0.042 = honey tabby!)
-    # Combine height Z and back Y so tabby fur gently dips down the top of the wrist
+    # Velvety cream paw mitten fading cleanly to spotted honey-tabby only on the upper wrist cuff!
     sock_factor = nt.nodes.new("ShaderNodeMapRange")
     sock_factor.location = (-540, 280)
-    sock_factor.inputs["From Min"].default_value = 0.036
-    sock_factor.inputs["From Max"].default_value = 0.056
+    sock_factor.inputs["From Min"].default_value = 0.044
+    sock_factor.inputs["From Max"].default_value = 0.062
     sock_factor.inputs["To Min"].default_value = 0.0
     sock_factor.inputs["To Max"].default_value = 1.0
     nt.links.new(sep.outputs["Z"], sock_factor.inputs["Value"])
@@ -306,9 +305,9 @@ def build_taboon_paw():
     paw_sculpt = voxel_fuse_sculpt(
         clay,
         name="TaboonPawSculpt",
-        voxel_size=0.0022,
+        voxel_size=0.0028,
         smooth_iters=4,
-        decimate_ratio=0.14,
+        decimate_ratio=0.045,
         mat=fur_mat,
     )
 

@@ -59,6 +59,7 @@ export function createBeachEnvironment(
   sunLight.shadow.camera.top = 5.5;
   sunLight.shadow.camera.bottom = -5.5;
   sunLight.shadow.bias = -0.0005;
+  sunLight.shadow.normalBias = 0.02;
   sunLight.shadow.camera.updateProjectionMatrix();
   scene.add(sunLight);
   scene.add(sunLight.target);

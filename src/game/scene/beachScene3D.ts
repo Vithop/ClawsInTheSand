@@ -266,11 +266,10 @@ export class BeachScene3D {
       catPaws: this.catPaws,
       dog: this.dog,
       island: this.island,
-      onClearHover: () => {
-        this.hoveredCell = null;
-      },
+      onClearHover: () => (this.hoveredCell = null),
       onResizeBoard: () => this.resize(this.container.clientWidth, this.container.clientHeight),
     });
+    if (mode === 'menu' && !this.isDestroyed) this.renderer.render(this.scene, this.camera);
   }
 
   public setTimeOfDay(mode: TimeOfDay) {

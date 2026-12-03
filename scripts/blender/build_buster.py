@@ -328,9 +328,6 @@ def build_ear_mesh(side, col, mat):
                 bm.faces.new((r0[s], r0[sn], r1[sn], r1[s]))
 
     ear = make_bmesh_obj(f"Ear_{'R' if side > 0 else 'L'}", bm, collection=col, material=mat)
-    sub = ear.modifiers.new("Sub", "SUBSURF")
-    sub.levels = 1
-    sub.render_levels = 1
     apply_modifiers_and_transforms(ear)
     set_smooth_shading(ear)
     return ear
@@ -398,8 +395,6 @@ def build_bandana_meshes(col, bandana_mat, stripe_mat, tag_mat):
     sol = bib.modifiers.new("Solidify", "SOLIDIFY")
     sol.thickness = 0.015
     sol.offset = 0.0
-    sub = bib.modifiers.new("Sub", "SUBSURF")
-    sub.levels = 1
     apply_modifiers_and_transforms(bib)
     set_smooth_shading(bib)
     parts.append(bib)
@@ -904,13 +899,13 @@ def build_buster():
                 )
             )
 
-    # Fuse all continuous body clay into ONE silky-smooth sculpted dog silhouette!
+    # Fuse all continuous body clay into ONE silky-smooth game-ready sculpted dog silhouette!
     body_sculpt = voxel_fuse_sculpt(
         clay_parts,
         name="BusterBodySculpt",
-        voxel_size=0.016,
+        voxel_size=0.018,
         smooth_iters=6,
-        decimate_ratio=0.095,
+        decimate_ratio=0.052,
         mat=fur_mat,
     )
 

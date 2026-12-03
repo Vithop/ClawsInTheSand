@@ -407,9 +407,9 @@ def build_kitten():
     kitten_sculpt = voxel_fuse_sculpt(
         clay,
         name="KittenSculpt",
-        voxel_size=0.0068,
+        voxel_size=0.0075,
         smooth_iters=5,
-        decimate_ratio=0.14,
+        decimate_ratio=0.075,
         mat=fur_mat,
     )
 
