@@ -236,7 +236,7 @@ export function buildMajesticSandcastle(): MajesticSandcastleHandle {
   // Sculpted coastal shell & starfish accents decorating the gatehouse and terraces
   const crestStar = buildStarfishMesh(0xf472b6);
   crestStar.scale.setScalar(2.4);
-  crestStar.rotation.x = Math.PI / 2;
+  crestStar.rotation.set(Math.PI / 2, 0, Math.PI);
   crestStar.position.set(0, 1.56, 1.74);
   group.add(crestStar);
 

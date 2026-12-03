@@ -279,8 +279,8 @@ export function buildIslandLandmarks(scene: THREE.Scene): IslandLandmarksHandle 
   root.add(tidePool);
 
   const barnacleAnchor = new THREE.Group();
-  barnacleAnchor.position.set(deepStationPos.x - 1.95, 0, deepStationPos.z + 2.05);
-  barnacleAnchor.rotation.y = -0.38;
+  barnacleAnchor.position.set(deepStationPos.x - 1.75, 0, deepStationPos.z + 2.25);
+  barnacleAnchor.rotation.y = 0.62;
   barnacleAnchor.add(buildTurtleMesh());
   root.add(barnacleAnchor);
 
@@ -416,6 +416,7 @@ export function buildIslandLandmarks(scene: THREE.Scene): IslandLandmarksHandle 
     mouseGroup.position.y = Math.abs(Math.sin(totalTime * 3.1)) * 0.05;
     mouseGroup.rotation.y = -0.25 + Math.cos(totalTime * 1.8) * 0.16;
     squawkGroup.rotation.y = -0.35 + Math.sin(totalTime * 0.9) * 0.22;
+    barnacleAnchor.rotation.y = 0.62 + Math.sin(totalTime * 0.7) * 0.08;
   };
 
   return {
