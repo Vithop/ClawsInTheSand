@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { type AnimationPreset, type RigJointInfo } from '../../shared/rigTypes';
+import { createKittenStudioAdapter, KittenGlbAdapter } from './kittenGlbAdapter';
+
+export { createKittenStudioAdapter };
 
 export interface KittenRigController {
   shellGroup: THREE.Group;
@@ -12,6 +14,7 @@ export interface KittenRigController {
   backLeftLeg: THREE.Group;
   backRightLeg: THREE.Group;
   setPose: (mode: 'shell' | 'stand' | 'run', t?: number, preservePos?: boolean) => void;
+  syncGlb?: () => void;
 }
 
 function buildKittenLeg(
@@ -246,7 +249,23 @@ export function buildKittenSouvenirGroup(group: THREE.Group): KittenRigControlle
     });
   });
 
+  const glbAdapter = new KittenGlbAdapter({
+    shellGroup,
+    torsoGroup,
+    headGroup,
+    tailGroup,
+    frontLeftLeg,
+    frontRightLeg,
+    backLeftLeg,
+    backRightLeg,
+  });
+
   const setPose = (mode: 'shell' | 'stand' | 'run', t = 0, preservePos = false) => {
+    applyKittenPose(mode, t, preservePos);
+    glbAdapter.syncBones();
+  };
+
+  const applyKittenPose = (mode: 'shell' | 'stand' | 'run', t = 0, preservePos = false) => {
     if (mode === 'shell') {
       if (!preservePos) {
         kittenGroup.position.set(0, 0.01, -0.01);
@@ -333,6 +352,7 @@ export function buildKittenSouvenirGroup(group: THREE.Group): KittenRigControlle
   };
 
   setPose('shell', 0);
+  glbAdapter.startUpgrades();
 
   return {
     shellGroup,
@@ -345,142 +365,6 @@ export function buildKittenSouvenirGroup(group: THREE.Group): KittenRigControlle
     backLeftLeg,
     backRightLeg,
     setPose,
-  };
-}
-
-/**
- * Studio rig adapter so Three.js Editor can preview Kitten sitting in shell, standing up,
- * and running away on all 4 legs.
- */
-export function createKittenStudioAdapter(rig: KittenRigController) {
-  let mode: 'shell' | 'stand' | 'run' = 'shell';
-  let animSpeed = 1.0;
-  let standTime = 0;
-  let scrubPhase: number | null = null;
-  const overrides = new Map<string, THREE.Euler>();
-
-  const rigJoints: RigJointInfo[] = [
-    {
-      name: 'torso',
-      label: 'Torso',
-      group: rig.torsoGroup,
-      defaultRotation: [0, 0, 0],
-      min: [-1, -1, -1],
-      max: [1, 1, 1],
-    },
-    {
-      name: 'head',
-      label: 'Head',
-      group: rig.headGroup,
-      defaultRotation: [0.05, 0, 0],
-      min: [-0.8, -0.8, -0.5],
-      max: [0.8, 0.8, 0.5],
-    },
-    {
-      name: 'tail',
-      label: 'Tail',
-      group: rig.tailGroup,
-      defaultRotation: [-0.4, -0.9, -0.35],
-      min: [-1.2, -1.2, -1],
-      max: [1, 1.2, 1],
-    },
-    {
-      name: 'frontLeft',
-      label: 'Front L Leg',
-      group: rig.frontLeftLeg,
-      defaultRotation: [-0.95, 0, 0.12],
-      min: [-1.5, -0.5, -0.5],
-      max: [1.5, 0.5, 0.5],
-    },
-    {
-      name: 'frontRight',
-      label: 'Front R Leg',
-      group: rig.frontRightLeg,
-      defaultRotation: [-0.95, 0, -0.12],
-      min: [-1.5, -0.5, -0.5],
-      max: [1.5, 0.5, 0.5],
-    },
-    {
-      name: 'backLeft',
-      label: 'Back L Leg',
-      group: rig.backLeftLeg,
-      defaultRotation: [-1.35, 0.25, 0.22],
-      min: [-1.6, -0.5, -0.5],
-      max: [1.5, 0.5, 0.5],
-    },
-    {
-      name: 'backRight',
-      label: 'Back R Leg',
-      group: rig.backRightLeg,
-      defaultRotation: [-1.35, -0.25, -0.22],
-      min: [-1.6, -0.5, -0.5],
-      max: [1.5, 0.5, 0.5],
-    },
-  ];
-
-  const applyOverrides = () => {
-    for (const j of rigJoints) {
-      const ov = overrides.get(j.name);
-      if (ov) j.group.rotation.copy(ov);
-    }
-  };
-
-  return {
-    update: (dt: number, totalTime: number) => {
-      if (scrubPhase !== null) {
-        applyOverrides();
-        return;
-      }
-      if (mode === 'stand') {
-        standTime = Math.min(1, standTime + dt * animSpeed * 2.2);
-        rig.setPose('stand', standTime);
-      } else if (mode === 'run') {
-        rig.setPose('run', totalTime * animSpeed);
-      } else {
-        rig.setPose('shell', totalTime * animSpeed);
-      }
-      applyOverrides();
-    },
-    rig: {
-      getRigJoints: () => rigJoints,
-      setJointOverride: (name: string, euler: THREE.Euler) => {
-        overrides.set(name, euler.clone());
-        applyOverrides();
-      },
-      clearJointOverrides: () => {
-        overrides.clear();
-        mode = 'shell';
-        rig.setPose('shell', 0);
-      },
-      setScrubPhase: (phase: number | null) => {
-        scrubPhase = phase;
-        if (phase === null) return;
-        if (phase < 0.35) {
-          rig.setPose('stand', phase / 0.35);
-        } else {
-          rig.setPose('run', (phase - 0.35) * 1.4);
-        }
-        applyOverrides();
-      },
-      triggerPreset: (preset: AnimationPreset) => {
-        scrubPhase = null;
-        if (preset === 'idle') {
-          mode = 'shell';
-        } else if (preset === 'wave' || preset === 'scratch') {
-          mode = 'stand';
-          standTime = 0;
-        } else {
-          mode = 'run';
-        }
-      },
-      setAnimationSpeed: (speed: number) => {
-        animSpeed = THREE.MathUtils.clamp(speed, 0.1, 4.0);
-      },
-      getAnimationSpeed: () => animSpeed,
-      triggerPet: () => {
-        scrubPhase = null;
-        mode = mode === 'run' ? 'shell' : 'run';
-      },
-    },
+    syncGlb: () => glbAdapter.syncBones(),
   };
 }

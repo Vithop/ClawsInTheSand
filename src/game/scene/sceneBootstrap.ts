@@ -6,6 +6,7 @@ import {
   type TimeOfDay,
 } from '../../threeJSAssets/environment/beachEnvironment';
 import { createCoastalEnvironmentTexture } from '../../threeJSAssets/environment/coastalEnvironmentMap';
+import { preloadHeroModelBytes } from '../../threeJSAssets/shared/glbAssetLoader';
 import { COVE_PALM_TREES } from '../../threeJSAssets/environment/beachProps';
 import {
   SAND_BOARD_CENTER_Z,
@@ -100,6 +101,7 @@ export function createBeachSceneCore(
   container.appendChild(renderer.domElement);
 
   scene.environment = createCoastalEnvironmentTexture(renderer);
+  void preloadHeroModelBytes(['sandcastle', 'buster', 'taboon_paw', 'kitten', 'shell_cradle']);
 
   return { scene, camera, renderer };
 }
