@@ -19,3 +19,5 @@ metrics/.tmp-*.json
 metrics/latest.json
 playtest-dumps/
 claws-in-the-sand-itch.zip
+*.blend1
+*.blend2
