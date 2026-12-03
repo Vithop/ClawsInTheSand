@@ -19,6 +19,7 @@ import {
   type DogAnimationContext,
 } from './dogAnimations';
 import { buildDogRigJoints, buildDogRigMeshes } from './dogMeshBuilder';
+import { DogGlbRigAdapter } from './dogGlbAdapter';
 
 export type { DogAnimCallback };
 
@@ -89,6 +90,7 @@ export class DogCharacter {
   private readonly _poleLeft = new THREE.Vector3(-0.25, 0.35, -0.6);
   private readonly _poleRight = new THREE.Vector3(0.25, 0.35, -0.6);
   private readonly _worldTmp = new THREE.Vector3();
+  private readonly glbAdapter: DogGlbRigAdapter;
 
   constructor() {
     this.group = new THREE.Group();
@@ -130,6 +132,31 @@ export class DogCharacter {
 
     this.updateLegs();
     this.rigJoints = buildDogRigJoints(parts);
+
+    this.glbAdapter = new DogGlbRigAdapter({
+      torsoGroup: this.torsoGroup,
+      neckGroup: this.neckGroup,
+      headGroup: this.headGroup,
+      jawGroup: this.jawGroup,
+      leftEar: this.leftEar,
+      rightEar: this.rightEar,
+      tailBase: this.tailBase,
+      tailMid: this.tailMid,
+      tailTip: this.tailTip,
+      leftShoulder: this.leftShoulder,
+      rightShoulder: this.rightShoulder,
+      leftUpperLeg: this.leftUpperLeg,
+      leftElbow: this.leftElbow,
+      rightUpperLeg: this.rightUpperLeg,
+      rightElbow: this.rightElbow,
+      leftPaw: this.leftPaw,
+      rightPaw: this.rightPaw,
+      tongue: this.tongue,
+      upperLegLen: UPPER_LEG_LEN,
+      lowerLegLen: LOWER_LEG_LEN,
+      sandHollowMesh: parts.sandHollowMesh,
+    });
+    this.glbAdapter.startUpgrade();
   }
 
   private updateLegs() {
@@ -409,6 +436,7 @@ export class DogCharacter {
   public update(dt: number, totalTime: number) {
     if (this.scrubPhase !== null) {
       this.applyJointOverrides();
+      this.glbAdapter.sync(0, totalTime, false, false);
       return;
     }
 
@@ -423,6 +451,7 @@ export class DogCharacter {
     }
     this.updateLegs();
     this.applyJointOverrides();
+    this.glbAdapter.sync(clampedDt, totalTime, this.petReactionTimer > 0, this.isEating());
     onComplete?.();
   }
 }
