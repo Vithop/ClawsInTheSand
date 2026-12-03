@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinnedObject } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { disposeObject3DResources } from './resourceDisposer';
+import { disposeObject3DResources, isObjectDisposed } from './resourceDisposer';
 
 export type HeroModelId = 'sandcastle' | 'buster' | 'taboon_paw' | 'kitten' | 'shell_cradle';
 
@@ -183,4 +183,42 @@ export function indexGlbBones(root: THREE.Object3D): Map<string, THREE.Bone> {
     }
   });
   return bones;
+}
+
+export interface HeroGlbUpgradeOptions {
+  id: HeroModelId;
+  host: THREE.Object3D;
+  fallbackGroup?: THREE.Object3D;
+  castShadow?: boolean;
+  receiveShadow?: boolean;
+  onAttach?: (loaded: LoadedHeroGlb) => void;
+}
+
+/**
+ * Progressively upgrades a procedural Three.js asset host with its Blender-authored GLB.
+ * Automatically aborts & disposes if the host (or its parent scene) was unmounted before load,
+ * and disposes the replaced procedural fallbackGroup so WebGL leak deltas remain strictly 0.
+ */
+export function attachHeroGlbUpgrade(opts: HeroGlbUpgradeOptions): void {
+  const { id, host, fallbackGroup, castShadow = true, receiveShadow = true, onAttach } = opts;
+  void loadHeroGlb(id).then((loaded) => {
+    if (!loaded) return;
+    if (isObjectDisposed(host)) {
+      disposeObject3DResources(loaded.scene);
+      return;
+    }
+
+    prepareHeroGlbShadows(loaded.scene, castShadow, receiveShadow);
+
+    if (fallbackGroup) {
+      fallbackGroup.parent?.remove(fallbackGroup);
+      disposeObject3DResources(fallbackGroup);
+    }
+
+    if (onAttach) {
+      onAttach(loaded);
+    } else {
+      host.add(loaded.scene);
+    }
+  });
 }

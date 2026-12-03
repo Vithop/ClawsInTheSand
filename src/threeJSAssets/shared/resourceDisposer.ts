@@ -46,6 +46,20 @@ function disposeMaterial(
   mat.dispose();
 }
 
+const disposedObjects = new WeakSet<THREE.Object3D>();
+
+/**
+ * Returns true if this Object3D or any ancestor has been disposed via disposeObject3DResources.
+ */
+export function isObjectDisposed(obj: THREE.Object3D | null | undefined): boolean {
+  let cur: THREE.Object3D | null | undefined = obj;
+  while (cur) {
+    if (disposedObjects.has(cur)) return true;
+    cur = cur.parent;
+  }
+  return false;
+}
+
 /**
  * Disposes all geometries, materials, textures, shader texture uniforms,
  * SkinnedMesh skeletons (boneTextures), and InstancedMesh GPU resources
@@ -58,6 +72,7 @@ export function disposeObject3DResources(root: THREE.Object3D): void {
   const seenSkeletons = new Set<THREE.Skeleton>();
 
   root.traverse((obj) => {
+    disposedObjects.add(obj);
     const renderable = obj as THREE.Mesh | THREE.Points;
     if (renderable.geometry && !seenGeos.has(renderable.geometry)) {
       seenGeos.add(renderable.geometry);

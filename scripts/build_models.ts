@@ -99,11 +99,15 @@ function main(): void {
     }
 
     console.log(`\n=== Building Blender Hero Asset: ${target.id} ===`);
-    const output = execFileSync(blenderBin, ['--background', '--python', scriptPath], {
-      cwd: rootDir,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    const output = execFileSync(
+      blenderBin,
+      ['--background', '--python-exit-code', '1', '--python', scriptPath],
+      {
+        cwd: rootDir,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'inherit'],
+      }
+    );
 
     const okLine = output.split(/\r?\n/).find((line) => line.startsWith('ASSET_EXPORT_OK:'));
     if (!okLine) {

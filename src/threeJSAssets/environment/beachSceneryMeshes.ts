@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GeometryBatchCollector } from '../shared/geometryBatcher';
+import { attachHeroGlbUpgrade } from '../shared/glbAssetLoader';
 export { buildPalmTreeMesh } from './palmTreeMeshBuilder';
 
 export interface BuiltSandcastle {
@@ -220,7 +221,19 @@ export function buildSandcastleMesh(): BuiltSandcastle {
     position: [0, 0.45, 0],
   });
 
-  batch.flushInto(castle);
+  const proceduralStaticGroup = new THREE.Group();
+  proceduralStaticGroup.name = 'SandcastleProceduralFallback';
+  batch.flushInto(proceduralStaticGroup);
+  castle.add(proceduralStaticGroup);
+
+  // Progressively upgrade the static sandcastle geometry to our Cycles-baked Blender GLB
+  attachHeroGlbUpgrade({
+    id: 'sandcastle',
+    host: castle,
+    fallbackGroup: proceduralStaticGroup,
+    castShadow: true,
+    receiveShadow: true,
+  });
 
   const flagGeo = new THREE.PlaneGeometry(0.13, 0.075);
   flagGeo.translate(0.065, 0, 0);
