@@ -348,6 +348,8 @@ export class TaboonPlayerController {
         s.drawCallbacks.onStroke2Progress?.(1);
       } else if (s.phase === 'reposition' || s.phase === 'stroke2') {
         s.drawCallbacks.onStroke2Progress?.(1);
+      } else if (s.phase === 'win_reach' || s.phase === 'win_draw') {
+        s.drawCallbacks.onStroke1Progress?.(1);
       }
       const cb = s.drawCallbacks.onComplete;
       this.resetToIdle();
@@ -416,9 +418,9 @@ export class TaboonPlayerController {
 
     s.phase = 'win_reach';
     s.phaseTimer = 0;
-    s.phaseDuration = 0.24;
+    s.phaseDuration = 0.34;
     s.startPos.copy(this.rightPaw.position);
-    s.targetPos.set(startWorldPos.x, 0.02, startWorldPos.z);
+    s.targetPos.set(startWorldPos.x, 0.045, startWorldPos.z + 0.09);
   }
 
   public startEatAnimation(

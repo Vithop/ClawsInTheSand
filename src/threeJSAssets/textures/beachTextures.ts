@@ -313,25 +313,25 @@ export class DynamicSandBoardTexture {
     ctx.save();
     ctx.lineCap = 'round';
 
-    // Warm golden halo glow
-    ctx.lineWidth = 38;
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.24)';
-    ctx.beginPath();
-    ctx.moveTo(start.x, start.y);
-    ctx.lineTo(curX, curY);
-    ctx.stroke();
-
-    // Deep carved victory trench
-    ctx.lineWidth = 18;
-    ctx.strokeStyle = 'rgba(120, 53, 15, 0.85)';
+    // Deep carved victory trench border
+    ctx.lineWidth = 30;
+    ctx.strokeStyle = 'rgba(146, 64, 14, 0.88)';
     ctx.beginPath();
     ctx.moveTo(start.x + 3, start.y + 3);
     ctx.lineTo(curX + 3, curY + 3);
     ctx.stroke();
 
+    // Rich golden carved channel
+    ctx.lineWidth = 18;
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.96)';
+    ctx.beginPath();
+    ctx.moveTo(start.x, start.y);
+    ctx.lineTo(curX, curY);
+    ctx.stroke();
+
     // Bright sunlit golden ridge
-    ctx.lineWidth = 10;
-    ctx.strokeStyle = 'rgba(254, 240, 138, 0.96)';
+    ctx.lineWidth = 9;
+    ctx.strokeStyle = 'rgba(254, 249, 195, 0.98)';
     ctx.beginPath();
     ctx.moveTo(start.x - 2, start.y - 2);
     ctx.lineTo(curX - 2, curY - 2);

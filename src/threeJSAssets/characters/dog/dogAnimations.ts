@@ -213,14 +213,15 @@ export function stepDogActionPhase(ctx: DogAnimationContext, clampedDt: number):
 
     case 'win_reach': {
       ctx.rightPaw.position.lerpVectors(ctx.startPawPos, ctx.targetPawPos, ease);
+      ctx.rightPaw.position.y += Math.sin(progress * Math.PI) * 0.32;
       updateHeadLookAtCell();
       if (progress >= 1) {
         ctx.actionPhase = 'win_draw';
         ctx.actionTimer = 0;
-        ctx.actionDuration = 0.56;
+        ctx.actionDuration = 0.85;
         ctx.startPawPos.copy(ctx.targetPawPos);
         const localEnd = ctx.eatTargetPos.clone().sub(ctx.group.position);
-        ctx.targetPawPos.set(localEnd.x, 0.04, localEnd.z);
+        ctx.targetPawPos.set(localEnd.x, 0.04, localEnd.z - 0.06);
         soundManager.playPawScrape(false);
       }
       break;
@@ -228,16 +229,18 @@ export function stepDogActionPhase(ctx: DogAnimationContext, clampedDt: number):
 
     case 'win_draw': {
       ctx.rightPaw.position.lerpVectors(ctx.startPawPos, ctx.targetPawPos, ease);
+      ctx.targetCellPos.copy(ctx.rightPaw.position).add(ctx.group.position);
       updateHeadLookAtCell();
       ctx.callbacks?.onProgress?.(ease);
-      if (ctx.callbacks?.onParticleEmit && ease > 0.05 && ease < 0.95) {
+      if (ctx.callbacks?.onParticleEmit && ease > 0.04 && ease < 0.96) {
         const worldPaw = ctx.rightPaw.position.clone().add(ctx.group.position);
-        ctx.callbacks.onParticleEmit(worldPaw, new THREE.Vector3(0, 0.8, -0.3).normalize());
+        worldPaw.z += 0.06;
+        ctx.callbacks.onParticleEmit(worldPaw, new THREE.Vector3(0, 0.85, -0.3).normalize());
       }
       if (progress >= 1) {
         ctx.actionPhase = 'win_return';
         ctx.actionTimer = 0;
-        ctx.actionDuration = 0.34;
+        ctx.actionDuration = 0.38;
         ctx.startPawPos.copy(ctx.rightPaw.position);
         ctx.targetPawPos.copy(ctx.restPawRight);
       }
@@ -246,6 +249,7 @@ export function stepDogActionPhase(ctx: DogAnimationContext, clampedDt: number):
 
     case 'win_return': {
       ctx.rightPaw.position.lerpVectors(ctx.startPawPos, ctx.targetPawPos, ease);
+      ctx.rightPaw.position.y += Math.sin(progress * Math.PI) * 0.22;
       ctx.headGroup.rotation.x = THREE.MathUtils.lerp(ctx.headGroup.rotation.x, 0, clampedDt * 8);
       ctx.headGroup.rotation.y = THREE.MathUtils.lerp(ctx.headGroup.rotation.y, 0, clampedDt * 8);
       ctx.headGroup.rotation.z = THREE.MathUtils.lerp(ctx.headGroup.rotation.z, 0, clampedDt * 8);

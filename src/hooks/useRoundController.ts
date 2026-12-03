@@ -157,14 +157,15 @@ export function useRoundController({
           break;
         case 'MATCH_ENDED': {
           const rm = reducedMotionRef.current;
-          if (effect.winningLine && sceneRef.current) {
-            if (rm) {
-              sceneRef.current.boardTexture?.drawWinningLineCarve?.(effect.winningLine);
-            } else {
-              const winner = effect.outcome === 'dog_win' ? 'dog' : 'cat';
-              sceneRef.current.triggerWinningCelebration(effect.winningLine, winner);
-            }
-          }
+          const scheduleTideWash = (delayMs: number) => {
+            if (tideTimeoutRef.current) clearTimeout(tideTimeoutRef.current);
+            tideTimeoutRef.current = setTimeout(() => {
+              if (roundStateRef.current.roundId !== effect.roundId || !sceneRef.current) return;
+              sceneRef.current.triggerTideWash(() => {
+                runRoundActionRef.current({ type: 'TIDE_WASH_COMPLETE', roundId: effect.roundId });
+              });
+            }, delayMs);
+          };
           if (effect.outcome === 'cat_win') {
             soundManager.playCatMeow();
             if (!rm) spawnEmotes(['✨', '🐟', '🐾'], 'center');
@@ -177,14 +178,18 @@ export function useRoundController({
             if (!rm) spawnEmotes(['🐚', '🐱', '✨'], 'center');
             setBannerNotice('Tie match! The gentle tide brings a cute souvenir...');
           }
-          const tideDelay = turboModeRef.current ? 150 : effect.winningLine && !rm ? 1350 : 900;
-          if (tideTimeoutRef.current) clearTimeout(tideTimeoutRef.current);
-          tideTimeoutRef.current = setTimeout(() => {
-            if (roundStateRef.current.roundId !== effect.roundId || !sceneRef.current) return;
-            sceneRef.current.triggerTideWash(() => {
-              runRoundActionRef.current({ type: 'TIDE_WASH_COMPLETE', roundId: effect.roundId });
-            });
-          }, tideDelay);
+          if (effect.winningLine && sceneRef.current) {
+            const winner = effect.outcome === 'dog_win' ? 'dog' : 'cat';
+            const postDrawDelay = turboModeRef.current ? 150 : 650;
+            sceneRef.current.triggerWinningCelebration(
+              effect.winningLine,
+              winner,
+              () => scheduleTideWash(postDrawDelay),
+              rm
+            );
+          } else {
+            scheduleTideWash(turboModeRef.current ? 150 : 900);
+          }
           break;
         }
         case 'SOUVENIR_DROPPED': {

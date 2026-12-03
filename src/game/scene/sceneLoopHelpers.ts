@@ -49,7 +49,7 @@ export function performCharacterPetReaction(
 export function runWinningLineCelebration(params: {
   line: [number, number, number];
   winner: 'cat' | 'dog';
-  orbit: BoardOrbitController;
+  orbit: BoardOrbitController | null;
   catPaws: TaboonPlayerController;
   dog: DogCharacter;
   boardTexture: DynamicSandBoardTexture;
@@ -57,7 +57,7 @@ export function runWinningLineCelebration(params: {
   emitSandParticles: (pos: THREE.Vector3, dir: THREE.Vector3, count: number) => void;
   onComplete?: () => void;
 }): void {
-  params.orbit.addImpulse(0.28);
+  params.orbit?.addImpulse(0.28);
   const startPos = params.getCellWorldPos(params.line[0]);
   const endPos = params.getCellWorldPos(params.line[2]);
   const cbs = {

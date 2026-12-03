@@ -301,12 +301,13 @@ export class BeachScene3D {
   public triggerWinningCelebration(
     line: WinningLine,
     winner: 'cat' | 'dog' = 'cat',
-    onComplete?: () => void
+    onComplete?: () => void,
+    suppressCameraImpulse = false
   ) {
     runWinningLineCelebration({
       line,
       winner,
-      orbit: this.orbit,
+      orbit: suppressCameraImpulse ? null : this.orbit,
       catPaws: this.catPaws,
       dog: this.dog,
       boardTexture: this.boardTexture,
@@ -477,9 +478,7 @@ export class BeachScene3D {
         this.renderer.render(this.scene, this.camera);
         this.telemetry.recordFrame(rawDtMs, this.renderer, this.cameraMode);
       },
-      (id) => {
-        this.animFrameId = id;
-      }
+      (id) => (this.animFrameId = id)
     );
   }
 

@@ -194,14 +194,15 @@ export function stepTaboonFpAction(
 
     case 'win_reach': {
       rig.rightPaw.position.lerpVectors(s.startPos, s.targetPos, ease);
-      rig.rightPaw.rotation.x = THREE.MathUtils.lerp(-0.08, -0.26, ease);
+      rig.rightPaw.position.y += Math.sin(progress * Math.PI) * 0.28;
+      rig.rightPaw.rotation.x = THREE.MathUtils.lerp(-0.08, -0.32, ease);
       rig.setClawExtension(ease);
       if (progress >= 1) {
         s.phase = 'win_draw';
         s.phaseTimer = 0;
-        s.phaseDuration = 0.56;
+        s.phaseDuration = 0.85;
         s.startPos.copy(s.targetPos);
-        s.targetPos.set(s.eatTargetPos.x, 0.02, s.eatTargetPos.z);
+        s.targetPos.set(s.eatTargetPos.x, 0.045, s.eatTargetPos.z + 0.09);
         soundManager.playPawScrape(true);
       }
       return { done: false, resetAfterEat: false };
@@ -209,16 +210,18 @@ export function stepTaboonFpAction(
 
     case 'win_draw': {
       rig.rightPaw.position.lerpVectors(s.startPos, s.targetPos, ease);
-      rig.rightPaw.rotation.z = Math.sin(ease * Math.PI) * 0.16;
+      rig.rightPaw.rotation.x = -0.32;
+      rig.rightPaw.rotation.z = Math.sin(ease * Math.PI) * 0.18;
+      rig.setClawExtension(1);
       s.drawCallbacks?.onStroke1Progress?.(ease);
-      if (s.drawCallbacks?.onParticleEmit && ease > 0.05 && ease < 0.95) {
-        const tip = rig.rightPaw.position.clone().add(new THREE.Vector3(0, 0.02, -0.06));
-        s.drawCallbacks.onParticleEmit(tip, new THREE.Vector3(0, 0.8, 0.3).normalize());
+      if (s.drawCallbacks?.onParticleEmit && ease > 0.04 && ease < 0.96) {
+        const tip = rig.rightPaw.position.clone().add(new THREE.Vector3(0, -0.02, -0.09));
+        s.drawCallbacks.onParticleEmit(tip, new THREE.Vector3(0, 0.85, 0.3).normalize());
       }
       if (progress >= 1) {
         s.phase = 'win_return';
         s.phaseTimer = 0;
-        s.phaseDuration = 0.32;
+        s.phaseDuration = 0.36;
         s.startPos.copy(rig.rightPaw.position);
         s.targetPos.copy(REST_PAW_RIGHT);
       }
@@ -226,7 +229,7 @@ export function stepTaboonFpAction(
     }
 
     case 'win_return': {
-      const arcY = Math.sin(progress * Math.PI) * 0.24;
+      const arcY = Math.sin(progress * Math.PI) * 0.26;
       rig.rightPaw.position.lerpVectors(s.startPos, s.targetPos, ease);
       rig.rightPaw.position.y += arcY;
       rig.rightPaw.rotation.set(-0.05, 0, 0);

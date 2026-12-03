@@ -50,7 +50,9 @@ vi.mock('../components/BeachBoard3D', () => {
         revealSouvenir: vi.fn(),
         hideSouvenir: vi.fn(),
         triggerCharacterPet: vi.fn(),
-        triggerWinningCelebration: vi.fn((_line: WinningLine) => {}),
+        triggerWinningCelebration: vi.fn(
+          (_line: WinningLine, _winner?: 'cat' | 'dog', cb?: () => void) => cb?.()
+        ),
         triggerCatClawMove: (_idx: number, cb: () => void) => cb(),
         triggerDogMove: (_idx: number, cb: () => void) => cb(),
         triggerTideWash: (cb: () => void) => cb(),

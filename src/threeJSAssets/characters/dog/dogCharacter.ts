@@ -331,11 +331,11 @@ export class DogCharacter {
     this.isActing = true;
     this.actionPhase = 'win_reach';
     this.actionTimer = 0;
-    this.actionDuration = 0.25;
+    this.actionDuration = 0.34;
 
     const localStart = startWorldPos.clone().sub(this.group.position);
     this.startPawPos.copy(this.rightPaw.position);
-    this.targetPawPos.set(localStart.x, 0.04, localStart.z);
+    this.targetPawPos.set(localStart.x, 0.04, localStart.z - 0.06);
   }
 
   public startEatAnimation(callbacks?: EatAnimCallback, targetWorldPos?: THREE.Vector3): void {
