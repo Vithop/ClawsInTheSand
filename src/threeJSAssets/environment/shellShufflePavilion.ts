@@ -18,9 +18,10 @@ export function buildShellShufflePavilion(): ShellShufflePavilionHandle {
   group.name = 'ShellShufflePavilion';
   const batch = new GeometryBatchCollector();
 
-  const driftwoodMat = new THREE.MeshStandardMaterial({ color: 0x8b6239, roughness: 0.9 });
+  const driftwoodMat = new THREE.MeshStandardMaterial({ color: 0x7c4f2b, roughness: 0.9 });
   const bambooMat = new THREE.MeshStandardMaterial({ color: 0xd4a363, roughness: 0.74 });
-  const matWeaveMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.88 });
+  const matWeaveMat = new THREE.MeshStandardMaterial({ color: 0x115e59, roughness: 0.92 });
+  const matBorderMat = new THREE.MeshStandardMaterial({ color: 0x5c3419, roughness: 0.88 });
   const canopyCoralMat = new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.65 });
   const canopyCreamMat = new THREE.MeshStandardMaterial({ color: 0xfffbeb, roughness: 0.72 });
   const ropeMat = new THREE.MeshStandardMaterial({ color: 0xe7d3a8, roughness: 0.9 });
@@ -31,9 +32,12 @@ export function buildShellShufflePavilion(): ShellShufflePavilionHandle {
     position: [0, 0.03, 0],
   });
 
-  // Driftwood game table base & woven coastal playing mat (top surface y = 0.46)
+  // Driftwood game table base & deep tropical-teal playing mat for high pearl & coconut contrast (top y = 0.47)
   batch.add(new THREE.BoxGeometry(2.55, 0.1, 1.18), driftwoodMat, 'PavilionWood', {
     position: [0, 0.39, 0],
+  });
+  batch.add(new THREE.BoxGeometry(2.42, 0.024, 1.04), matBorderMat, 'PavilionMatBorder', {
+    position: [0, 0.446, 0],
   });
   batch.add(new THREE.BoxGeometry(2.34, 0.03, 0.96), matWeaveMat, 'PavilionMat', {
     position: [0, 0.455, 0],

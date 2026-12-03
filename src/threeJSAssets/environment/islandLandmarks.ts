@@ -372,9 +372,22 @@ export function buildIslandLandmarks(scene: THREE.Scene): IslandLandmarksHandle 
     },
   ];
 
+  const pavilionPosts: Array<[number, number]> = [
+    [-1.55, -0.82],
+    [1.55, -0.82],
+    [-1.55, 0.82],
+    [1.55, 0.82],
+  ];
+
   const colliders = [
     { id: 'castle_keep', x: CASTLE_LANDMARK_POS.x, z: CASTLE_LANDMARK_POS.z - 0.1, radius: 2.8 },
     { id: 'shell_pavilion_table', x: SHELL_PAVILION_POS.x, z: SHELL_PAVILION_POS.z, radius: 1.15 },
+    ...pavilionPosts.map(([ox, oz], idx) => ({
+      id: `pavilion_post_${idx}`,
+      x: SHELL_PAVILION_POS.x + ox,
+      z: SHELL_PAVILION_POS.z + oz,
+      radius: 0.22,
+    })),
     { id: 'pinchy_crab', x: pinchyGroup.position.x, z: pinchyGroup.position.z, radius: 0.42 },
     { id: 'sammy_seal', x: sealGroup.position.x, z: sealGroup.position.z, radius: 0.48 },
     { id: 'pip_mouse', x: mouseGroup.position.x, z: mouseGroup.position.z, radius: 0.36 },
@@ -386,6 +399,12 @@ export function buildIslandLandmarks(scene: THREE.Scene): IslandLandmarksHandle 
       radius: 0.65,
     },
     { id: 'shrine_pedestal', x: shrinePos.x, z: shrinePos.z + 0.85, radius: 0.95 },
+    ...palmSpots.map(([px, pz, scale], idx) => ({
+      id: `island_palm_${idx}`,
+      x: px,
+      z: pz,
+      radius: 0.42 * scale,
+    })),
   ];
 
   const update = (totalTime: number) => {

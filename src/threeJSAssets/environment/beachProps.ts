@@ -35,16 +35,22 @@ export interface BeachPropsHandle {
   volleyball: THREE.Group;
 }
 
+export const COVE_PALM_TREES: ReadonlyArray<readonly [number, number]> = [
+  [-3.4, 2.8],
+  [-5.6, 3.6],
+  [3.4, 2.8],
+  [5.6, 3.6],
+];
+
 /**
  * Populates the coastal cove with palm trees, a playful beach ball, turreted sandcastle
  * with gate & moat, pink starfish, spiral conches, water volleyball (octopus vs shark), and sky celestials.
  */
 export function populateBeachProps(scene: THREE.Scene): BeachPropsHandle {
   // Palm Trees on the sandy beach behind the cat
-  addPalmTree(scene, -3.4, 2.8);
-  addPalmTree(scene, -5.6, 3.6);
-  addPalmTree(scene, 3.4, 2.8);
-  addPalmTree(scene, 5.6, 3.6);
+  for (const [px, pz] of COVE_PALM_TREES) {
+    addPalmTree(scene, px, pz);
+  }
 
   // Decorative Pink Starfish & Sculpted Spiral Conches around the cat-sized sand board perimeter
   addStarfish(scene, -0.92, -0.26, 0xf472b6, 0.2);

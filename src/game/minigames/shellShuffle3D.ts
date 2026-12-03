@@ -1,58 +1,77 @@
 import * as THREE from 'three';
 import { soundManager } from '../../audio/soundEffects';
+import { GeometryBatchCollector } from '../../threeJSAssets/shared/geometryBatcher';
 import { type CameraGlideTarget } from '../scene/islandInteractionManager';
 import { type MinigameController, type MinigameHudState } from './minigameTypes';
 
-function buildFlutedScallopShell(shellIndex: number): THREE.Group {
+function buildCoconutShellCup(shellIndex: number): THREE.Group {
   const shell = new THREE.Group();
-  shell.name = `ShuffleShell_${shellIndex}`;
+  shell.name = `ShuffleCoconut_${shellIndex}`;
   shell.userData.shellIndex = shellIndex;
+  const batch = new GeometryBatchCollector();
 
-  const mainMat = new THREE.MeshStandardMaterial({
-    color: 0xfda4af,
-    roughness: 0.52,
-    metalness: 0.08,
+  const huskMat = new THREE.MeshStandardMaterial({
+    color: 0x6b3b1c,
+    roughness: 0.88,
+    metalness: 0.04,
   });
-  const ribMat = new THREE.MeshStandardMaterial({
-    color: 0xffedd5,
-    roughness: 0.45,
-    metalness: 0.06,
+  const fiberMat = new THREE.MeshStandardMaterial({
+    color: 0x4a2511,
+    roughness: 0.95,
   });
-  const innerMat = new THREE.MeshStandardMaterial({
-    color: 0xfff1f2,
-    roughness: 0.3,
+  const meatMat = new THREE.MeshStandardMaterial({
+    color: 0xfef3c7,
+    roughness: 0.58,
+  });
+  const innerMeatMat = new THREE.MeshStandardMaterial({
+    color: 0xfffbeb,
+    roughness: 0.55,
     side: THREE.BackSide,
   });
 
-  // Main fluted scallop dome
-  const dome = new THREE.Mesh(
+  // Main inverted half-coconut dome
+  batch.add(
     new THREE.SphereGeometry(0.24, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.54),
-    mainMat
+    huskMat,
+    'CoconutHusk',
+    { scale: [1.04, 0.96, 1.04] }
   );
-  dome.scale.set(1.06, 0.92, 1.0);
-  shell.add(dome);
 
-  const inner = new THREE.Mesh(
-    new THREE.SphereGeometry(0.228, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.54),
-    innerMat
+  // Creamy white coconut meat visible inside & along the cut rim when lifted
+  batch.add(
+    new THREE.SphereGeometry(0.218, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.54),
+    innerMeatMat,
+    'CoconutInnerMeat',
+    { scale: [1.02, 0.93, 1.02] }
   );
-  inner.scale.set(1.04, 0.9, 0.98);
-  shell.add(inner);
+  batch.add(new THREE.TorusGeometry(0.232, 0.017, 7, 22), meatMat, 'CoconutMeatRim', {
+    position: [0, 0.014, 0],
+    rotation: [Math.PI / 2, 0, 0],
+  });
 
-  // Radiating scallop ridges fanning across the dome
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * Math.PI * 2;
-    const ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.028, 0.24, 7), ribMat);
-    ridge.position.set(Math.sin(a) * 0.145, 0.115, Math.cos(a) * 0.135);
-    ridge.rotation.x = Math.cos(a) * 0.65;
-    ridge.rotation.z = -Math.sin(a) * 0.65;
-    shell.add(ridge);
+  // Subtle vertical fibrous husk ridges around the brown shell
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + 0.2;
+    batch.add(new THREE.CylinderGeometry(0.008, 0.013, 0.23, 6), fiberMat, 'CoconutFibers', {
+      position: [Math.sin(a) * 0.165, 0.115, Math.cos(a) * 0.165],
+      rotation: [Math.cos(a) * 0.56, 0, -Math.sin(a) * 0.56],
+    });
   }
 
-  // Scallop crown hinge bead at top
-  const umbo = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), ribMat);
-  umbo.position.set(0, 0.22, -0.02);
-  shell.add(umbo);
+  // Three iconic dark coconut eyes (pores) near the crown
+  const eyeOffsets: Array<[number, number, number]> = [
+    [-0.048, 0.215, 0.036],
+    [0.048, 0.215, 0.036],
+    [0, 0.222, -0.045],
+  ];
+  for (const [ex, ey, ez] of eyeOffsets) {
+    batch.add(new THREE.SphereGeometry(0.026, 8, 6), fiberMat, 'CoconutEyes', {
+      position: [ex, ey, ez],
+      scale: [1.1, 0.55, 1.1],
+    });
+  }
+
+  batch.flushInto(shell);
 
   const hitProxy = new THREE.Mesh(
     new THREE.SphereGeometry(0.27, 8, 8),
@@ -68,14 +87,14 @@ function buildFlutedScallopShell(shellIndex: number): THREE.Group {
 }
 
 /**
- * Castle Realm Mini-Game (Pinchy): 3D Shell Shuffle on the Seaside Shell Pavilion Table.
- * 3 escalating rounds of sculpted fluted scallop shells sliding over a woven beach mat.
+ * Castle Realm Mini-Game (Pinchy): 3D Coconut Shell Shuffle on the Seaside Shell Pavilion Table.
+ * 3 escalating rounds of inverted coconut shells sliding over a deep teal beach mat.
  */
 export class ShellShuffle3D implements MinigameController {
   public readonly realmId = 'castle' as const;
   private readonly group = new THREE.Group();
   private readonly shells: THREE.Group[] = [];
-  private readonly pearl: THREE.Mesh;
+  private readonly pearl: THREE.Group;
   private readonly origin: THREE.Vector3;
 
   private round = 1;
@@ -101,25 +120,43 @@ export class ShellShuffle3D implements MinigameController {
     this.onNotify = onNotify;
     this.group.position.copy(this.origin);
 
-    const pearlMat = new THREE.MeshStandardMaterial({
-      color: 0xfef9c3,
-      emissive: 0xfde047,
-      emissiveIntensity: 0.75,
-      roughness: 0.18,
-      metalness: 0.2,
-    });
-    this.pearl = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 12), pearlMat);
-    this.pearl.position.set(0, 0.1, 0);
+    // High-contrast gleaming pearl with golden pedestal ring & grounding shadow on the teal mat
+    this.pearl = new THREE.Group();
+    const pearlOrb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 18, 14),
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0xfef08a,
+        emissiveIntensity: 0.42,
+        roughness: 0.12,
+        metalness: 0.18,
+      })
+    );
+    pearlOrb.position.y = 0.11;
+    const pearlRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.12, 0.16, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide })
+    );
+    pearlRing.rotation.x = -Math.PI / 2;
+    pearlRing.position.y = 0.008;
+    const pearlShadow = new THREE.Mesh(
+      new THREE.CircleGeometry(0.12, 20),
+      new THREE.MeshBasicMaterial({ color: 0x042f2e, transparent: true, opacity: 0.65 })
+    );
+    pearlShadow.rotation.x = -Math.PI / 2;
+    pearlShadow.position.y = 0.006;
+    this.pearl.add(pearlShadow, pearlRing, pearlOrb);
+    this.pearl.position.set(0, 0, 0);
     this.group.add(this.pearl);
 
     for (let i = 0; i < 3; i++) {
-      const shell = buildFlutedScallopShell(i);
+      const shell = buildCoconutShellCup(i);
       shell.position.set((i - 1) * 0.72, 0.01, 0);
       this.shells.push(shell);
       this.group.add(shell);
     }
 
-    // Show the 3 shells resting cleanly on the pavilion table even while exploring
+    // Show the 3 coconut shells resting cleanly on the pavilion table even while exploring
     this.pearl.visible = false;
     this.group.visible = true;
     scene.add(this.group);
@@ -136,18 +173,18 @@ export class ShellShuffle3D implements MinigameController {
   public getHudState(): MinigameHudState {
     return {
       realmId: this.realmId,
-      title: 'Castle Realm — 3D Shell Shuffle',
+      title: 'Castle Realm — 3D Coconut Shell Shuffle',
       subtitle:
         this.phase === 'reveal'
           ? 'Watch the glowing pearl!'
           : this.phase === 'shuffling'
-            ? 'Keep your eyes on the shell...'
+            ? 'Keep your eyes on the coconut...'
             : this.phase === 'picking'
-              ? 'Which shell hides the pearl? Click or press [1] [2] [3]'
+              ? 'Which coconut hides the pearl? Click or press [1] [2] [3]'
               : this.phase === 'won'
                 ? 'Pinchy applauds! You won the Coral Castle Rune!'
-                : 'Wrong shell! Pinchy snickers.',
-      controlsHint: 'Click a shell or press [1] [2] [3] · [Esc] Exit',
+                : 'Wrong coconut! Pinchy snickers.',
+      controlsHint: 'Click a coconut or press [1] [2] [3] · [Esc] Exit',
       status: this.phase === 'won' ? 'won' : this.phase === 'lost' ? 'lost' : 'playing',
       scoreLabel: `Round ${this.round} / ${this.maxRounds}`,
       actionButtons:
@@ -169,14 +206,14 @@ export class ShellShuffle3D implements MinigameController {
 
   private startRound(): void {
     this.phase = 'reveal';
-    this.phaseTimer = 1.35;
+    this.phaseTimer = 1.45;
     this.slotToShell = [0, 1, 2];
     this.pearlSlot = Math.floor(Math.random() * 3);
     this.swapsRemaining = 3 + this.round * 2;
     this.activeSwap = null;
-    this.syncShellPositions(0.3);
+    this.syncShellPositions(0.36);
     this.pearl.visible = true;
-    this.pearl.position.set((this.pearlSlot - 1) * 0.72, 0.1, 0);
+    this.pearl.position.set((this.pearlSlot - 1) * 0.72, 0, 0);
     this.onNotify();
   }
 
@@ -190,9 +227,9 @@ export class ShellShuffle3D implements MinigameController {
   private pickSlot(slot: number): void {
     if (this.phase !== 'picking' || slot < 0 || slot > 2) return;
     soundManager.playShellTap();
-    this.syncShellPositions(0.32);
+    this.syncShellPositions(0.36);
     this.pearl.visible = true;
-    this.pearl.position.set((this.pearlSlot - 1) * 0.72, 0.1, 0);
+    this.pearl.position.set((this.pearlSlot - 1) * 0.72, 0, 0);
 
     if (slot === this.pearlSlot) {
       if (this.round >= this.maxRounds) {

@@ -6,6 +6,7 @@ import {
   type BeachEnvironmentController,
   type TimeOfDay,
 } from '../../threeJSAssets/environment/beachEnvironment';
+import { COVE_PALM_TREES } from '../../threeJSAssets/environment/beachProps';
 import {
   SAND_BOARD_CENTER_Z,
   SAND_BOARD_SIZE,
@@ -208,6 +209,11 @@ export function buildDefaultFpColliders(
       radius: 0.28,
       clearanceHeight: 0.2,
     },
+    ...COVE_PALM_TREES.map(([px, pz], idx) => ({
+      id: `cove_palm_${idx}`,
+      getPosition: (out: THREE.Vector3) => out.set(px, 0, pz),
+      radius: 0.44,
+    })),
     ...islandColliders,
   ];
 }
