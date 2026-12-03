@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { type DogCharacter } from '../../threeJSAssets/characters/dog/dogCharacter';
 import { type TaboonPlayerController } from '../../threeJSAssets/characters/taboon/taboonPlayerController';
 import {
   type BeachEnvironmentController,
   type TimeOfDay,
 } from '../../threeJSAssets/environment/beachEnvironment';
+import { createCoastalEnvironmentTexture } from '../../threeJSAssets/environment/coastalEnvironmentMap';
 import { COVE_PALM_TREES } from '../../threeJSAssets/environment/beachProps';
 import {
   SAND_BOARD_CENTER_Z,
@@ -99,11 +99,7 @@ export function createBeachSceneCore(
   renderer.shadowMap.type = THREE.PCFShadowMap;
   container.appendChild(renderer.domElement);
 
-  const roomEnv = new RoomEnvironment();
-  const pmremGenerator = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmremGenerator.fromScene(roomEnv, 0.04).texture;
-  roomEnv.dispose();
-  pmremGenerator.dispose();
+  scene.environment = createCoastalEnvironmentTexture(renderer);
 
   return { scene, camera, renderer };
 }

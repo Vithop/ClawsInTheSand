@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildOctopusMesh } from '../characters/octopus/octopusMeshBuilder';
 import { buildSharkMesh } from '../characters/shark/sharkMeshBuilder';
+import { createStaticContactShadows } from './coastalEnvironmentMap';
 import {
   buildBeachBallMesh,
   buildPalmTreeMesh,
@@ -69,6 +70,24 @@ export function populateBeachProps(scene: THREE.Scene): BeachPropsHandle {
   castle.position.set(1.24, 0, -1.18);
   castle.rotation.y = -0.35;
   scene.add(castle);
+
+  // Single-draw-call instanced soft contact shadows grounding foreground beach props
+  scene.add(
+    createStaticContactShadows([
+      { x: -1.18, z: -1.04, radiusX: 0.34, radiusZ: 0.32 }, // Beach ball
+      { x: 1.24, z: -1.18, radiusX: 0.56, radiusZ: 0.56 }, // Sandcastle
+      { x: -3.4, z: 2.8, radiusX: 0.9, radiusZ: 0.85 }, // Palm trees
+      { x: -5.6, z: 3.6, radiusX: 0.9, radiusZ: 0.85 },
+      { x: 3.4, z: 2.8, radiusX: 0.9, radiusZ: 0.85 },
+      { x: 5.6, z: 3.6, radiusX: 0.9, radiusZ: 0.85 },
+      { x: -0.92, z: -0.26, radiusX: 0.16 }, // Starfish & conches
+      { x: 0.94, z: 0.16, radiusX: 0.16 },
+      { x: -1.62, z: -1.52, radiusX: 0.16 },
+      { x: -0.88, z: 0.3, radiusX: 0.14 },
+      { x: 0.88, z: -0.44, radiusX: 0.14 },
+      { x: -0.86, z: -0.62, radiusX: 0.14 },
+    ])
+  );
 
   // Horizon Sunset Sun Disc, Starlight Moon, and Twinkling Starfield
   const sunDiscMat = new THREE.MeshBasicMaterial({
