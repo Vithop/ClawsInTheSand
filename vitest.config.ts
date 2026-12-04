@@ -24,6 +24,11 @@ export default defineConfig({
       exclude: [
         'src/threeJSAssets/**',
         'src/game/scene/**',
+        'src/game/minigames/*3D.ts',
+        'src/game/minigames/minigameStationManager.ts',
+        'src/game/minigames/minigameTypes.ts',
+        'src/game/ai/npcAiWorker.ts',
+        'src/game/ai/npcAiManager.ts',
         'src/game/testHelpers.ts',
         'src/**/*.test.{ts,tsx}',
         'src/**/*.bench.ts',

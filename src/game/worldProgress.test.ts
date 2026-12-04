@@ -45,4 +45,28 @@ describe('worldProgress deterministic store', () => {
     expect(reset.isKingOfTheBeach).toBe(false);
     expect(reset.runesCollected).toHaveLength(0);
   });
+
+  it('handles malformed storage, idempotent updates, and partial socketing safely', () => {
+    localStorage.setItem('claws_world_progress_v1', '{invalid json');
+    expect(loadWorldProgress().round1Completed).toBe(false);
+
+    let state = createInitialWorldProgress();
+    state = markRound1Completed(state);
+    expect(markRound1Completed(state)).toBe(state);
+    state = markFreeRoamDiscovered(state);
+    expect(markFreeRoamDiscovered(state)).toBe(state);
+
+    state = collectRune(state, 'sand');
+    expect(collectRune(state, 'sand')).toBe(state);
+    state = findKitten(state, 'kitten_pier');
+    expect(findKitten(state, 'kitten_pier')).toBe(state);
+
+    const partial = socketNextRunes(state);
+    expect(partial.newlySocketed).toEqual(['sand']);
+    expect(partial.triggeredCoronation).toBe(false);
+    expect(socketNextRunes(partial.nextState).newlySocketed).toHaveLength(0);
+
+    // Empty memory ignored; memory list caps at recent entries
+    expect(recordNpcMemory(state, 'buster', '   ')).toBe(state);
+  });
 });

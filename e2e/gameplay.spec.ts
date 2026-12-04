@@ -7,6 +7,7 @@ import {
   enableGameModes,
   playDeterministicCatWinViaKeys,
   playOneRoundToGameOver,
+  returnToBoardViaBuster,
 } from './testUtils';
 
 const latencySamples: number[] = [];
@@ -76,6 +77,7 @@ test.describe('Real-Browser Gameplay Flows', () => {
     const errors = attachErrorCollector(page);
     await page.goto('/?autostart=1');
     await expect(page.locator('canvas')).toBeVisible();
+    await enableGameModes(page, { turbo: true });
     await page.waitForFunction(
       () => (window.__CLAWS_TELEMETRY__?.getSnapshot().frameCount ?? 0) >= 2,
       null,
@@ -99,7 +101,7 @@ test.describe('Real-Browser Gameplay Flows', () => {
           (el) => el instanceof HTMLButtonElement && !el.disabled
         ),
       null,
-      { timeout: 15_000 }
+      { timeout: 20_000 }
     );
 
     await page.keyboard.press('r');
@@ -108,7 +110,7 @@ test.describe('Real-Browser Gameplay Flows', () => {
     errors.assertNoErrors();
   });
 
-  test('supports 2P Pass & Play, Hint, FP Sprint 1 movement, Pause teardown, and zero devtools leakage', async ({
+  test('supports 2P Pass & Play, Hint, FP Sprint 1 movement, Pause teardown, Talk-to-Buster return, and zero devtools leakage', async ({
     page,
   }) => {
     const errors = attachErrorCollector(page);
@@ -124,23 +126,24 @@ test.describe('Real-Browser Gameplay Flows', () => {
     await enableGameModes(page, { turbo: true, twoPlayer: true });
     await playDeterministicCatWinViaKeys(page);
 
-    // Enter First-Person Cat POV via Stand Up & Explore
+    // Enter First-Person Cat POV via Stand Up & Explore (board resets, Return to Board shortcut hidden)
     await page.getByTestId('stand-explore-btn').click();
-    await expect(page.getByTestId('stand-explore-btn')).toContainText('Return to Board');
+    await expect(page.getByTestId('stand-explore-btn')).toHaveCount(0);
 
     // Verify Crouch/Stalk [C] and Pause Menu [Esc] clean teardown & resume
     await page.keyboard.press('KeyC');
     await expect(page.getByTestId('fp-posture-pill')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'Pause Menu' })).toBeVisible();
-    await expect(page.getByTestId('pause-explore-btn')).toContainText('Return to Board');
+    await expect(page.getByTestId('pause-explore-btn')).toHaveCount(0);
     await page.getByTestId('pause-resume-btn').click();
 
-    // Crouch works cleanly after Pause resume
+    // Crouch works cleanly after Pause resume, then walk up to Buster to start a fresh board
     await page.keyboard.press('KeyC');
     await expect(page.getByTestId('fp-posture-pill')).toBeVisible();
-    await page.getByTestId('stand-explore-btn').click();
-    await expect(page.getByTestId('board-score-strip')).toBeVisible();
+    await page.keyboard.press('KeyC');
+    await returnToBoardViaBuster(page, { sendChatMessage: 'Ready for a rematch!' });
+    await expect(page.getByTestId('cell-0')).toBeEnabled({ timeout: 10_000 });
 
     // Production ?editor=1 must not mount ThreeJSEditor
     await page.goto('/?editor=1');

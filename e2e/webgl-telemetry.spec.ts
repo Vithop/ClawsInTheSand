@@ -1,7 +1,12 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { expect, test } from '@playwright/test';
-import { attachErrorCollector, enableGameModes, playDeterministicCatWinViaKeys } from './testUtils';
+import {
+  attachErrorCollector,
+  enableGameModes,
+  playDeterministicCatWinViaKeys,
+  returnToBoardViaBuster,
+} from './testUtils';
 
 const FIVE_KITTENS_PROGRESS = JSON.stringify({
   round1Completed: true,
@@ -61,7 +66,7 @@ test.describe('WebGL Telemetry & Memory Leak Gates', () => {
     const fpTelemetry = await page.evaluate(() => window.__CLAWS_TELEMETRY__!.getSnapshot());
     expect(fpTelemetry.render.calls).toBeLessThanOrEqual(175);
 
-    // 3. Multi-cycle FP -> Crouch -> Jump -> Pause -> Board leak check (0 delta after warmup)
+    // 3. Multi-cycle FP -> Crouch -> Jump -> Pause -> Resume leak check (0 delta after warmup)
     const runFpCycle = async () => {
       await page.keyboard.press('KeyC');
       await page.keyboard.press('Space');
@@ -69,10 +74,6 @@ test.describe('WebGL Telemetry & Memory Leak Gates', () => {
       await page.keyboard.press('Escape');
       await page.waitForTimeout(120);
       await page.keyboard.press('Escape');
-      await page.waitForTimeout(120);
-      await page.keyboard.press('v');
-      await page.waitForTimeout(120);
-      await page.keyboard.press('v');
       await page.waitForTimeout(120);
     };
     await runFpCycle(); // warmup upload
@@ -83,8 +84,8 @@ test.describe('WebGL Telemetry & Memory Leak Gates', () => {
     expect(fpFinalMem.geometries - fpWarmMem.geometries).toBeLessThanOrEqual(0);
     expect(fpFinalMem.textures - fpWarmMem.textures).toBeLessThanOrEqual(0);
 
-    // Return to Board View
-    await page.keyboard.press('v');
+    // Return to Board View by talking to Buster
+    await returnToBoardViaBuster(page);
     await page.waitForFunction(
       () => window.__CLAWS_TELEMETRY__?.getSnapshot().cameraMode === 'board',
       null,

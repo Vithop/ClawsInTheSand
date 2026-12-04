@@ -152,3 +152,35 @@ export async function playDeterministicCatWinViaKeys(page: Page): Promise<void> 
     .poll(() => page.evaluate(() => document.body.dataset.state), { timeout: 20_000 })
     .toBe('gameover');
 }
+
+/**
+ * Walks forward from the board FP spawn to Buster, opens his dialogue with [E],
+ * optionally exchanges a chat message, and starts a fresh Sand Tic-Tac-Toe game.
+ */
+export async function returnToBoardViaBuster(
+  page: Page,
+  options: { sendChatMessage?: string } = {}
+): Promise<void> {
+  const prompt = page.getByTestId('fp-interact-prompt');
+  if (!(await prompt.isVisible())) {
+    await page.keyboard.down('KeyW');
+    try {
+      await expect(prompt).toContainText('Talk to Buster', { timeout: 12_000 });
+    } finally {
+      await page.keyboard.up('KeyW');
+    }
+  }
+
+  await page.keyboard.press('KeyE');
+  await expect(page.getByTestId('npc-dialogue-modal')).toBeVisible({ timeout: 5_000 });
+
+  if (options.sendChatMessage) {
+    await page.getByTestId('npc-chat-input').fill(options.sendChatMessage);
+    await page.getByTestId('npc-chat-send').click();
+    await expect(page.getByTestId('npc-dialogue-modal')).toContainText(options.sendChatMessage);
+  }
+
+  await page.getByTestId('npc-play-minigame-btn').click();
+  await expect(page.getByTestId('npc-dialogue-modal')).toHaveCount(0);
+  await expect(page.getByTestId('board-score-strip')).toBeVisible({ timeout: 10_000 });
+}
