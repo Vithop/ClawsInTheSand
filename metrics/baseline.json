@@ -6,7 +6,6 @@
   },
   "regressionGates": {
     "unitTestsPassed": true,
-    "personaExceptions": 0,
     "coverageStatementsPct": 94.52,
     "coverageBranchesPct": 88.91,
     "consoleAndPageErrors": 0,

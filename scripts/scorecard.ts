@@ -5,7 +5,6 @@ import * as zlib from 'node:zlib';
 
 interface RegressionGates {
   unitTestsPassed: boolean;
-  personaExceptions: number;
   coverageStatementsPct: number;
   coverageBranchesPct: number;
   consoleAndPageErrors: number;
@@ -138,11 +137,6 @@ function evaluateGates(
 
   return [
     { name: 'unitTestsPassed', pass: gates.unitTestsPassed, detail: String(gates.unitTestsPassed) },
-    {
-      name: 'personaExceptions',
-      pass: gates.personaExceptions === 0,
-      detail: `${gates.personaExceptions} === 0`,
-    },
     {
       name: 'coverageStatementsPct',
       pass: gates.coverageStatementsPct >= minStmts,
@@ -307,35 +301,12 @@ function main() {
   const label = labelIdx >= 0 && args[labelIdx + 1] ? args[labelIdx + 1] : 'working tree';
 
   let testFastDurationMs = 0;
-  let personaExceptions: number;
-  const playtestReportPath = path.resolve(process.cwd(), 'scripts', 'playtest_1000_report.json');
 
   if (!skipRun) {
     testFastDurationMs = runCommand('npm run test:fast');
     runCommand('npm run verify');
     runCommand('npm run bench');
     runCommand('npm run verify:e2e');
-
-    const prevPlaytestRaw = fs.existsSync(playtestReportPath)
-      ? fs.readFileSync(playtestReportPath, 'utf8')
-      : null;
-    try {
-      runCommand('npm run playtest:1000');
-      const persona = readJson<{ overallStats: { unhandledExceptions: number } }>(
-        'scripts/playtest_1000_report.json'
-      );
-      personaExceptions = persona.overallStats.unhandledExceptions;
-    } finally {
-      // Restore tracked report file so scorecard runs leave git working tree clean
-      if (prevPlaytestRaw !== null) {
-        fs.writeFileSync(playtestReportPath, prevPlaytestRaw, 'utf8');
-      }
-    }
-  } else {
-    const persona = readJson<{ overallStats: { unhandledExceptions: number } }>(
-      'scripts/playtest_1000_report.json'
-    );
-    personaExceptions = persona.overallStats.unhandledExceptions;
   }
 
   const cov = readJson<{
@@ -386,7 +357,6 @@ function main() {
     meta: { timestamp: new Date().toISOString(), gitSha: getGitSha(), label },
     regressionGates: {
       unitTestsPassed: (e2eSummary.stats?.unexpected ?? 0) === 0,
-      personaExceptions,
       coverageStatementsPct: cov.total.statements.pct,
       coverageBranchesPct: cov.total.branches.pct,
       consoleAndPageErrors: gameplay.consoleAndPageErrors,

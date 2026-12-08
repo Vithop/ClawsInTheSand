@@ -10,7 +10,7 @@
   - `shared/` — Shared utilities (`geometryBatcher.ts`, `resourceDisposer.ts`, `rigTypes.ts`).
   - Never import from `src/game/scene/` inside `src/threeJSAssets/`.
 - **Runtime 3D Scene (`src/game/scene/`)**: Gameplay scene orchestration (`beachScene3D.ts`, `boardOrbitController.ts`, `souvenirSceneController.ts`, `sandEffectsController.ts`, `firstPersonCatController.ts`, `scenePointerEvents.ts`, `sceneTelemetry.ts`). Keep `sceneTelemetry.ts` lightweight and active in production builds for Playwright WebGL benchmarks.
-- **Pure Game Logic (`src/game/`)**: Keep `src/game/*.ts` (outside `src/game/scene/`) free of Three.js/WebGL imports so unit tests, `playtest:1000`, and React UI modals run without WebGL (e.g., `src/game/souvenirs.ts` owns data types and `localStorage` persistence; `src/threeJSAssets/souvenirs/` owns 3D meshes).
+- **Pure Game Logic (`src/game/`)**: Keep `src/game/*.ts` (outside `src/game/scene/`) free of Three.js/WebGL imports so unit tests and React UI modals run without WebGL (e.g., `src/game/souvenirs.ts` owns data types and `localStorage` persistence; `src/threeJSAssets/souvenirs/` owns 3D meshes).
 
 ## Dev Tools & Production Tree-Shaking (`devtools/`)
 
