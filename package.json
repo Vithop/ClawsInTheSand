@@ -26,7 +26,8 @@
     "verify:e2e": "npm run build && npm run verify:prod-bundle && npm run test:e2e",
     "verify:e2e:devtools": "npm run build:devtools && npm run test:e2e:devtools",
     "scorecard": "tsx scripts/scorecard.ts",
-    "scorecard:promote": "tsx scripts/scorecard.ts --promote"
+    "scorecard:promote": "tsx scripts/scorecard.ts --promote",
+    "evolution:feedback": "tsx scripts/evolution_feedback.ts"
   },
   "dependencies": {
     "@fontsource/architects-daughter": "^5.3.0",

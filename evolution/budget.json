@@ -1,0 +1,30 @@
+{
+  "schedule": {
+    "cadence": "daily",
+    "softWindowMinutes": 60,
+    "hardCutoffMinutes": 120,
+    "behaviorAtSoftWindow": "Do not start a new hypothesis; finish verifying/evaluating the current one or write session_handoff.md.",
+    "behaviorAtHardCutoff": "Stop work immediately, commit WIP cleanly to an evolution/wip branch if uncommitted, and dump exact resume state to evolution/session_handoff.md."
+  },
+  "circuitBreakers": {
+    "maxIterationsPerDay": 3,
+    "maxRepairRetriesPerHypothesis": 2,
+    "maxConsecutiveRejections": 2,
+    "deepPlaythroughCadenceMerges": 3
+  },
+  "acceptanceThresholds": {
+    "minRubricDelta": 0.3,
+    "maxNonTargetRegression": 0.1,
+    "requirePositionSwappedJudgeWin": true,
+    "minVisualPixelDiffPct": 0.5
+  },
+  "modelRouting": {
+    "deterministicVerifier": "none",
+    "evalPackCapture": "none",
+    "explorerPlaytester": "flash",
+    "blindMultimodalJudge": "flash",
+    "routineBuilder": "flash",
+    "criticDirector": "pro",
+    "complex3dBuilder": "pro"
+  }
+}

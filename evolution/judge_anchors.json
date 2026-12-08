@@ -1,0 +1,6 @@
+{
+  "description": "Human-labeled calibration anchors loaded by the Blind Multimodal Judge to align verdicts with director taste.",
+  "maxAnchorsPerSide": 5,
+  "promotedWins": [],
+  "rejectedMistakes": []
+}
