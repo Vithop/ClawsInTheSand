@@ -3,8 +3,21 @@
     "cadence": "daily",
     "softWindowMinutes": 60,
     "hardCutoffMinutes": 120,
+    "adaptiveScaling": {
+      "enabled": true,
+      "scaleUpIfDailyUsageBelowPct": 10,
+      "scaleUpStepMinutes": 30,
+      "maxSoftWindowMinutes": 180
+    },
     "behaviorAtSoftWindow": "Do not start a new hypothesis; finish verifying/evaluating the current one or write session_handoff.md.",
     "behaviorAtHardCutoff": "Stop work immediately, commit WIP cleanly to an evolution/wip branch if uncommitted, and dump exact resume state to evolution/session_handoff.md."
+  },
+  "metaToolingPivot": {
+    "enabled": true,
+    "triggerIfExpectedUnderMinutes": 60,
+    "triggerOnRepeatedManualProbes": 4,
+    "triggerOnHighTokenBurn": true,
+    "action": "Pause brute-force agent iteration, log bottleneck to trace.jsonl, and pivot to designing/building a dedicated zero-token script or test harness before resuming the feature."
   },
   "circuitBreakers": {
     "maxIterationsPerDay": 3,

@@ -1,0 +1,23 @@
+{
+  "runId": null,
+  "status": "IDLE",
+  "currentStage": "IDLE",
+  "activeHypothesisId": null,
+  "startedAt": null,
+  "updatedAt": "2026-12-08T00:00:00.000Z",
+  "budget": {
+    "elapsedMinutes": 0,
+    "softWindowMinutes": 60,
+    "hardCutoffMinutes": 120,
+    "dailyUsagePct": 0,
+    "metaToolingPivotTriggered": false
+  },
+  "agents": [
+    { "id": "observer", "role": "Observer / Eval Pack", "model": "none", "state": "inactive", "currentTask": null },
+    { "id": "critic", "role": "Critic Director", "model": "pro", "state": "inactive", "currentTask": null },
+    { "id": "builder", "role": "Builder", "model": "pro", "state": "inactive", "currentTask": null },
+    { "id": "verifier", "role": "Deterministic Verifier", "model": "none", "state": "inactive", "currentTask": null },
+    { "id": "explorer", "role": "Full-Playthrough Explorer", "model": "flash", "state": "inactive", "currentTask": null },
+    { "id": "judge", "role": "Blind Multimodal Judge", "model": "flash", "state": "inactive", "currentTask": null }
+  ]
+}
