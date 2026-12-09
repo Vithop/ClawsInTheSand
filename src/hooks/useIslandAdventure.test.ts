@@ -133,13 +133,23 @@ describe('useCompanionBond & useIslandAdventure hooks', () => {
     }
     act(() => result.current.handleInteractNearest());
     expect(result.current.worldProgress.isKingOfTheBeach).toBe(true);
+    expect(result.current.isCoronationOpen).toBe(true);
+    expect(result.current.checkpointLedger.allRealmsVerifiedInSession).toBe(true);
+    expect(result.current.checkpointLedger.coronationReachedAtMs).not.toBeNull();
     expect(setTimeOfDay).toHaveBeenCalledWith('starlight');
-    act(() => result.current.handleInteractNearest()); // Already crowned branch
+    act(() => result.current.closeCoronation());
+    expect(result.current.isCoronationOpen).toBe(false);
+    act(() => result.current.handleInteractNearest()); // Already crowned branch re-opens coronation screen
+    expect(result.current.isCoronationOpen).toBe(true);
 
     // Record NPC memory and reset progress
     act(() => result.current.handleRecordNpcMemory('buster', 'Woof!'));
     expect(result.current.worldProgress.npcMemories.buster).toContain('Woof!');
+    const prevNonce = result.current.checkpointLedger.sessionNonce;
     act(() => result.current.resetAdventureProgress());
     expect(result.current.worldProgress.isKingOfTheBeach).toBe(false);
+    expect(result.current.isCoronationOpen).toBe(false);
+    expect(result.current.checkpointLedger.sessionNonce).not.toBe(prevNonce);
+    expect(result.current.checkpointLedger.verifiedRealmCount).toBe(0);
   });
 });

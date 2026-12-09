@@ -104,6 +104,10 @@ export default function App() {
 
   const {
     worldProgress,
+    checkpointLedger,
+    isCoronationOpen,
+    openCoronation,
+    closeCoronation,
     nearestInteractable,
     setNearestInteractable,
     activeNpcId,
@@ -208,6 +212,7 @@ export default function App() {
     isSettingsOpen ||
     isControlsOpen ||
     isBagModalOpen ||
+    isCoronationOpen ||
     isDebugModalOpen ||
     activeNpcId !== null ||
     activeMinigameHud !== null;
@@ -384,7 +389,7 @@ export default function App() {
         sceneRef={sceneRef}
       />
 
-      {!inTitleScreen && (
+      {!inTitleScreen && !isCoronationOpen && (
         <>
           <MinimalGameHud
             cameraMode={effectiveCameraMode}
@@ -406,6 +411,7 @@ export default function App() {
             onToggleCameraMode={toggleCameraMode}
             onNextRound={() => startNewRound(false)}
             onRequestHint={handleRequestHint}
+            onOpenCoronation={openCoronation}
             onOpenAnimalEditor={__ENABLE_DEVTOOLS__ ? handleOpenEditor : undefined}
             onOpenDebugDump={__ENABLE_DEVTOOLS__ ? triggerDebugDump : undefined}
             onClearLocalState={__ENABLE_DEVTOOLS__ ? clearLocalStateAndReload : undefined}
@@ -438,9 +444,11 @@ export default function App() {
           canExplore: worldProgress.round1Completed || worldProgress.discoveredFreeRoam,
           activeMinigameHud,
           activeNpcId,
+          isCoronationOpen,
         }}
         souvenirStats={souvenirStats}
         worldProgress={worldProgress}
+        checkpointLedger={checkpointLedger}
         handlers={{
           onStartGame: handleStartGame,
           onResumePause: () => setIsPauseMenuOpen(false),
@@ -477,6 +485,7 @@ export default function App() {
           onRecordNpcMemory: handleRecordNpcMemory,
           onPlayMinigameFromDialogue: handlePlayMinigameFromDialogue,
           onCloseNpc: () => setActiveNpcId(null),
+          onCloseCoronation: closeCoronation,
           onOpenAnimalEditor: __ENABLE_DEVTOOLS__ ? handleOpenEditor : undefined,
           onOpenDebugDump: __ENABLE_DEVTOOLS__ ? triggerDebugDump : undefined,
           onClearLocalState: __ENABLE_DEVTOOLS__ ? clearLocalStateAndReload : undefined,

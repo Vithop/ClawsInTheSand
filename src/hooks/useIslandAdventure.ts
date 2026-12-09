@@ -7,6 +7,15 @@ import { type IslandInteractable } from '../threeJSAssets/environment/islandLand
 import { type TimeOfDay } from '../threeJSAssets/environment/beachEnvironment';
 import { type GameOutcome } from '../game/roundStateMachine';
 import {
+  createCheckpointLedger,
+  evaluateCheckpointIntegrity,
+  publishReadonlyCheckpoints,
+  recordCoronationCheckpoint,
+  recordKittenCheckpoint,
+  recordRealmWinCheckpoint,
+  type PlaythroughCheckpointLedger,
+} from '../game/coronationCheckpoints';
+import {
   ALL_KITTENS,
   ALL_REALMS,
   collectRune,
@@ -49,14 +58,21 @@ export function useIslandAdventure({
   onStartBoardGame,
 }: UseIslandAdventureOptions) {
   const [worldProgress, setWorldProgress] = useState<WorldProgressState>(() => loadWorldProgress());
+  const [checkpointLedger, setCheckpointLedger] = useState<PlaythroughCheckpointLedger>(() =>
+    createCheckpointLedger()
+  );
+  const [isCoronationOpen, setIsCoronationOpen] = useState(false);
   const [nearestInteractable, setNearestInteractable] = useState<IslandInteractable | null>(null);
   const [activeNpcId, setActiveNpcId] = useState<NpcId | null>(null);
   const [activeMinigameHud, setActiveMinigameHud] = useState<MinigameHudState | null>(null);
 
+  const verifiedLedger = evaluateCheckpointIntegrity(checkpointLedger, worldProgress);
+
   useEffect(() => {
     saveWorldProgress(worldProgress);
     sceneRef.current?.syncWorldProgress?.(worldProgress);
-  }, [worldProgress, sceneRef]);
+    publishReadonlyCheckpoints(verifiedLedger);
+  }, [worldProgress, verifiedLedger, sceneRef]);
 
   useEffect(() => {
     if (gameOutcome === 'playing') return;
@@ -68,6 +84,9 @@ export function useIslandAdventure({
         }
         return next;
       });
+      if (gameOutcome === 'cat_win') {
+        setCheckpointLedger((prev) => recordRealmWinCheckpoint(prev, 'sand', 'buster_board'));
+      }
     }, 0);
     return () => window.clearTimeout(id);
   }, [gameOutcome]);
@@ -92,6 +111,9 @@ export function useIslandAdventure({
   const handleWinRealm = useCallback(
     (realm: RealmId) => {
       setWorldProgress((prev) => collectRune(prev, realm));
+      setCheckpointLedger((prev) =>
+        recordRealmWinCheckpoint(prev, realm, realm === 'sand' ? 'buster_board' : 'minigame_3d')
+      );
       setBannerNotice(`✨ Earned the ${REALM_METADATA[realm].runeName}!`);
     },
     [setBannerNotice]
@@ -106,6 +128,7 @@ export function useIslandAdventure({
     if (nearestInteractable.kind === 'kitten') {
       const kittenId = nearestInteractable.id as KittenId;
       soundManager.playCatMeow();
+      setCheckpointLedger((prev) => recordKittenCheckpoint(prev, kittenId));
       setWorldProgress((prev) => {
         const next = findKitten(prev, kittenId);
         setBannerNotice(
@@ -118,17 +141,22 @@ export function useIslandAdventure({
     if (nearestInteractable.kind === 'shrine') {
       const { nextState, newlySocketed, triggeredCoronation } = socketNextRunes(worldProgress);
       if (newlySocketed.length === 0) {
-        setBannerNotice(
-          worldProgress.isKingOfTheBeach
-            ? '👑 The Sunken Pirate Hoard gleams! All hail King Whiskers!'
-            : `⛩️ Beach Shrine: ${worldProgress.runesSocketed.length}/${ALL_REALMS.length} Shell Runes socketed.`
-        );
+        if (worldProgress.isKingOfTheBeach) {
+          setIsCoronationOpen(true);
+          setBannerNotice('👑 The Sunken Pirate Hoard gleams! All hail King Whiskers!');
+        } else {
+          setBannerNotice(
+            `⛩️ Beach Shrine: ${worldProgress.runesSocketed.length}/${ALL_REALMS.length} Shell Runes socketed.`
+          );
+        }
         return;
       }
       setWorldProgress(nextState);
       if (triggeredCoronation) {
         setTimeOfDay('starlight');
         soundManager.playCoronationFanfare();
+        setCheckpointLedger((prev) => recordCoronationCheckpoint(prev));
+        setIsCoronationOpen(true);
         setBannerNotice(
           '👑 5/5 Runes Socketed! You are crowned King of the Beach and the 5 Realms!'
         );
@@ -162,12 +190,21 @@ export function useIslandAdventure({
     setWorldProgress((prev) => recordNpcMemory(prev, npc, summary));
   }, []);
 
+  const openCoronation = useCallback(() => setIsCoronationOpen(true), []);
+  const closeCoronation = useCallback(() => setIsCoronationOpen(false), []);
+
   const resetAdventureProgress = useCallback(() => {
     setWorldProgress(resetWorldProgress());
+    setCheckpointLedger(createCheckpointLedger());
+    setIsCoronationOpen(false);
   }, []);
 
   return {
     worldProgress,
+    checkpointLedger: verifiedLedger,
+    isCoronationOpen,
+    openCoronation,
+    closeCoronation,
     nearestInteractable,
     setNearestInteractable,
     activeNpcId,

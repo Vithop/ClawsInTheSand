@@ -1,18 +1,25 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-08T00:00:00.000Z",
-  "acceptedCount": 0,
+  "updatedAt": "2026-12-09T05:47:00.000Z",
+  "acceptedCount": 1,
   "rejectedCount": 0,
   "consecutiveRejections": 0,
-  "mergesSinceDeepPlaythrough": 0,
+  "mergesSinceDeepPlaythrough": 1,
   "lastDeepPlaythroughSha": null,
   "pillars": {
     "visual_craft": { "weight": 0.3, "banditScore": 0, "humanPositive": 0, "humanNegative": 0 },
     "tactile_juice": { "weight": 0.25, "banditScore": 0, "humanPositive": 0, "humanNegative": 0 },
-    "diegetic_clarity": { "weight": 0.25, "banditScore": 0, "humanPositive": 0, "humanNegative": 0 },
-    "gameplay_depth": { "weight": 0.2, "banditScore": 0, "humanPositive": 0, "humanNegative": 0 }
+    "diegetic_clarity": { "weight": 0.25, "banditScore": 0.35, "humanPositive": 0, "humanNegative": 0 },
+    "gameplay_depth": { "weight": 0.2, "banditScore": 0.35, "humanPositive": 0, "humanNegative": 0 }
   },
-  "recentOutcomes": [],
+  "recentOutcomes": [
+    {
+      "hypothesisId": "hyp_001",
+      "pillar": "gameplay_depth",
+      "accepted": true,
+      "summary": "Added Royal Coronation End-Game Screen, anti-cheat __CLAWS_CHECKPOINTS__, and 0-token Playwright spec (passed after 1 Blind Judge repair pass)"
+    }
+  ],
   "activeAntiPatterns": [],
   "recentHumanFeedback": []
 }

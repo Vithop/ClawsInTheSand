@@ -1,4 +1,5 @@
 import React from 'react';
+import { type PlaythroughCheckpointLedger } from '../game/coronationCheckpoints';
 import { type MinigameHudState } from '../game/minigames/minigameTypes';
 import { type CameraMode } from '../game/scene/beachScene3D';
 import { type SouvenirStats } from '../game/souvenirs';
@@ -8,6 +9,7 @@ import { type TimeOfDay } from '../threeJSAssets/environment/beachEnvironment';
 import { MinigameStationHud } from './MinigameStationHud';
 import { NpcDialogueModal } from './NpcDialogueModal';
 import { SandControlsScreen } from './SandControlsScreen';
+import { SandCoronationScreen } from './SandCoronationScreen';
 import { SandPauseMenu } from './SandPauseMenu';
 import { SandSettingsMenu } from './SandSettingsMenu';
 import { SandSouvenirsScreen } from './SandSouvenirsScreen';
@@ -37,6 +39,7 @@ export interface SandMenuOverlaysUi {
   canExplore: boolean;
   activeMinigameHud: MinigameHudState | null;
   activeNpcId: NpcId | null;
+  isCoronationOpen: boolean;
 }
 
 export interface SandMenuOverlaysHandlers {
@@ -69,6 +72,7 @@ export interface SandMenuOverlaysHandlers {
   onRecordNpcMemory: (npc: NpcId, summary: string) => void;
   onPlayMinigameFromDialogue: (realmId: RealmId, forceSunny?: boolean) => void;
   onCloseNpc: () => void;
+  onCloseCoronation: () => void;
   onOpenAnimalEditor?: () => void;
   onOpenDebugDump?: () => void;
   onClearLocalState?: () => void;
@@ -79,6 +83,7 @@ export interface SandMenuOverlaysProps {
   ui: SandMenuOverlaysUi;
   souvenirStats: SouvenirStats;
   worldProgress: WorldProgressState;
+  checkpointLedger: PlaythroughCheckpointLedger;
   handlers: SandMenuOverlaysHandlers;
 }
 
@@ -91,6 +96,7 @@ export const SandMenuOverlays: React.FC<SandMenuOverlaysProps> = ({
   ui,
   souvenirStats,
   worldProgress,
+  checkpointLedger,
   handlers,
 }) => {
   return (
@@ -132,6 +138,19 @@ export const SandMenuOverlays: React.FC<SandMenuOverlaysProps> = ({
           onSendMemory={handlers.onRecordNpcMemory}
           onPlayMinigame={handlers.onPlayMinigameFromDialogue}
           onClose={handlers.onCloseNpc}
+        />
+      )}
+
+      {!ui.inTitleScreen && ui.isCoronationOpen && (
+        <SandCoronationScreen
+          worldProgress={worldProgress}
+          checkpointLedger={checkpointLedger}
+          timeOfDay={settings.timeOfDay}
+          reducedMotion={settings.reducedMotion}
+          onContinueExploring={handlers.onCloseCoronation}
+          onNewAdventure={handlers.onResetAdventure}
+          onPointerMoveNormalized={handlers.onPointerMoveNormalized}
+          onMenuPawTap={handlers.onMenuPawTap}
         />
       )}
 

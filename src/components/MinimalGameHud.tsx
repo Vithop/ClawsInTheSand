@@ -27,6 +27,7 @@ interface MinimalGameHudProps {
   onToggleCameraMode: () => void;
   onNextRound: () => void;
   onRequestHint: () => void;
+  onOpenCoronation?: () => void;
   onOpenAnimalEditor?: () => void;
   onOpenDebugDump?: () => void;
   onClearLocalState?: () => void;
@@ -59,6 +60,7 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
   onToggleCameraMode,
   onNextRound,
   onRequestHint,
+  onOpenCoronation,
   onOpenAnimalEditor,
   onOpenDebugDump,
   onClearLocalState,
@@ -145,8 +147,15 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
                   data-testid="royal-crown-badge"
                   className="rounded-full bg-amber-900/85 text-amber-200 border border-amber-400/70 px-3 py-1 text-xs font-bold shadow-md flex items-center gap-1.5"
                 >
-                  <span>👑</span>
-                  <span>King of the Beach</span>
+                  <button
+                    type="button"
+                    data-testid="open-coronation-btn"
+                    onClick={onOpenCoronation}
+                    className="pointer-events-auto inline-flex items-center gap-1.5 hover:text-amber-50 cursor-pointer"
+                  >
+                    <span>👑</span>
+                    <span>King of the Beach</span>
+                  </button>
                   <a
                     href={FEEDBACK_URL}
                     target="_blank"
