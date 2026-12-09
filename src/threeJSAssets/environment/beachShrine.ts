@@ -133,7 +133,7 @@ function buildSculptedTempleShrine(shrineAnchor: THREE.Group): void {
 
   const altarStar = buildStarfishMesh(0xf472b6);
   altarStar.scale.setScalar(1.45);
-  altarStar.rotation.x = Math.PI / 2;
+  altarStar.rotation.set(Math.PI / 2, Math.PI, 0);
   altarStar.position.set(0, 0.6, 1.44);
   shrineAnchor.add(altarStar);
 }

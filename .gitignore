@@ -19,3 +19,6 @@ metrics/.tmp-*.json
 metrics/latest.json
 playtest-dumps/
 claws-in-the-sand-itch.zip
+
+# Evolution loop eval pack screenshots (local artifacts)
+evolution/packs/

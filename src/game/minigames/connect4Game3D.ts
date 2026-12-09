@@ -38,11 +38,11 @@ function buildBeachTokenMesh(player: 'cat' | 'turtle'): THREE.Group {
     );
     token.add(rim);
 
-    // Dual-sided sculpted orange starfish relief so it shines from front & back
+    // Dual-sided sculpted orange starfish relief so it shines upright from front & back
     for (const faceZ of [-0.03, 0.03]) {
       const star = buildStarfishMesh(0xf97316);
       star.scale.setScalar(0.92);
-      star.rotation.x = faceZ > 0 ? Math.PI / 2 : -Math.PI / 2;
+      star.rotation.set(faceZ > 0 ? Math.PI / 2 : -Math.PI / 2, faceZ > 0 ? Math.PI : 0, 0);
       star.position.z = faceZ;
       token.add(star);
     }

@@ -1,17 +1,17 @@
 {
-  "runId": "run_001",
+  "runId": "run_002",
   "status": "COMPLETED",
   "currentStage": "RATCHET",
-  "activeHypothesisId": "hyp_001",
-  "startedAt": "2026-12-09T05:29:16.244Z",
-  "updatedAt": "2026-12-09T05:47:10.764Z",
+  "activeHypothesisId": "hyp_002",
+  "startedAt": "2026-12-09T06:05:03.793Z",
+  "updatedAt": "2026-12-09T06:15:58.011Z",
   "budget": {
-    "elapsedMinutes": 42,
+    "elapsedMinutes": 27,
     "softWindowMinutes": 60,
     "hardCutoffMinutes": 120,
-    "dailyUsagePct": 15,
+    "dailyUsagePct": 10,
     "metaToolingPivotTriggered": false,
-    "metaToolingReason": "Browser sandbox lacks page.evaluate/localStorage; building permanent 0-token Playwright Coronation + anti-cheat harness instead of burning agent tokens."
+    "metaToolingReason": null
   },
   "agents": [
     {
@@ -19,48 +19,47 @@
       "role": "Observer / Eval Pack",
       "model": "none",
       "state": "done",
-      "currentTask": "Baseline captured: 83 tests, 104 draws, 0 leaks, no Coronation End-Game screen",
-      "updatedAt": "2026-12-09T05:29:47.016Z"
+      "currentTask": "Inspected Playtest Companion dump #6 (upside-down starfish crest on Grand Sandcastle)",
+      "updatedAt": "2026-12-09T06:06:30.828Z"
     },
     {
       "id": "critic",
       "role": "Critic Director",
       "model": "pro",
       "state": "done",
-      "currentTask": "Locked Experiment Card hyp_001 (Coronation Screen + Anti-Cheat Checkpoints)",
-      "updatedAt": "2026-12-09T05:30:26.988Z"
+      "currentTask": "Locked hyp_002 (visual_craft): fix wall-mounted starfish crests + add 0-token capture_eval_pack.ts",
+      "updatedAt": "2026-12-09T06:06:30.831Z"
     },
     {
       "id": "builder",
       "role": "Builder",
       "model": "pro",
       "state": "done",
-      "currentTask": "Repair Pass 1/2 complete: high-contrast gold/driftwood buttons + z-50 modal backdrop",
-      "updatedAt": "2026-12-09T05:44:42.557Z"
+      "currentTask": "Added fp_grand_sandcastle_starlight & sunny framing shots to Eval Pack",
+      "updatedAt": "2026-12-09T06:11:13.743Z"
     },
     {
       "id": "verifier",
       "role": "Deterministic Verifier",
       "model": "none",
       "state": "done",
-      "currentTask": "Repair Pass 1/2 passed verify, prod-bundle & coronation-checkpoints E2E",
-      "updatedAt": "2026-12-09T05:46:28.288Z"
+      "currentTask": "All Tier A gates green: 86 tests, 0 errors, 107 board / 155 FP draw calls",
+      "updatedAt": "2026-12-09T06:08:39.139Z"
     },
     {
       "id": "explorer",
       "role": "Full-Playthrough Explorer",
       "model": "flash",
-      "state": "error",
-      "currentTask": "Browser sandbox blocked on window.__CLAWS_CHECKPOINTS__ inspection",
-      "updatedAt": "2026-12-09T05:38:12.667Z"
+      "state": "inactive",
+      "currentTask": null
     },
     {
       "id": "judge",
       "role": "Blind Multimodal Judge",
       "model": "flash",
       "state": "done",
-      "currentTask": "ACCEPT (diegetic_clarity 5/5, gameplay_depth 5/5)",
-      "updatedAt": "2026-12-09T05:47:10.760Z"
+      "currentTask": "ACCEPT (visual_craft 5/5): starfish crest upright + outward papillae in Starlight & Sunny",
+      "updatedAt": "2026-12-09T06:15:58.008Z"
     }
   ]
 }

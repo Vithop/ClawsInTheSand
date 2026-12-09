@@ -255,7 +255,7 @@ export function renderEvolutionDashboardHtml(): string {
       const activeIdx = STAGES.indexOf(rt.currentStage);
       document.getElementById('stepper').innerHTML = STAGES.map((st, idx) => {
         const cls = rt.currentStage === st ? 'step active' : (activeIdx > idx ? 'step done' : 'step');
-        return '<div class="' + cls + '"><span class="idx">STEP ' + (idx + 1) + '</span><strong>' + st.replace('_', ' ') + '</strong></div>';
+        return '<div class="' + cls + '"><span class="idx">STEP ' + (idx + 1) + '</span><strong>' + st.replace(/_/g, ' ') + '</strong></div>';
       }).join('');
 
       const banner = document.getElementById('special-banner');

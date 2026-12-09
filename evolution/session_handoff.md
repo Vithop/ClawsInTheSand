@@ -5,29 +5,29 @@
 
 - **Status:** `IDLE`
 - **Last Updated:** `2026-12-09`
-- **Active Hypothesis ID:** `none` (last completed: `hyp_001` — ACCEPTED)
-- **Target Pillar:** `visual_craft` (next highest weight with 0 runs)
+- **Active Hypothesis ID:** `none` (last completed: `hyp_002` — ACCEPTED)
+- **Target Pillar:** `tactile_juice` (next highest weight with 0 runs)
 - **Working Branch / Commit:** `main`
 - **Elapsed Time (Current Hypothesis):** `0 min`
 
-## Stage Checklist (Last Run: `run_001` / `hyp_001`)
-- [x] `OBSERVE` — Captured baseline metrics, north_star.md, and unread playtest dump note (`"The star fish is upside down"`)
-- [x] `DIAGNOSE` — Critic Director locked `hyp_001` (Royal Coronation End-Game Screen + Anti-Cheat Win Checkpoints)
-- [x] `HYPOTHESIZE` — Locked minimal `<= 500 LOC` footprint
-- [x] `IMPLEMENT` — Built `coronationCheckpoints.ts`, `SandCoronationScreen.tsx`, interactive Crown HUD badge + Repair Pass 1/2
-- [x] `VERIFY_TIER_A` — 86/86 unit tests, 7/7 Playwright E2E specs (including new 0-token `coronation-checkpoints.spec.ts`), 0 leaks, 0 devtools leakage
-- [x] `EVALUATE_TIER_B` — Blind Judge #1 caught contrast/mobile HUD defects (`REJECT_NEEDS_POLISH`); Repair Pass 1/2 passed Blind Judge #2 (`ACCEPT`, 5/5 & 5/5)
+## Stage Checklist (Last Run: `run_002` / `hyp_002`)
+- [x] `OBSERVE` — Read Playtest Companion dump #6 (`"The star fish is upside down"`) via `get_latest_playtest_dump` + `playtest-dumps/latest.png`
+- [x] `DIAGNOSE` — Found exact 3D Euler inversion `(PI/2, 0, PI)` on Grand Sandcastle crest, Beach Shrine altar crest, and Connect-4 front face
+- [x] `HYPOTHESIZE` — Locked `hyp_002` (`visual_craft`) + permanent 0-token `scripts/capture_eval_pack.ts`
+- [x] `IMPLEMENT` — Fixed all 3 starfish orientations to `(PI/2, PI, 0)` + lifted gatehouse crest to `y = 1.64` + created `scripts/capture_eval_pack.ts`
+- [x] `VERIFY_TIER_A` — 86/86 unit tests, lint, format, prod-bundle clean, 6-shot Eval Pack (`0` console errors, `0px` overflow, `107-108` board / `155` FP draws)
+- [x] `EVALUATE_TIER_B` — Blind Judge enforced uncropped doorway framing, then approved `ACCEPT` (`visual_craft: 5/5`) on Starlight + Sunny doorway close-ups
 - [x] `RATCHET` — Committed on `main`, logged to `evolution/ledger.jsonl` and `evolution/state_digest.json`
 
 ## Files Touched (Last Accepted Hypothesis)
-- `src/game/coronationCheckpoints.ts`, `src/game/coronationCheckpoints.test.ts`
-- `src/components/SandCoronationScreen.tsx`, `src/components/SandMenuOverlays.tsx`, `src/components/MinimalGameHud.tsx`
-- `src/hooks/useIslandAdventure.ts`, `src/hooks/useIslandAdventure.test.ts`, `src/App.tsx`
-- `e2e/coronation-checkpoints.spec.ts`
+- `src/threeJSAssets/environment/majesticSandcastleBuilder.ts`
+- `src/threeJSAssets/environment/beachShrine.ts`
+- `src/game/minigames/connect4Game3D.ts`
+- `scripts/capture_eval_pack.ts`, `scripts/evolution_dashboard_ui.ts`, `package.json`, `.gitignore`
 
 ## Open Blockers / Context Notes
-- Unread human playtest dump note from `playtest-dumps/latest.json`: `"The star fish is upside down"` — strong candidate for `hyp_002` under `visual_craft`!
-- Next tooling milestone (Phase 3): add `scripts/capture_eval_pack.ts` for fixed multi-sky composite contact sheets.
+- `mergesSinceDeepPlaythrough` is now `2 / 3`: after `hyp_003` merges, trigger a deep full-playthrough verification pass!
+- Note for Eval Pack / FP navigation: never combine `ShiftLeft + KeyD` (`fpInputController.ts` ignores `Shift+D` to avoid colliding with the dev dump hotkey).
 
 ## Next Immediate Step
-- Start `run_002` (`hyp_002`) targeting `visual_craft` (investigate upside-down starfish in `playtest-dumps/latest.json` + build `scripts/capture_eval_pack.ts` contact-sheet capture), or review human RL feedback first.
+- Start `run_003` (`hyp_003`) targeting `tactile_juice` (0 runs so far, weight 0.25), using `npm run evolution:eval-pack -- --label hyp_003` for zero-token visual before/after comparison.

@@ -234,10 +234,11 @@ export function buildMajesticSandcastle(): MajesticSandcastleHandle {
   pennants.push(royalBanner);
 
   // Sculpted coastal shell & starfish accents decorating the gatehouse and terraces
+  // Euler (PI/2, PI, 0) maps dorsal papillae (+Y) outward (+Z) and top crown arm (+Z) upward (+Y)
   const crestStar = buildStarfishMesh(0xf472b6);
   crestStar.scale.setScalar(2.4);
-  crestStar.rotation.set(Math.PI / 2, 0, Math.PI);
-  crestStar.position.set(0, 1.56, 1.74);
+  crestStar.rotation.set(Math.PI / 2, Math.PI, 0);
+  crestStar.position.set(0, 1.64, 1.74);
   group.add(crestStar);
 
   const conchLeft = buildSpiralConchMesh(0xfde68a);
