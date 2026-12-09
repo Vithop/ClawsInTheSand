@@ -32,6 +32,7 @@ interface BeachBoard3DProps {
   souvenir: SouvenirType | null;
   souvenirCollected: boolean;
   timeOfDay?: TimeOfDay;
+  reducedMotion?: boolean;
   cameraMode?: CameraMode;
   onToggleCameraMode?: () => void;
   onCellClick: (index: number) => void;
@@ -55,6 +56,7 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
   souvenir,
   souvenirCollected: _souvenirCollected,
   timeOfDay = 'sunny',
+  reducedMotion = false,
   cameraMode = 'board',
   onToggleCameraMode: _onToggleCameraMode,
   onCellClick,
@@ -187,6 +189,12 @@ export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
       sceneRef.current.setTimeOfDay(timeOfDay);
     }
   }, [timeOfDay, sceneRef]);
+
+  useEffect(() => {
+    if (sceneRef.current) {
+      sceneRef.current.setReducedMotion(reducedMotion);
+    }
+  }, [reducedMotion, sceneRef]);
 
   useEffect(() => {
     if (cameraMode !== 'board') return;

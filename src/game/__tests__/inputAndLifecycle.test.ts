@@ -6,6 +6,7 @@ import { isEditableEventTarget, resolveKeyboardAction } from '../keyboardActions
 const rigSetVisibleSpy = vi.fn();
 const rigResetSpy = vi.fn();
 const rigDisposeSpy = vi.fn();
+const decalStampSpy = vi.fn();
 const decalDisposeSpy = vi.fn();
 
 vi.mock('../scene/fpViewmodelRig', () => ({
@@ -20,7 +21,7 @@ vi.mock('../scene/fpViewmodelRig', () => ({
 
 vi.mock('../scene/fpSandDecalPool', () => ({
   FpSandDecalPool: class {
-    stamp = vi.fn();
+    stamp = decalStampSpy;
     update = vi.fn();
     dispose = decalDisposeSpy;
   },
@@ -114,5 +115,50 @@ describe('FirstPersonCatController unconditional teardown lifecycle', () => {
     expect(() => controller.dispose()).not.toThrow();
     expect(rigDisposeSpy).toHaveBeenCalledTimes(1);
     expect(decalDisposeSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('synchronizes scratch sand gouge & twin particle bursts to claw impact and cancels pending strikes on deactivate', () => {
+    decalStampSpy.mockClear();
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(54, 16 / 9, 0.1, 100);
+    scene.add(camera);
+    const onScratchEmit = vi.fn();
+
+    const controller = new FirstPersonCatController({
+      scene,
+      camera,
+      domElement: document.createElement('canvas'),
+      colliders: [],
+      onScratchEmit,
+    });
+
+    controller.activate();
+    controller.triggerScratch();
+    // Before claw strike apex (~0.11s), sand decal and splash bursts have not fired yet
+    controller.update(0.03, 0.03);
+    expect(decalStampSpy).not.toHaveBeenCalled();
+    expect(onScratchEmit).not.toHaveBeenCalled();
+
+    // Crossing strike apex stamps 3-claw gouge at 0.78m ahead and fires twin particle bursts
+    controller.update(0.05, 0.08);
+    controller.update(0.05, 0.13);
+    expect(decalStampSpy).toHaveBeenCalledTimes(1);
+    expect(decalStampSpy.mock.calls[0][3]).toBe(true);
+    expect(onScratchEmit).toHaveBeenCalledTimes(2);
+
+    // Triggering scratch and immediately deactivating cancels pending strike cleanly
+    decalStampSpy.mockClear();
+    onScratchEmit.mockClear();
+    controller.setReducedMotion(true);
+    controller.update(0.5, 0.63); // drain prior scratch cooldown
+    controller.triggerScratch();
+    controller.deactivate();
+    controller.activate(true);
+    controller.update(0.05, 0.68);
+    controller.update(0.05, 0.73);
+    expect(decalStampSpy).not.toHaveBeenCalled();
+    expect(onScratchEmit).not.toHaveBeenCalled();
+
+    controller.dispose();
   });
 });

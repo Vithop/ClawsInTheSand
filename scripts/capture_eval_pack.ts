@@ -69,7 +69,7 @@ async function main(): Promise<void> {
       const captureShot = async (
         name: string,
         sky: 'sunny' | 'sunset' | 'starlight',
-        mode: 'title' | 'board' | 'firstPersonCat' | 'fpGrandSandcastle'
+        mode: 'title' | 'board' | 'firstPersonCat' | 'fpGrandSandcastle' | 'fpScratch'
       ) => {
         const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
         const page = await context.newPage();
@@ -113,7 +113,7 @@ async function main(): Promise<void> {
         await page.waitForSelector('canvas', { timeout: 15_000 });
         await page.waitForTimeout(700);
 
-        if (mode === 'firstPersonCat' || mode === 'fpGrandSandcastle') {
+        if (mode === 'firstPersonCat' || mode === 'fpGrandSandcastle' || mode === 'fpScratch') {
           await page.keyboard.press('Escape');
           await page.waitForSelector('[data-testid="pause-explore-btn"]', { timeout: 8_000 });
           await page.click('[data-testid="pause-explore-btn"]');
@@ -127,6 +127,17 @@ async function main(): Promise<void> {
             await page.waitForTimeout(7800);
             await page.keyboard.up('KeyD');
             await page.waitForTimeout(400);
+          } else if (mode === 'fpScratch') {
+            await page.keyboard.down('KeyS');
+            await page.waitForTimeout(600);
+            await page.keyboard.up('KeyS');
+            await page.mouse.move(640, 300);
+            await page.mouse.down();
+            await page.mouse.move(640, 390, { steps: 6 });
+            await page.mouse.up();
+            await page.waitForTimeout(150);
+            await page.mouse.click(640, 360);
+            await page.waitForTimeout(140);
           } else {
             await page.keyboard.down('KeyS');
             await page.waitForTimeout(900);
@@ -156,7 +167,7 @@ async function main(): Promise<void> {
         shots.push({
           name,
           sky,
-          mode: mode === 'fpGrandSandcastle' ? 'firstPersonCat' : mode,
+          mode: mode === 'fpGrandSandcastle' || mode === 'fpScratch' ? 'firstPersonCat' : mode,
           file: fileName,
           overflowPx: metrics.overflowPx,
           drawCalls: metrics.drawCalls,
@@ -170,6 +181,8 @@ async function main(): Promise<void> {
       await captureShot('board_sunset', 'sunset', 'board');
       await captureShot('board_starlight', 'starlight', 'board');
       await captureShot('fp_cove_sunny', 'sunny', 'firstPersonCat');
+      await captureShot('fp_scratch_sunny', 'sunny', 'fpScratch');
+      await captureShot('fp_scratch_starlight', 'starlight', 'fpScratch');
       await captureShot('fp_grand_sandcastle_starlight', 'starlight', 'fpGrandSandcastle');
       await captureShot('fp_grand_sandcastle_sunny', 'sunny', 'fpGrandSandcastle');
     } finally {

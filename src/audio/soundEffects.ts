@@ -9,6 +9,7 @@ import {
   playCatJumpSynth,
   playCatMeowSynth,
   playCatPurrSynth,
+  playCatStepSynth,
   playConchNoteSynth,
   playCoronationFanfareSynth,
   playCrabSnapSynth,
@@ -137,6 +138,13 @@ class SoundManager {
     const ctx = this.initContext();
     if (!ctx) return;
     playSandLandSynth(ctx, this.getMasterOutput(), impactStrength);
+  }
+
+  public playCatStep(isWading = false): void {
+    if (this.isMuted) return;
+    const ctx = this.initContext();
+    if (!ctx) return;
+    playCatStepSynth(ctx, this.getMasterOutput(), isWading);
   }
 
   private createNoiseBuffer(duration: number): AudioBuffer | null {

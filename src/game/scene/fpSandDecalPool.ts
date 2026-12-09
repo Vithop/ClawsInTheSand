@@ -9,6 +9,7 @@ interface SandDecalSlot {
   mesh: THREE.Mesh;
   material: THREE.MeshBasicMaterial;
   age: number;
+  baseOpacity: number;
   active: boolean;
 }
 
@@ -48,7 +49,7 @@ export class FpSandDecalPool {
       mesh.visible = false;
       mesh.position.set(0, 0.006, 0);
       this.scene.add(mesh);
-      this.pool.push({ mesh, material, age: 0, active: false });
+      this.pool.push({ mesh, material, age: 0, baseOpacity: 0.6, active: false });
     }
   }
 
@@ -62,12 +63,13 @@ export class FpSandDecalPool {
 
     slot.active = true;
     slot.age = 0;
+    slot.baseOpacity = isScratch ? 0.88 : 0.72;
     slot.material.map = isScratch ? this.scratchTex : this.pawPrintTex;
-    slot.material.opacity = isScratch ? 0.72 : 0.55;
+    slot.material.opacity = slot.baseOpacity;
     slot.material.needsUpdate = true;
     slot.mesh.position.set(worldX, surfaceY + 0.006, worldZ);
     slot.mesh.rotation.y = angleY;
-    slot.mesh.scale.setScalar(isScratch ? 1.5 : 1.0);
+    slot.mesh.scale.setScalar(isScratch ? 1.85 : 1.05);
     slot.mesh.visible = true;
   }
 
@@ -80,7 +82,7 @@ export class FpSandDecalPool {
         slot.mesh.visible = false;
       } else {
         const lifeRatio = 1 - slot.age / DECAL_LIFETIME_SEC;
-        slot.material.opacity = lifeRatio * 0.6;
+        slot.material.opacity = lifeRatio * slot.baseOpacity;
       }
     }
   }

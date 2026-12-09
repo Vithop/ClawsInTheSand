@@ -376,6 +376,7 @@ export default function App() {
         souvenir={souvenir}
         souvenirCollected={souvenirCollected}
         timeOfDay={timeOfDay}
+        reducedMotion={reducedMotion}
         cameraMode={effectiveCameraMode}
         onToggleCameraMode={toggleCameraMode}
         onCellClick={handleCellClick}

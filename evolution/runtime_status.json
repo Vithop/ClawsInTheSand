@@ -1,15 +1,15 @@
 {
-  "runId": "run_002",
+  "runId": "run_003",
   "status": "COMPLETED",
   "currentStage": "RATCHET",
-  "activeHypothesisId": "hyp_002",
-  "startedAt": "2026-12-09T06:05:03.793Z",
-  "updatedAt": "2026-12-09T06:15:58.011Z",
+  "activeHypothesisId": "hyp_003",
+  "startedAt": "2026-12-09T15:50:23.275Z",
+  "updatedAt": "2026-12-09T16:10:28.306Z",
   "budget": {
-    "elapsedMinutes": 27,
+    "elapsedMinutes": 22,
     "softWindowMinutes": 60,
     "hardCutoffMinutes": 120,
-    "dailyUsagePct": 10,
+    "dailyUsagePct": 14,
     "metaToolingPivotTriggered": false,
     "metaToolingReason": null
   },
@@ -19,32 +19,32 @@
       "role": "Observer / Eval Pack",
       "model": "none",
       "state": "done",
-      "currentTask": "Inspected Playtest Companion dump #6 (upside-down starfish crest on Grand Sandcastle)",
-      "updatedAt": "2026-12-09T06:06:30.828Z"
+      "currentTask": "Verified no unread playtest notes; baseline hyp_002 pack exists on HEAD",
+      "updatedAt": "2026-12-09T15:50:41.042Z"
     },
     {
       "id": "critic",
       "role": "Critic Director",
       "model": "pro",
       "state": "done",
-      "currentTask": "Locked hyp_002 (visual_craft): fix wall-mounted starfish crests + add 0-token capture_eval_pack.ts",
-      "updatedAt": "2026-12-09T06:06:30.831Z"
+      "currentTask": "Locked hyp_003 (tactile_juice): FP scratch forearm-paw joint, carved sand gouges/pawprints, pounce landing scuffs, particle/audio sync & reduced-motion polish",
+      "updatedAt": "2026-12-09T15:53:16.450Z"
     },
     {
       "id": "builder",
       "role": "Builder",
       "model": "pro",
       "state": "done",
-      "currentTask": "Added fp_grand_sandcastle_starlight & sunny framing shots to Eval Pack",
-      "updatedAt": "2026-12-09T06:11:13.743Z"
+      "currentTask": "Implemented hyp_003 FP scratch forearm continuity, beveled sand gouges/pawprints, pounce scuffs & reduced motion guards",
+      "updatedAt": "2026-12-09T15:57:39.164Z"
     },
     {
       "id": "verifier",
       "role": "Deterministic Verifier",
       "model": "none",
       "state": "done",
-      "currentTask": "All Tier A gates green: 86 tests, 0 errors, 107 board / 155 FP draw calls",
-      "updatedAt": "2026-12-09T06:08:39.139Z"
+      "currentTask": "All Tier A gates green: 89/89 unit tests, 94.4% stmt cov, 0 lint/format/console errors, 7/7 E2E, 0 leaks, 107 board / 153-155 FP draws, 16-19% visual diff",
+      "updatedAt": "2026-12-09T16:06:42.770Z"
     },
     {
       "id": "explorer",
@@ -58,8 +58,8 @@
       "role": "Blind Multimodal Judge",
       "model": "flash",
       "state": "done",
-      "currentTask": "ACCEPT (visual_craft 5/5): starfish crest upright + outward papillae in Starlight & Sunny",
-      "updatedAt": "2026-12-09T06:15:58.008Z"
+      "currentTask": "Unanimous swapped ACCEPT (R1: 4.7 vs 2.1, R2: 4.8 vs 2.4 tactile_juice, 0 regressions)",
+      "updatedAt": "2026-12-09T16:10:28.301Z"
     }
   ]
 }

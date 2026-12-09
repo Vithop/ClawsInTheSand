@@ -437,6 +437,37 @@ export function playRuneChimeSynth(ctx: AudioContext, masterOutput: AudioNode, s
   osc.stop(now + 0.58);
 }
 
+/**
+ * Soft sandy paw-pat or coastal surf splash cue during feline walking and wading.
+ */
+export function playCatStepSynth(
+  ctx: AudioContext,
+  masterOutput: AudioNode,
+  isWading: boolean
+): void {
+  const now = ctx.currentTime;
+  const dur = isWading ? 0.11 : 0.055;
+  const noise = ctx.createBufferSource();
+  noise.buffer = createNoiseBuffer(ctx, dur);
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(isWading ? 1650 : 980, now);
+  filter.frequency.exponentialRampToValueAtTime(isWading ? 2400 : 620, now + dur);
+  filter.Q.setValueAtTime(isWading ? 1.3 : 1.9, now);
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(isWading ? 0.075 : 0.045, now + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+  noise.connect(filter);
+  filter.connect(gain);
+  gain.connect(masterOutput);
+  noise.start(now);
+  noise.stop(now + dur);
+}
+
 export function playCoronationFanfareSynth(ctx: AudioContext, masterOutput: AudioNode): void {
   const notes = [523.25, 659.25, 783.99, 1046.5];
   notes.forEach((freq, i) => {

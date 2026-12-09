@@ -27,6 +27,12 @@ export class BoardOrbitController {
   private currentPitch = NEUTRAL_PITCH;
   private isDraggingOrbit = false;
   private cameraImpulseTimer = 0;
+  private reducedMotion = false;
+
+  public setReducedMotion(reduced: boolean): void {
+    this.reducedMotion = reduced;
+    if (reduced) this.cameraImpulseTimer = 0;
+  }
 
   public stopDrag(): void {
     this.isDraggingOrbit = false;
@@ -41,6 +47,7 @@ export class BoardOrbitController {
   }
 
   public addImpulse(durationSec: number): void {
+    if (this.reducedMotion) return;
     this.cameraImpulseTimer = Math.max(this.cameraImpulseTimer, durationSec);
   }
 

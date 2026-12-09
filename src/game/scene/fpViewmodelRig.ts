@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { computeLookDownTailWag, computeViewmodelGroundLift } from '../fpMovementPhysics';
+import { computeFpScratchKinematics, computeFpWristAlignedArmPose } from '../fpScratchKinematics';
 import { buildTaboonFpBody } from '../../threeJSAssets/characters/taboon/taboonFpBodyBuilder';
 import {
   buildTaboonFrontLimbSegment,
@@ -54,7 +55,7 @@ export class FpViewmodelRig {
 
   private visible = false;
   private scratchTimer = 0;
-  private readonly scratchDuration = 0.32;
+  private readonly scratchDuration = 0.48;
 
   constructor(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
     this.scene = scene;
@@ -170,7 +171,7 @@ export class FpViewmodelRig {
     let baseY =
       -0.155 + idleBreath + stalkLiftY + coilLiftY + airLiftY + landBounceY + lookDownDropY;
     const baseZ = -0.28 + stalkFwdZ + coilBackZ + pounceReachZ;
-    let baseArmY = baseY + 0.024 - Math.cos(-armPitch) * armLen;
+    const baseArmY = baseY + 0.024 - Math.cos(-armPitch) * armLen;
     const baseArmZ = baseZ + 0.018 + Math.sin(-armPitch) * armLen;
 
     // Enforce world-space sand clearance whenever camera paws are active (prevents arm/paw ground clipping)
@@ -186,66 +187,93 @@ export class FpViewmodelRig {
       );
       if (floorLift > 0) {
         baseY += floorLift;
-        baseArmY += floorLift;
       }
     }
 
     const basePitch = -0.18 + stalkFlatPitch - pounceCharge * 0.24 + (isPouncing ? 0.22 : 0);
+    const scratchActive = this.scratchTimer > 0;
+    const scratchProgress = scratchActive ? 1 - this.scratchTimer / this.scratchDuration : 0;
+    if (scratchActive) {
+      this.scratchTimer = Math.max(0, this.scratchTimer - dt);
+    }
+    const scratchKin = scratchActive
+      ? computeFpScratchKinematics(scratchProgress, 0.09 + crouchBlend * 0.06)
+      : null;
 
-    this.leftFpPaw.position.set(
-      -0.14 - stalkOutX + coilQuiver,
-      baseY + Math.max(0, leftSwing) * 0.5,
-      baseZ - leftSwing
+    const leftPawX = -0.14 - stalkOutX + coilQuiver - (scratchKin?.leftBraceOutX ?? 0);
+    const leftPawY = baseY + Math.max(0, leftSwing) * 0.5;
+    const leftPawZ = baseZ - leftSwing + (scratchKin?.leftBraceBackZ ?? 0);
+    const leftArmRoll = -0.09 - crouchBlend * 0.06;
+    const leftArmPose = computeFpWristAlignedArmPose(
+      leftPawX,
+      leftPawY + 0.024,
+      leftPawZ + 0.018,
+      armLen,
+      armPitch,
+      leftArmRoll
     );
+
+    this.leftFpPaw.position.set(leftPawX, leftPawY, leftPawZ);
     this.leftFpPaw.rotation.set(
       basePitch,
       Math.PI - 0.08 - crouchBlend * 0.06,
       0.08 + crouchBlend * 0.09
     );
-    this.leftFpArm.position.set(
-      -0.162 - stalkOutX + coilQuiver * 0.7,
-      baseArmY + Math.max(0, leftSwing) * 0.3,
-      baseArmZ - leftSwing * 0.8
-    );
-    this.leftFpArm.rotation.set(armPitch, 0, -0.09 - crouchBlend * 0.06);
+    this.leftFpArm.position.set(leftArmPose.x, leftArmPose.y, leftArmPose.z);
+    this.leftFpArm.rotation.set(leftArmPose.pitch, 0, leftArmPose.roll);
 
-    if (this.scratchTimer > 0) {
-      this.scratchTimer = Math.max(0, this.scratchTimer - dt);
-      const p = 1 - this.scratchTimer / this.scratchDuration;
-      const thrust = Math.sin(p * Math.PI);
-      const scratchY = Math.max(baseY - 0.01, -0.135 + stalkLiftY - thrust * 0.025 + landBounceY);
-      this.rightFpPaw.position.set(
-        0.12 + stalkOutX * 0.5 - thrust * 0.05,
-        scratchY,
-        -0.28 - thrust * 0.18
+    if (scratchKin) {
+      const rightPawX = 0.14 + stalkOutX + scratchKin.pawOffsetX;
+      const rightPawY = Math.max(baseY - 0.018, baseY + scratchKin.pawOffsetY);
+      const rightPawZ = baseZ + scratchKin.pawOffsetZ;
+      const rightArmPitch = armPitch + scratchKin.armPitchDelta;
+      const rightArmPose = computeFpWristAlignedArmPose(
+        rightPawX,
+        rightPawY + 0.024,
+        rightPawZ + 0.018,
+        armLen,
+        rightArmPitch,
+        scratchKin.armRoll
       );
-      this.rightFpPaw.rotation.set(-0.18 + thrust * 0.45, Math.PI + 0.08, -0.08 - thrust * 0.25);
-      const clawScale = 0.2 + thrust * 0.8;
+
+      this.rightFpPaw.position.set(rightPawX, rightPawY, rightPawZ);
+      this.rightFpPaw.rotation.set(
+        basePitch + scratchKin.pawPitchDelta,
+        Math.PI + 0.08 + crouchBlend * 0.06 + scratchKin.pawYawDelta,
+        -0.08 - crouchBlend * 0.09 + scratchKin.pawRollDelta
+      );
+      this.rightFpArm.position.set(rightArmPose.x, rightArmPose.y, rightArmPose.z);
+      this.rightFpArm.rotation.set(rightArmPose.pitch, 0, rightArmPose.roll);
       for (const c of this.rightFpClaws) {
-        c.scale.setScalar(clawScale);
+        c.scale.setScalar(scratchKin.clawExtension);
       }
     } else {
-      this.rightFpPaw.position.set(
-        0.14 + stalkOutX - coilQuiver,
-        baseY + Math.max(0, rightSwing) * 0.5,
-        baseZ - rightSwing
+      const rightPawX = 0.14 + stalkOutX - coilQuiver;
+      const rightPawY = baseY + Math.max(0, rightSwing) * 0.5;
+      const rightPawZ = baseZ - rightSwing;
+      const rightArmRoll = 0.09 + crouchBlend * 0.06;
+      const rightArmPose = computeFpWristAlignedArmPose(
+        rightPawX,
+        rightPawY + 0.024,
+        rightPawZ + 0.018,
+        armLen,
+        armPitch,
+        rightArmRoll
       );
+
+      this.rightFpPaw.position.set(rightPawX, rightPawY, rightPawZ);
       this.rightFpPaw.rotation.set(
         basePitch,
         Math.PI + 0.08 + crouchBlend * 0.06,
         -0.08 - crouchBlend * 0.09
       );
+      this.rightFpArm.position.set(rightArmPose.x, rightArmPose.y, rightArmPose.z);
+      this.rightFpArm.rotation.set(rightArmPose.pitch, 0, rightArmPose.roll);
       const readyClaw = isPouncing ? 0.78 : 0.2 + pounceCharge * 0.72;
       for (const c of this.rightFpClaws) {
         c.scale.setScalar(readyClaw);
       }
     }
-    this.rightFpArm.position.set(
-      0.162 + stalkOutX - coilQuiver * 0.7,
-      baseArmY + Math.max(0, rightSwing) * 0.3,
-      baseArmZ - rightSwing * 0.8
-    );
-    this.rightFpArm.rotation.set(armPitch, 0, 0.09 + crouchBlend * 0.06);
 
     // Look-down body awareness (0 extra draw calls when looking forward or slightly down)
     const showBody = this.visible && pitch < LOOK_DOWN_BODY_PITCH_THRESHOLD;

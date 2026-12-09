@@ -231,11 +231,9 @@ export class BeachScene3D {
   public getCameraMode(): CameraMode {
     return this.cameraMode;
   }
-
   public captureCanvasDataUrl(): string | null {
     return captureSceneDataUrl(this.renderer, this.scene, this.camera, this.isDestroyed);
   }
-
   public getDebugState(): BeachSceneDebugState {
     return buildBeachSceneDebugState({
       isDestroyed: this.isDestroyed,
@@ -276,6 +274,11 @@ export class BeachScene3D {
   public setTimeOfDay(mode: TimeOfDay) {
     this.currentTimeOfDay = mode;
     this.env.setTimeOfDay(mode);
+  }
+
+  public setReducedMotion(reduced: boolean) {
+    this.orbit.setReducedMotion(reduced);
+    this.fpCat.setReducedMotion(reduced);
   }
 
   public setBoardState(board: BoardState) {
@@ -362,7 +365,6 @@ export class BeachScene3D {
   public hideSouvenir() {
     this.souvenirs.hide();
   }
-
   public triggerSouvenirEatSequence(type: SouvenirType, onComplete?: () => void) {
     this.souvenirs.triggerEatSequence(
       type,
@@ -372,13 +374,11 @@ export class BeachScene3D {
       onComplete
     );
   }
-
   public getCellScreenPosition(index: number, out: { x: number; y: number }): boolean {
     const v = this.writeCellWorldPos(index, this._projVec);
     v.y = 0.03;
     return projectWorldPointToScreen(v, this.camera, this.viewportWidth, this.viewportHeight, out);
   }
-
   public onCellSelect(cb: (cellIndex: number) => void) {
     this.onCellSelectCallback = cb;
   }

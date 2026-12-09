@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T06:16:00.000Z",
-  "acceptedCount": 2,
+  "updatedAt": "2026-12-09T16:10:30.000Z",
+  "acceptedCount": 3,
   "rejectedCount": 0,
   "consecutiveRejections": 0,
-  "mergesSinceDeepPlaythrough": 2,
+  "mergesSinceDeepPlaythrough": 3,
   "lastDeepPlaythroughSha": null,
   "pillars": {
     "visual_craft": { "weight": 0.3, "banditScore": 0.35, "humanPositive": 0, "humanNegative": 0 },
-    "tactile_juice": { "weight": 0.25, "banditScore": 0, "humanPositive": 0, "humanNegative": 0 },
+    "tactile_juice": { "weight": 0.25, "banditScore": 0.35, "humanPositive": 0, "humanNegative": 0 },
     "diegetic_clarity": { "weight": 0.25, "banditScore": 0.35, "humanPositive": 0, "humanNegative": 0 },
     "gameplay_depth": { "weight": 0.2, "banditScore": 0.35, "humanPositive": 0, "humanNegative": 0 }
   },
@@ -24,6 +24,12 @@
       "pillar": "visual_craft",
       "accepted": true,
       "summary": "Fixed upside-down starfish crests on Grand Sandcastle, Beach Shrine, and Connect-4 medallions + added 0-token scripts/capture_eval_pack.ts (ACCEPT 5/5)"
+    },
+    {
+      "hypothesisId": "hyp_003",
+      "pillar": "tactile_juice",
+      "accepted": true,
+      "summary": "Fixed FP scratch forearm-paw wrist joint continuity, upgraded carved 3-claw & paw-print bevel decals, synced claw strike + pounce-landing scuffs & twin sand bursts, and wired Reduced Motion camera guards (unanimous swapped Judge ACCEPT: tactile_juice 4.7-4.8 vs 2.1-2.4)"
     }
   ],
   "activeAntiPatterns": [],
