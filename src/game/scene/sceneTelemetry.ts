@@ -14,6 +14,7 @@ export interface SceneTelemetrySnapshot {
   sampleCount: number;
   isSoftwareGl: boolean;
   cameraMode: CameraMode;
+  playerPos: [number, number] | null;
   frameTimeMs: FrameTimeStats;
   fps: number;
   render: {
@@ -62,6 +63,8 @@ export class SceneTelemetryTracker {
   private sampleCount = 0;
   private frameCount = 0;
   private lastCameraMode: CameraMode = 'board';
+  private lastPlayerX: number | null = null;
+  private lastPlayerZ: number | null = null;
   private lastRender = { calls: 0, triangles: 0, lines: 0, points: 0 };
   private lastMemory = { geometries: 0, textures: 0 };
 
@@ -69,7 +72,12 @@ export class SceneTelemetryTracker {
     this.isSoftwareGl = isSoftwareGl;
   }
 
-  public recordFrame(rawDtMs: number, renderer: THREE.WebGLRenderer, cameraMode: CameraMode): void {
+  public recordFrame(
+    rawDtMs: number,
+    renderer: THREE.WebGLRenderer,
+    cameraMode: CameraMode,
+    playerPos?: THREE.Vector3 | null
+  ): void {
     const safeMs = Number.isFinite(rawDtMs) && rawDtMs > 0 ? rawDtMs : 0;
     this.samples[this.writeIndex] = safeMs;
     this.writeIndex = (this.writeIndex + 1) % BUFFER_CAPACITY;
@@ -78,6 +86,13 @@ export class SceneTelemetryTracker {
     }
     this.frameCount += 1;
     this.lastCameraMode = cameraMode;
+    if (cameraMode === 'firstPersonCat' && playerPos) {
+      this.lastPlayerX = round2(playerPos.x);
+      this.lastPlayerZ = round2(playerPos.z);
+    } else {
+      this.lastPlayerX = null;
+      this.lastPlayerZ = null;
+    }
 
     const info = renderer.info;
     this.lastRender.calls = info.render.calls;
@@ -112,6 +127,10 @@ export class SceneTelemetryTracker {
       sampleCount: count,
       isSoftwareGl: this.isSoftwareGl,
       cameraMode: this.lastCameraMode,
+      playerPos:
+        this.lastPlayerX !== null && this.lastPlayerZ !== null
+          ? [this.lastPlayerX, this.lastPlayerZ]
+          : null,
       frameTimeMs: {
         p50: round2(percentile(view, count, 0.5)),
         p95: round2(percentile(view, count, 0.95)),

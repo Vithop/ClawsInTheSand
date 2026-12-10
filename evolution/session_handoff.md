@@ -4,30 +4,32 @@
 > If `Status` is `PAUSED_AT_HARD_CUTOFF` or `IN_PROGRESS`, resume from `Next Immediate Step` instead of starting a new diagnosis.
 
 - **Status:** `IDLE`
-- **Last Updated:** `2026-12-09`
-- **Active Hypothesis ID:** `none` (last completed: `hyp_003` — ACCEPTED)
-- **Target Pillar:** `visual_craft` or `tactile_juice` (all 4 pillars now at `banditScore: 0.35`; check unread human playtest notes first, and prioritize `mergesSinceDeepPlaythrough` 3/3 cadence check)
+- **Last Updated:** `2026-12-10`
+- **Active Hypothesis ID:** `none` (last completed: `hyp_004` — ACCEPTED)
+- **Target Pillar:** `tactile_juice` or `diegetic_clarity` (next cycle check unread human notes first; `visual_craft` banditScore raised to `0.578`; `mergesSinceDeepPlaythrough` reset to `0`)
 - **Working Branch / Commit:** `main`
 - **Elapsed Time (Current Hypothesis):** `0 min`
 
-## Stage Checklist (Last Run: `run_003` / `hyp_003`)
-- [x] `OBSERVE` — Checked `get_latest_playtest_dump` + `list_playtest_dumps` (no unread dumps since dump #6 handled in `hyp_002`) and inspected baseline Eval Pack
-- [x] `DIAGNOSE` — Audited camera/paw/minigame tactile loops; found FP scratch forearm-paw joint detachment (`rightFpArm` static while `rightFpPaw` thrust `-0.18m`), `0.52m` scratch decal clipped behind bottom HUD bar, faint flat scratch stripes, and missing `Reduced Motion` camera impulse guards
-- [x] `HYPOTHESIZE` — Locked `hyp_003` (`tactile_juice`) + captured clean baseline `hyp_003_before` with `fp_scratch_sunny` & `fp_scratch_starlight` shots
-- [x] `IMPLEMENT` — Created pure `fpScratchKinematics.ts` + tests, joined forearm wrist in `fpViewmodelRig.ts`, synced 3-beat claw rake with beveled 128px decals & twin particle bursts at `0.78m` ahead, added pounce-landing scuffs + `playCatStep`, and wired `Reduced Motion` camera guards
-- [x] `VERIFY_TIER_A` — 89/89 unit tests (`94.41%` stmts, `88.63%` branches), lint, format, prod-bundle clean, 7/7 Playwright E2E, `104-108` board / `153-155` FP draws, `0` WebGL leaks, `16.18%-19.49%` visual diff, promoted `metrics/baseline.json`
-- [x] `EVALUATE_TIER_B` — Independent Blind Multimodal Judge unanimously approved `hyp_003` in both swapped orders (`tactile_juice` `4.7/5` vs `2.1/5` in R1, `4.8/5` vs `2.4/5` in R2, `0` regressions) + verified live WebM playback (`1280x720`) & responsive FP (`1231x1274`, `390x844`)
-- [x] `RATCHET` — Committed on `main`, appended `evolution/ledger.jsonl`, updated `evolution/state_digest.json` and `evolution/session_handoff.md`
+## Stage Checklist (Last Run: `run_004` / `hyp_004`)
+- [x] `OBSERVE` — Checked `get_latest_playtest_dump` + `list_playtest_dumps` (no unread dumps beyond dump #6 resolved in `hyp_002`)
+- [x] `META_TOOLING_PIVOT` & `DIAGNOSE` — Built 0-token `playerPos` telemetry + `scripts/deep_playthrough.ts` to complete 3/3 cadence deep playthrough across all 7 stations; diagnosed Conch Melody bulbous white lip egg-blob + clipped Captain Squawk hat, Connect-4 crossbar/HUD overlap, and Volleyball Taboon/button overlap
+- [x] `HYPOTHESIZE` — Locked `hyp_004` (`visual_craft` + `diegetic_clarity`) and upgraded `scripts/capture_eval_pack.ts` with Vite in-process `preview()`, shared `scripts/playthrough_nav.ts`, and mini-game shots (`hyp_004_before`)
+- [x] `IMPLEMENT` — Redesigned `buildMusicalConchMesh` pearlescent rolled porcelain lip rim + recessed dark-plum cavity (`conchMelody3D.ts`), refined camera targets across `ConchMelody3D`, `Connect4Game3D`, and `BeachVolleyball3D`, and added projection + aperture ordering unit tests (`minigameFraming.test.ts`)
+- [x] `VERIFY_TIER_A` — 92/92 unit tests (`94.41%` stmts, `88.63%` branches), lint, format, prod-bundle clean, 7/7 Playwright E2E, `107` board / `154-155` FP draws, `0` WebGL leaks, `7/7` deep playthrough stations passed, `46.4%-61.0%` mini-game pixel diff, promoted `metrics/baseline.json`
+- [x] `EVALUATE_TIER_B` — Independent position-swapped Blind Multimodal Judge unanimously accepted `hyp_004` (`8.74` vs `6.84` / `+1.90` in R1; `8.28` vs `6.88` / `+1.40` in R2; `0` non-target regressions) + verified live mobile (`390x844`) & portrait (`1231x1274`) screenshots (`0px` overflow)
+- [x] `RATCHET` — Promoted scorecard, committed on `main`, appended `evolution/ledger.jsonl`, updated `evolution/state_digest.json` and `evolution/session_handoff.md`
 
 ## Files Touched (Last Accepted Hypothesis)
-- `src/game/fpScratchKinematics.ts`, `src/game/__tests__/fpScratchKinematics.test.ts`, `src/game/__tests__/inputAndLifecycle.test.ts`
-- `src/game/scene/fpViewmodelRig.ts`, `src/game/scene/firstPersonCatController.ts`, `src/game/scene/fpSandDecalPool.ts`, `src/game/scene/boardOrbitController.ts`, `src/game/scene/beachScene3D.ts`
-- `src/threeJSAssets/textures/fpCatDecalTextures.ts`, `src/audio/proceduralAudioHelpers.ts`, `src/audio/soundEffects.ts`
-- `src/components/BeachBoard3D.tsx`, `src/App.tsx`, `scripts/capture_eval_pack.ts`, `metrics/baseline.json`, `metrics/history.jsonl`
+- `src/game/minigames/conchMelody3D.ts`, `src/game/minigames/connect4Game3D.ts`, `src/game/minigames/beachVolleyball3D.ts`, `src/game/minigames/minigameFraming.test.ts`
+- `src/game/scene/sceneTelemetry.ts`, `src/game/scene/beachScene3D.ts`
+- `scripts/playthrough_nav.ts`, `scripts/deep_playthrough.ts`, `scripts/capture_eval_pack.ts`, `package.json`
+- `metrics/baseline.json`, `metrics/history.jsonl`, `evolution/ledger.jsonl`, `evolution/state_digest.json`, `evolution/session_handoff.md`, `evolution/runtime_status.json`, `evolution/trace.jsonl`
 
 ## Open Blockers / Context Notes
-- `mergesSinceDeepPlaythrough` is now `3 / 3`: **trigger a deep full-playthrough verification pass** (`explorer` agent across Buster board, all 4 3D mini-games, 5 kittens, Beach Shrine Coronation, resetting `mergesSinceDeepPlaythrough` to `0` and recording `lastDeepPlaythroughSha`) before or at the start of `run_004`!
-- Candidate mini-game `tactile_juice` opportunities noted for future runs (`hyp_004+`): `ShellShuffle3D` smooth coconut lift/drop & swap easing, `Connect4Game3D` winning 4-token highlight pulse, and `BeachVolleyball3D` spike ball squash/sand puff.
+- Candidate gaps noticed during `run_004` diagnosis & mobile QA for `hyp_005+`:
+  - `useBeachGameControls.ts`: re-binding `window` `keydown` listener on `nearestInteractable` updates causes an ~180ms timing race when `[E]` is pressed on the frame a prompt appears.
+  - `tactile_juice`: `ShellShuffle3D` smooth coconut lift/drop & swap easing, `Connect4Game3D` winning 4-token glow/bounce pulse, and `BeachVolleyball3D` spike ball squash & sand puff.
+  - `diegetic_clarity` (`390x844` mobile): `MinigameStationHud.tsx` top score/ESC badge and bottom `Desktop recommended` toast overlap `controlsHint` on `390px` narrow portrait viewports.
 
 ## Next Immediate Step
-- Check `get_latest_playtest_dump` for any new human playtest notes, run the triggered **deep full-playthrough verification pass** (`mergesSinceDeepPlaythrough === 3`), then select `hyp_004` targeting the highest-priority gap (`visual_craft` weight `0.30` or mini-game `tactile_juice`).
+- Check `get_latest_playtest_dump` for any new human playtest notes, capture baseline eval pack, and start `run_005` targeting the highest-priority gap (`tactile_juice` or `diegetic_clarity`).

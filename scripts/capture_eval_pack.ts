@@ -1,12 +1,30 @@
-import { spawn } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { chromium } from '@playwright/test';
+import { chromium, type Browser } from '@playwright/test';
+import { preview } from 'vite';
+import {
+  closePreviewServer,
+  pressInteract,
+  readShotMetrics,
+  seedPageStorage,
+  walkTo,
+} from './playthrough_nav.ts';
+
+type SkyTime = 'sunny' | 'sunset' | 'starlight';
+type CaptureMode =
+  | 'title'
+  | 'board'
+  | 'firstPersonCat'
+  | 'fpGrandSandcastle'
+  | 'fpScratch'
+  | 'mgConchMelody'
+  | 'mgConnect4'
+  | 'mgVolleyball';
 
 interface EvalShotResult {
   name: string;
-  sky: 'sunny' | 'sunset' | 'starlight';
-  mode: 'title' | 'board' | 'firstPersonCat';
+  sky: SkyTime;
+  mode: 'title' | 'board' | 'firstPersonCat' | 'minigame';
   file: string;
   overflowPx: number;
   drawCalls: number;
@@ -27,18 +45,150 @@ function getArg(args: string[], flag: string): string | undefined {
   return idx >= 0 && idx + 1 < args.length ? args[idx + 1] : undefined;
 }
 
-async function waitForServer(url: string, timeoutMs = 15_000): Promise<void> {
-  const start = Date.now();
-  while (Date.now() - start < timeoutMs) {
-    try {
-      const res = await fetch(url);
-      if (res.ok) return;
-    } catch {
-      // retry
-    }
-    await new Promise((r) => setTimeout(r, 250));
+async function enterFirstPerson(page: Parameters<typeof walkTo>[0]): Promise<void> {
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="pause-explore-btn"]', { timeout: 8_000 });
+  await page.click('[data-testid="pause-explore-btn"]');
+  await page.waitForTimeout(750);
+}
+
+async function navigateForMode(
+  page: Parameters<typeof walkTo>[0],
+  mode: CaptureMode
+): Promise<void> {
+  if (mode === 'title' || mode === 'board') return;
+  await enterFirstPerson(page);
+
+  if (mode === 'fpGrandSandcastle') {
+    await page.keyboard.down('KeyS');
+    await page.waitForTimeout(4500);
+    await page.keyboard.up('KeyS');
+    await page.keyboard.down('KeyD');
+    await page.waitForTimeout(7800);
+    await page.keyboard.up('KeyD');
+    await page.waitForTimeout(400);
+    return;
   }
-  throw new Error(`Preview server did not start at ${url} within ${timeoutMs}ms`);
+  if (mode === 'fpScratch') {
+    await page.keyboard.down('KeyS');
+    await page.waitForTimeout(600);
+    await page.keyboard.up('KeyS');
+    await page.mouse.move(640, 300);
+    await page.mouse.down();
+    await page.mouse.move(640, 390, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+    await page.mouse.click(640, 360);
+    await page.waitForTimeout(140);
+    return;
+  }
+  if (mode === 'firstPersonCat') {
+    await page.keyboard.down('KeyS');
+    await page.waitForTimeout(900);
+    await page.keyboard.up('KeyS');
+    await page.waitForTimeout(350);
+    return;
+  }
+  if (mode === 'mgConnect4') {
+    await walkTo(page, 5.0, 7.3);
+    await walkTo(page, 15.75, 7.3);
+    const prompt = await walkTo(page, 15.75, 4.4, 'Barnacle');
+    if (!prompt?.includes('Barnacle')) throw new Error(`Missed Barnacle: ${prompt}`);
+    await pressInteract(page);
+    await page.waitForSelector('[data-testid="npc-play-minigame-btn"]', { timeout: 5_000 });
+    await page.click('[data-testid="npc-play-minigame-btn"]');
+    await page.waitForSelector('[data-testid="minigame-station-hud"]', { timeout: 5_000 });
+    await page.waitForTimeout(750);
+    await page.keyboard.press('4');
+    await page.waitForTimeout(650);
+    return;
+  }
+  if (mode === 'mgVolleyball') {
+    const prompt = await walkTo(page, -11.2, 1.06, 'Sammy & Pip');
+    if (!prompt?.includes('Sammy')) throw new Error(`Missed Sammy & Pip: ${prompt}`);
+    await pressInteract(page);
+    await page.waitForSelector('[data-testid="npc-play-minigame-btn"]', { timeout: 5_000 });
+    await page.click('[data-testid="npc-play-minigame-btn"]');
+    await page.waitForSelector('[data-testid="minigame-station-hud"]', { timeout: 5_000 });
+    await page.waitForTimeout(1250);
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(140);
+    return;
+  }
+  if (mode === 'mgConchMelody') {
+    await walkTo(page, -14.0, 7.6);
+    const prompt = await walkTo(page, -13.5, 5.4, 'Captain Squawk');
+    if (!prompt?.includes('Captain Squawk')) throw new Error(`Missed Captain Squawk: ${prompt}`);
+    await pressInteract(page);
+    await page.waitForSelector('[data-testid="npc-play-minigame-btn"]', { timeout: 5_000 });
+    await page.click('[data-testid="npc-play-minigame-btn"]');
+    await page.waitForSelector('[data-testid="minigame-station-hud"]', { timeout: 5_000 });
+    await page.waitForTimeout(1150);
+  }
+}
+
+async function captureShot(
+  browser: Browser,
+  baseUrl: string,
+  outDir: string,
+  name: string,
+  sky: SkyTime,
+  mode: CaptureMode
+): Promise<{ shot: EvalShotResult; errors: number }> {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('pageerror', (e) => errors.push(String(e)));
+
+  const url = mode === 'title' ? `${baseUrl}/` : `${baseUrl}/?autostart=1`;
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await seedPageStorage(page, {
+    timeOfDay: sky,
+    twoPlayerMode: false,
+    worldProgress: {
+      round1Completed: true,
+      discoveredFreeRoam: true,
+      runesCollected: ['sand'],
+      runesSocketed: [],
+      kittensFound: ['kitten_dunes'],
+      isKingOfTheBeach: false,
+      npcMemories: { buster: [], pinchy: [], chompers: [], squawk: [], barnacle: [] },
+    },
+  });
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('canvas', { timeout: 15_000 });
+  await page.waitForTimeout(700);
+
+  await navigateForMode(page, mode);
+  const metrics = await readShotMetrics(page);
+  const fileName = `${name}.png`;
+  await page.screenshot({ path: path.join(outDir, fileName) });
+  await context.close();
+
+  const reportedMode: EvalShotResult['mode'] =
+    mode === 'mgConchMelody' || mode === 'mgConnect4' || mode === 'mgVolleyball'
+      ? 'minigame'
+      : mode === 'fpGrandSandcastle' || mode === 'fpScratch'
+        ? 'firstPersonCat'
+        : mode;
+
+  return {
+    errors: errors.length,
+    shot: {
+      name,
+      sky,
+      mode: reportedMode,
+      file: fileName,
+      overflowPx: metrics.overflowPx,
+      drawCalls: metrics.drawCalls,
+      triangles: metrics.triangles,
+      consoleErrors: errors.length,
+    },
+  };
 }
 
 async function main(): Promise<void> {
@@ -49,162 +199,56 @@ async function main(): Promise<void> {
     getArg(args, '--out') || path.join('evolution', 'packs', label)
   );
   const port = Number(getArg(args, '--port') || 4179);
-  const baseUrl = `http://127.0.0.1:${port}`;
-
   fs.mkdirSync(outDir, { recursive: true });
 
-  const server = spawn('npx', ['vite', 'preview', '--port', String(port), '--host', '127.0.0.1'], {
-    cwd: process.cwd(),
-    stdio: 'ignore',
-    shell: true,
+  const server = await preview({
+    root: process.cwd(),
+    preview: { port, host: '127.0.0.1', strictPort: true },
   });
+  const baseUrl = `http://127.0.0.1:${port}`;
+  const browser = await chromium.launch({ headless: true });
+
+  const plan: Array<[string, SkyTime, CaptureMode]> = [
+    ['board_sunny', 'sunny', 'board'],
+    ['board_sunset', 'sunset', 'board'],
+    ['board_starlight', 'starlight', 'board'],
+    ['fp_cove_sunny', 'sunny', 'firstPersonCat'],
+    ['fp_scratch_sunny', 'sunny', 'fpScratch'],
+    ['fp_scratch_starlight', 'starlight', 'fpScratch'],
+    ['fp_grand_sandcastle_starlight', 'starlight', 'fpGrandSandcastle'],
+    ['fp_grand_sandcastle_sunny', 'sunny', 'fpGrandSandcastle'],
+    ['mg_conch_melody_sunny', 'sunny', 'mgConchMelody'],
+    ['mg_connect4_sunny', 'sunny', 'mgConnect4'],
+    ['mg_volleyball_sunny', 'sunny', 'mgVolleyball'],
+  ];
+
+  const shots: EvalShotResult[] = [];
+  let totalConsoleErrors = 0;
 
   try {
-    await waitForServer(`${baseUrl}/`);
-    const browser = await chromium.launch({ headless: true });
-    const shots: EvalShotResult[] = [];
-    let totalConsoleErrors = 0;
-
-    try {
-      const captureShot = async (
-        name: string,
-        sky: 'sunny' | 'sunset' | 'starlight',
-        mode: 'title' | 'board' | 'firstPersonCat' | 'fpGrandSandcastle' | 'fpScratch'
-      ) => {
-        const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
-        const page = await context.newPage();
-        const errors: string[] = [];
-        page.on('console', (m) => {
-          if (m.type() === 'error') errors.push(m.text());
-        });
-        page.on('pageerror', (e) => errors.push(String(e)));
-
-        const url = mode === 'title' ? `${baseUrl}/` : `${baseUrl}/?autostart=1`;
-        await page.goto(url, { waitUntil: 'domcontentloaded' });
-        await page.evaluate((targetSky) => {
-          window.localStorage.setItem(
-            'beach_tictactoe_settings_v1',
-            JSON.stringify({
-              difficulty: 'medium',
-              timeOfDay: targetSky,
-              isMuted: true,
-              showKeyHints: true,
-              firstMover: 'cat',
-              reducedMotion: false,
-              turboMode: true,
-              twoPlayerMode: false,
-            })
-          );
-          window.localStorage.setItem(
-            'claws_world_progress_v1',
-            JSON.stringify({
-              round1Completed: true,
-              discoveredFreeRoam: true,
-              runesCollected: ['sand'],
-              runesSocketed: [],
-              kittensFound: ['kitten_dunes'],
-              isKingOfTheBeach: false,
-              npcMemories: { buster: [], pinchy: [], chompers: [], squawk: [], barnacle: [] },
-            })
-          );
-        }, sky);
-
-        await page.reload({ waitUntil: 'domcontentloaded' });
-        await page.waitForSelector('canvas', { timeout: 15_000 });
-        await page.waitForTimeout(700);
-
-        if (mode === 'firstPersonCat' || mode === 'fpGrandSandcastle' || mode === 'fpScratch') {
-          await page.keyboard.press('Escape');
-          await page.waitForSelector('[data-testid="pause-explore-btn"]', { timeout: 8_000 });
-          await page.click('[data-testid="pause-explore-btn"]');
-          await page.waitForTimeout(750);
-          if (mode === 'fpGrandSandcastle') {
-            // Walk back (+Z) and strafe right (+X) without Shift to frame Grand Sandcastle gatehouse (12.2, 3.6)
-            await page.keyboard.down('KeyS');
-            await page.waitForTimeout(4500);
-            await page.keyboard.up('KeyS');
-            await page.keyboard.down('KeyD');
-            await page.waitForTimeout(7800);
-            await page.keyboard.up('KeyD');
-            await page.waitForTimeout(400);
-          } else if (mode === 'fpScratch') {
-            await page.keyboard.down('KeyS');
-            await page.waitForTimeout(600);
-            await page.keyboard.up('KeyS');
-            await page.mouse.move(640, 300);
-            await page.mouse.down();
-            await page.mouse.move(640, 390, { steps: 6 });
-            await page.mouse.up();
-            await page.waitForTimeout(150);
-            await page.mouse.click(640, 360);
-            await page.waitForTimeout(140);
-          } else {
-            await page.keyboard.down('KeyS');
-            await page.waitForTimeout(900);
-            await page.keyboard.up('KeyS');
-            await page.waitForTimeout(350);
-          }
-        }
-
-        const metrics = await page.evaluate(() => {
-          const snap = (
-            window as unknown as {
-              __CLAWS_TELEMETRY__?: {
-                getSnapshot: () => { render: { calls: number; triangles: number } };
-              };
-            }
-          ).__CLAWS_TELEMETRY__?.getSnapshot();
-          return {
-            overflowPx: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
-            drawCalls: snap?.render?.calls ?? 0,
-            triangles: snap?.render?.triangles ?? 0,
-          };
-        });
-
-        const fileName = `${name}.png`;
-        await page.screenshot({ path: path.join(outDir, fileName) });
-        totalConsoleErrors += errors.length;
-        shots.push({
-          name,
-          sky,
-          mode: mode === 'fpGrandSandcastle' || mode === 'fpScratch' ? 'firstPersonCat' : mode,
-          file: fileName,
-          overflowPx: metrics.overflowPx,
-          drawCalls: metrics.drawCalls,
-          triangles: metrics.triangles,
-          consoleErrors: errors.length,
-        });
-        await context.close();
-      };
-
-      await captureShot('board_sunny', 'sunny', 'board');
-      await captureShot('board_sunset', 'sunset', 'board');
-      await captureShot('board_starlight', 'starlight', 'board');
-      await captureShot('fp_cove_sunny', 'sunny', 'firstPersonCat');
-      await captureShot('fp_scratch_sunny', 'sunny', 'fpScratch');
-      await captureShot('fp_scratch_starlight', 'starlight', 'fpScratch');
-      await captureShot('fp_grand_sandcastle_starlight', 'starlight', 'fpGrandSandcastle');
-      await captureShot('fp_grand_sandcastle_sunny', 'sunny', 'fpGrandSandcastle');
-    } finally {
-      await browser.close();
+    for (const [name, sky, mode] of plan) {
+      const { shot, errors } = await captureShot(browser, baseUrl, outDir, name, sky, mode);
+      totalConsoleErrors += errors;
+      shots.push(shot);
     }
-
-    const manifest: EvalPackManifest = {
-      label,
-      capturedAt: new Date().toISOString(),
-      viewport: { width: 1280, height: 720 },
-      totalConsoleErrors,
-      shots,
-    };
-    fs.writeFileSync(
-      path.join(outDir, 'manifest.json'),
-      `${JSON.stringify(manifest, null, 2)}\n`,
-      'utf8'
-    );
-    console.log(JSON.stringify(manifest, null, 2));
   } finally {
-    server.kill();
+    await browser.close();
+    await closePreviewServer(server);
   }
+
+  const manifest: EvalPackManifest = {
+    label,
+    capturedAt: new Date().toISOString(),
+    viewport: { width: 1280, height: 720 },
+    totalConsoleErrors,
+    shots,
+  };
+  fs.writeFileSync(
+    path.join(outDir, 'manifest.json'),
+    `${JSON.stringify(manifest, null, 2)}\n`,
+    'utf8'
+  );
+  console.log(JSON.stringify(manifest, null, 2));
 }
 
 main().catch((err) => {

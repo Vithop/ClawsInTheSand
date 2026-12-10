@@ -183,9 +183,9 @@ export class Connect4Game3D implements MinigameController {
 
   public getCameraTarget(): CameraGlideTarget {
     return {
-      position: new THREE.Vector3(this.origin.x, 1.38, this.origin.z + 3.0),
-      lookAt: new THREE.Vector3(this.origin.x, 0.98, this.origin.z),
-      fov: 50,
+      position: new THREE.Vector3(this.origin.x, 1.48, this.origin.z + 3.75),
+      lookAt: new THREE.Vector3(this.origin.x, 1.24, this.origin.z),
+      fov: 52,
     };
   }
 

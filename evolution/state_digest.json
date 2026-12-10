@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T16:10:30.000Z",
-  "acceptedCount": 3,
+  "updatedAt": "2026-12-10T13:38:30.000Z",
+  "acceptedCount": 4,
   "rejectedCount": 0,
   "consecutiveRejections": 0,
-  "mergesSinceDeepPlaythrough": 3,
-  "lastDeepPlaythroughSha": null,
+  "mergesSinceDeepPlaythrough": 0,
+  "lastDeepPlaythroughSha": "f4883cd",
   "pillars": {
-    "visual_craft": { "weight": 0.3, "banditScore": 0.35, "humanPositive": 0, "humanNegative": 0 },
+    "visual_craft": { "weight": 0.3, "banditScore": 0.578, "humanPositive": 0, "humanNegative": 0 },
     "tactile_juice": { "weight": 0.25, "banditScore": 0.35, "humanPositive": 0, "humanNegative": 0 },
     "diegetic_clarity": { "weight": 0.25, "banditScore": 0.35, "humanPositive": 0, "humanNegative": 0 },
     "gameplay_depth": { "weight": 0.2, "banditScore": 0.35, "humanPositive": 0, "humanNegative": 0 }
@@ -30,6 +30,12 @@
       "pillar": "tactile_juice",
       "accepted": true,
       "summary": "Fixed FP scratch forearm-paw wrist joint continuity, upgraded carved 3-claw & paw-print bevel decals, synced claw strike + pounce-landing scuffs & twin sand bursts, and wired Reduced Motion camera guards (unanimous swapped Judge ACCEPT: tactile_juice 4.7-4.8 vs 2.1-2.4)"
+    },
+    {
+      "hypothesisId": "hyp_004",
+      "pillar": "visual_craft",
+      "accepted": true,
+      "summary": "Completed 3/3 cadence deep playthrough via new playerPos telemetry & scripts/deep_playthrough.ts; fixed Conch Melody recessed aperture + Squawk headroom, Connect-4 crossbar/HUD clearance, and Volleyball Taboon/button clearance (unanimous swapped Judge ACCEPT: +1.90 R1, +1.40 R2)"
     }
   ],
   "activeAntiPatterns": [],

@@ -476,7 +476,7 @@ export class BeachScene3D {
           emitSandParticles: (pos, dir, count) => this.emitSandParticles(pos, dir, count),
         });
         this.renderer.render(this.scene, this.camera);
-        this.telemetry.recordFrame(rawDtMs, this.renderer, this.cameraMode);
+        this.telemetry.recordFrame(rawDtMs, this.renderer, this.cameraMode, this.fpPosTmp);
       },
       (id) => (this.animFrameId = id)
     );

@@ -80,19 +80,32 @@ function buildMusicalConchMesh(colorHex: number, conchIndex: number): BuiltConch
     group.add(spine);
   }
 
-  // Flared glossy aperture wing + recessed shell opening facing the camera
+  // Flared glossy aperture wing + rolled porcelain rim cradling recessed shell opening
   const lipWing = new THREE.Mesh(
-    new THREE.SphereGeometry(0.135, 14, 10, 0, Math.PI, 0, Math.PI),
+    new THREE.SphereGeometry(0.118, 16, 12, 0, Math.PI, 0, Math.PI),
     lipMat
   );
-  lipWing.scale.set(1.18, 0.92, 0.42);
-  lipWing.position.set(-0.03, -0.02, 0.092);
+  lipWing.name = 'conch-lip-wing';
+  lipWing.scale.set(1.06, 0.88, 0.14);
+  lipWing.position.set(-0.028, -0.018, 0.068);
   lipWing.rotation.y = 0.12;
   group.add(lipWing);
 
-  const cavity = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 8), innerMat);
-  cavity.scale.set(1.3, 0.56, 0.35);
-  cavity.position.set(-0.04, -0.028, 0.115);
+  const lipRim = new THREE.Mesh(
+    new THREE.TorusGeometry(0.086, 0.016, 8, 20, Math.PI * 1.25),
+    lipMat
+  );
+  lipRim.name = 'conch-lip-rim';
+  lipRim.scale.set(0.92, 1.08, 0.65);
+  lipRim.position.set(-0.036, -0.022, 0.084);
+  lipRim.rotation.set(0, 0.12, Math.PI * 0.9);
+  group.add(lipRim);
+
+  const cavity = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 10), innerMat);
+  cavity.name = 'conch-cavity';
+  cavity.scale.set(0.76, 0.98, 0.24);
+  cavity.position.set(-0.038, -0.024, 0.092);
+  cavity.rotation.z = -0.22;
   group.add(cavity);
 
   // Invisible click hitbox covering the entire sculpted conch
@@ -161,9 +174,9 @@ export class ConchMelody3D implements MinigameController {
 
   public getCameraTarget(): CameraGlideTarget {
     return {
-      position: new THREE.Vector3(this.origin.x, 1.52, this.origin.z + 2.25),
-      lookAt: new THREE.Vector3(this.origin.x, 0.56, this.origin.z),
-      fov: 50,
+      position: new THREE.Vector3(this.origin.x + 0.14, 1.72, this.origin.z + 2.85),
+      lookAt: new THREE.Vector3(this.origin.x + 0.1, 0.84, this.origin.z),
+      fov: 54,
     };
   }
 

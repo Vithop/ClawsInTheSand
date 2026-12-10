@@ -1,17 +1,17 @@
 {
-  "runId": "run_003",
+  "runId": "run_004",
   "status": "COMPLETED",
   "currentStage": "RATCHET",
-  "activeHypothesisId": "hyp_003",
-  "startedAt": "2026-12-09T15:50:23.275Z",
-  "updatedAt": "2026-12-09T16:10:28.306Z",
+  "activeHypothesisId": "hyp_004",
+  "startedAt": "2026-12-10T12:54:21.248Z",
+  "updatedAt": "2026-12-10T13:38:42.722Z",
   "budget": {
-    "elapsedMinutes": 22,
+    "elapsedMinutes": 44,
     "softWindowMinutes": 60,
     "hardCutoffMinutes": 120,
-    "dailyUsagePct": 14,
-    "metaToolingPivotTriggered": false,
-    "metaToolingReason": null
+    "dailyUsagePct": 8,
+    "metaToolingPivotTriggered": true,
+    "metaToolingReason": "Blind WASD probe timing and orphaned Windows shell:true preview processes stalled 3/3 cadence playthrough"
   },
   "agents": [
     {
@@ -19,47 +19,48 @@
       "role": "Observer / Eval Pack",
       "model": "none",
       "state": "done",
-      "currentTask": "Verified no unread playtest notes; baseline hyp_002 pack exists on HEAD",
-      "updatedAt": "2026-12-09T15:50:41.042Z"
+      "currentTask": "Verified no unread playtest dumps; completed Meta-Tooling Pivot with playerPos telemetry + deep_playthrough.ts",
+      "updatedAt": "2026-12-10T13:15:20.935Z"
     },
     {
       "id": "critic",
       "role": "Critic Director",
       "model": "pro",
       "state": "done",
-      "currentTask": "Locked hyp_003 (tactile_juice): FP scratch forearm-paw joint, carved sand gouges/pawprints, pounce landing scuffs, particle/audio sync & reduced-motion polish",
-      "updatedAt": "2026-12-09T15:53:16.450Z"
+      "currentTask": "Locked hyp_004: Conch aperture craft + Conch Melody, Connect-4, and Volleyball camera/HUD framing",
+      "updatedAt": "2026-12-10T13:16:57.053Z"
     },
     {
       "id": "builder",
       "role": "Builder",
       "model": "pro",
       "state": "done",
-      "currentTask": "Implemented hyp_003 FP scratch forearm continuity, beveled sand gouges/pawprints, pounce scuffs & reduced motion guards",
-      "updatedAt": "2026-12-09T15:57:39.164Z"
+      "currentTask": "Updated conch aperture lip/cavity geometry and camera targets for Conch Melody, Connect-4, and Volleyball + framing unit tests",
+      "updatedAt": "2026-12-10T13:23:39.548Z"
     },
     {
       "id": "verifier",
       "role": "Deterministic Verifier",
       "model": "none",
       "state": "done",
-      "currentTask": "All Tier A gates green: 89/89 unit tests, 94.4% stmt cov, 0 lint/format/console errors, 7/7 E2E, 0 leaks, 107 board / 153-155 FP draws, 16-19% visual diff",
-      "updatedAt": "2026-12-09T16:06:42.770Z"
+      "currentTask": "All Tier A gates passed (lint, format, 92/92 unit tests, 7/7 E2E, eval-pack, 7/7 deep playthrough, 0 leaks/errors)",
+      "updatedAt": "2026-12-10T13:37:05.286Z"
     },
     {
       "id": "explorer",
       "role": "Full-Playthrough Explorer",
       "model": "flash",
-      "state": "inactive",
-      "currentTask": null
+      "state": "done",
+      "currentTask": "7/7 deep playthrough checkpoints passed (0 console errors, 0px overflow across Buster, 4 mini-games, Shrine & Coronation)",
+      "updatedAt": "2026-12-10T13:15:20.938Z"
     },
     {
       "id": "judge",
       "role": "Blind Multimodal Judge",
       "model": "flash",
       "state": "done",
-      "currentTask": "Unanimous swapped ACCEPT (R1: 4.7 vs 2.1, R2: 4.8 vs 2.4 tactile_juice, 0 regressions)",
-      "updatedAt": "2026-12-09T16:10:28.301Z"
+      "currentTask": "Unanimous swapped ACCEPT: +1.90 R1 (8.74 vs 6.84) & +1.40 R2 (8.28 vs 6.88), 0 regressions",
+      "updatedAt": "2026-12-10T13:38:42.717Z"
     }
   ]
 }

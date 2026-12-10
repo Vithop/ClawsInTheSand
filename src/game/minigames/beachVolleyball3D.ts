@@ -113,9 +113,9 @@ export class BeachVolleyball3D implements MinigameController {
 
   public getCameraTarget(): CameraGlideTarget {
     return {
-      position: new THREE.Vector3(this.origin.x, 3.15, this.origin.z + 5.15),
-      lookAt: new THREE.Vector3(this.origin.x, 0.35, this.origin.z - 0.35),
-      fov: 54,
+      position: new THREE.Vector3(this.origin.x, 3.48, this.origin.z + 4.42),
+      lookAt: new THREE.Vector3(this.origin.x, 0.12, this.origin.z + 0.56),
+      fov: 58,
     };
   }
 
