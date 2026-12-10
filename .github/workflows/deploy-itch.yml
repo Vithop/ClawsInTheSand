@@ -1,0 +1,73 @@
+name: Deploy to itch.io
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '**.md'
+      - 'evolution/**'
+  workflow_dispatch:
+
+concurrency:
+  group: itch-deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    name: Verify, Build & Deploy to itch.io
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify lint, format, unit tests & AI balance
+        run: npm run verify
+
+      - name: Build production bundle & verify zero devtools leakage
+        run: npm run build && npm run verify:prod-bundle
+
+      - name: Check itch.io credentials
+        id: creds
+        env:
+          HAS_KEY: ${{ secrets.BUTLER_API_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+              echo "::error::Missing BUTLER_API_KEY repository secret. Add it in Settings -> Secrets and variables -> Actions."
+              exit 1
+            fi
+            echo "::warning::BUTLER_API_KEY secret is not configured yet; skipping itch.io deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install itch.io butler CLI
+        if: steps.creds.outputs.ready == 'true'
+        run: |
+          curl -fSL -o butler.zip "https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default"
+          unzip -q butler.zip -d "$RUNNER_TEMP/butler"
+          chmod +x "$RUNNER_TEMP/butler/butler"
+          echo "$RUNNER_TEMP/butler" >> "$GITHUB_PATH"
+
+      - name: Push HTML5 build to itch.io via butler
+        if: steps.creds.outputs.ready == 'true'
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          ITCH_TARGET: ${{ vars.ITCH_TARGET || 'vithop/claws-in-the-sand' }}
+        run: |
+          APP_VERSION="$(node -p "require('./package.json').version")"
+          SHORT_SHA="${GITHUB_SHA::7}"
+          butler -V
+          butler push dist "${ITCH_TARGET}:html5" --userversion "${APP_VERSION}+${SHORT_SHA}"
