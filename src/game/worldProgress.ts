@@ -4,7 +4,7 @@
  * 5 escaped kittens, Royal Coronation status, and NPC conversation memories.
  */
 
-export const FEEDBACK_URL = 'https://vithop.itch.io/';
+export const FEEDBACK_URL = 'https://vithop.itch.io/clawsinthesand';
 export const WORLD_PROGRESS_STORAGE_KEY = 'claws_world_progress_v1';
 
 export type RealmId = 'sand' | 'castle' | 'surf' | 'sky' | 'deep';

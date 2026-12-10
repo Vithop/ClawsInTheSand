@@ -65,7 +65,7 @@ jobs:
         if: steps.creds.outputs.ready == 'true'
         env:
           BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
-          ITCH_TARGET: ${{ vars.ITCH_TARGET || 'vithop/claws-in-the-sand' }}
+          ITCH_TARGET: ${{ vars.ITCH_TARGET || 'vithop/clawsinthesand' }}
         run: |
           APP_VERSION="$(node -p "require('./package.json').version")"
           SHORT_SHA="${GITHUB_SHA::7}"
