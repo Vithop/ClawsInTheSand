@@ -20,13 +20,13 @@ export const MinigameStationHud: React.FC<MinigameStationHudProps> = ({
       data-testid="minigame-station-hud"
       className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between p-4"
     >
-      {/* Top Station Banner */}
-      <div className="mx-auto max-w-xl w-full rounded-2xl bg-amber-50/92 backdrop-blur-sm border-2 border-amber-400/80 px-4 py-2.5 shadow-xl text-center">
-        <div className="flex items-center justify-between gap-3">
-          <span className="font-sand-title text-base sm:text-lg font-bold text-amber-950 whitespace-nowrap">
+      {/* Top Station Banner (drops below top corner ESC/Crown pills on < 640px mobile) */}
+      <div className="mt-11 sm:mt-0 mx-auto max-w-xl w-full rounded-2xl bg-amber-50/92 backdrop-blur-sm border-2 border-amber-400/80 px-3.5 sm:px-4 py-2 sm:py-2.5 shadow-xl text-center">
+        <div className="flex flex-wrap items-center justify-center sm:justify-between gap-x-3 gap-y-1">
+          <span className="font-sand-title text-sm sm:text-lg font-bold text-amber-950 sm:whitespace-nowrap">
             {hud.title}
           </span>
-          <span className="rounded-full bg-amber-200 px-3 py-0.5 text-xs font-bold text-amber-950 whitespace-nowrap">
+          <span className="rounded-full bg-amber-200 px-2.5 sm:px-3 py-0.5 text-xs font-bold text-amber-950 whitespace-nowrap">
             {hud.scoreLabel}
           </span>
         </div>

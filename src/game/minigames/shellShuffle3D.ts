@@ -4,6 +4,41 @@ import { GeometryBatchCollector } from '../../threeJSAssets/shared/geometryBatch
 import { type CameraGlideTarget } from '../scene/islandInteractionManager';
 import { type MinigameController, type MinigameHudState } from './minigameTypes';
 
+export interface ShellSwapPose {
+  x: number;
+  y: number;
+  z: number;
+  tiltZ: number;
+}
+
+export function easeInOutCubic(t: number): number {
+  const u = Math.max(0, Math.min(1, t));
+  return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+}
+
+export function computeShellLiftY(fromY: number, toY: number, progress: number): number {
+  const eased = easeInOutCubic(progress);
+  return fromY + (toY - fromY) * eased;
+}
+
+export function computeShellSwapPose(
+  fromX: number,
+  toX: number,
+  progress: number,
+  arcSign: 1 | -1
+): ShellSwapPose {
+  const clamped = Math.max(0, Math.min(1, progress));
+  const eased = easeInOutCubic(clamped);
+  const arc = Math.sin(eased * Math.PI);
+  const dir = Math.sign(toX - fromX) || 1;
+  return {
+    x: fromX + (toX - fromX) * eased,
+    y: 0.01 + arc * 0.06,
+    z: arc * 0.34 * arcSign,
+    tiltZ: -Math.sin(clamped * Math.PI * 2) * 0.1 * dir,
+  };
+}
+
 function createCoconutShellTexture(): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
@@ -149,6 +184,8 @@ export class ShellShuffle3D implements MinigameController {
   private readonly group = new THREE.Group();
   private readonly shells: THREE.Group[] = [];
   private readonly pearl: THREE.Group;
+  private readonly pearlOrb: THREE.Mesh;
+  private readonly pearlRing: THREE.Mesh;
   private readonly origin: THREE.Vector3;
 
   private round = 1;
@@ -158,6 +195,15 @@ export class ShellShuffle3D implements MinigameController {
   private slotToShell = [0, 1, 2];
   private phaseTimer = 0;
   private swapsRemaining = 0;
+  private isSettlingToShuffle = false;
+  private wobbleTimer = 0;
+  private pickedWrongShellIdx = -1;
+  private liftAnim: {
+    fromY: number;
+    toY: number;
+    progress: number;
+    duration: number;
+  } | null = null;
   private activeSwap: { a: number; b: number; progress: number; duration: number } | null = null;
   private readonly onWin: () => void;
   private readonly onNotify: () => void;
@@ -176,7 +222,7 @@ export class ShellShuffle3D implements MinigameController {
 
     // High-contrast gleaming pearl with golden pedestal ring & grounding shadow on the teal mat
     this.pearl = new THREE.Group();
-    const pearlOrb = new THREE.Mesh(
+    this.pearlOrb = new THREE.Mesh(
       new THREE.SphereGeometry(0.11, 18, 14),
       new THREE.MeshStandardMaterial({
         color: 0xffffff,
@@ -186,20 +232,20 @@ export class ShellShuffle3D implements MinigameController {
         metalness: 0.18,
       })
     );
-    pearlOrb.position.y = 0.11;
-    const pearlRing = new THREE.Mesh(
+    this.pearlOrb.position.y = 0.11;
+    this.pearlRing = new THREE.Mesh(
       new THREE.RingGeometry(0.12, 0.16, 24),
       new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide })
     );
-    pearlRing.rotation.x = -Math.PI / 2;
-    pearlRing.position.y = 0.008;
+    this.pearlRing.rotation.x = -Math.PI / 2;
+    this.pearlRing.position.y = 0.008;
     const pearlShadow = new THREE.Mesh(
       new THREE.CircleGeometry(0.12, 20),
       new THREE.MeshBasicMaterial({ color: 0x042f2e, transparent: true, opacity: 0.65 })
     );
     pearlShadow.rotation.x = -Math.PI / 2;
     pearlShadow.position.y = 0.006;
-    this.pearl.add(pearlShadow, pearlRing, pearlOrb);
+    this.pearl.add(pearlShadow, this.pearlRing, this.pearlOrb);
     this.pearl.position.set(0, 0, 0);
     this.group.add(this.pearl);
 
@@ -262,11 +308,15 @@ export class ShellShuffle3D implements MinigameController {
   private startRound(): void {
     this.phase = 'reveal';
     this.phaseTimer = 1.45;
+    this.isSettlingToShuffle = false;
+    this.wobbleTimer = 0;
+    this.pickedWrongShellIdx = -1;
     this.slotToShell = [0, 1, 2];
     this.pearlSlot = Math.floor(Math.random() * 3);
     this.swapsRemaining = 3 + this.round * 2;
     this.activeSwap = null;
-    this.syncShellPositions(0.36);
+    this.syncShellPositions(0.01);
+    this.liftAnim = { fromY: 0.01, toY: 0.36, progress: 0, duration: 0.26 };
     this.pearl.visible = true;
     this.pearl.position.set((this.pearlSlot - 1) * 0.72, 0, 0);
     this.onNotify();
@@ -276,19 +326,20 @@ export class ShellShuffle3D implements MinigameController {
     for (let slot = 0; slot < 3; slot++) {
       const shellIdx = this.slotToShell[slot];
       this.shells[shellIdx].position.set((slot - 1) * 0.72, liftY, 0);
+      this.shells[shellIdx].rotation.set(0, 0, 0);
     }
   }
 
   private pickSlot(slot: number): void {
     if (this.phase !== 'picking' || slot < 0 || slot > 2) return;
     soundManager.playShellTap();
-    this.syncShellPositions(0.36);
     this.pearl.visible = true;
     this.pearl.position.set((this.pearlSlot - 1) * 0.72, 0, 0);
 
     if (slot === this.pearlSlot) {
       if (this.round >= this.maxRounds) {
         this.phase = 'won';
+        this.liftAnim = { fromY: 0.01, toY: 0.36, progress: 0, duration: 0.26 };
         soundManager.playRuneChime(1);
         this.onWin();
       } else {
@@ -298,6 +349,9 @@ export class ShellShuffle3D implements MinigameController {
       }
     } else {
       this.phase = 'lost';
+      this.pickedWrongShellIdx = this.slotToShell[slot];
+      this.wobbleTimer = 0.45;
+      this.liftAnim = { fromY: 0.01, toY: 0.36, progress: 0, duration: 0.26 };
     }
     this.onNotify();
   }
@@ -325,15 +379,44 @@ export class ShellShuffle3D implements MinigameController {
     if (slot !== -1) this.pickSlot(slot);
   }
 
-  public update(dt: number): void {
+  public update(dt: number, totalTime = 0): void {
     if (!this.group.visible) return;
+
+    if (this.pearl.visible) {
+      this.pearlOrb.position.y = 0.12 + Math.sin(totalTime * 4.5) * 0.022;
+      this.pearlRing.scale.setScalar(1 + Math.sin(totalTime * 5.0) * 0.08);
+    }
+
+    if (this.liftAnim) {
+      this.liftAnim.progress += dt / this.liftAnim.duration;
+      const y = computeShellLiftY(this.liftAnim.fromY, this.liftAnim.toY, this.liftAnim.progress);
+      this.syncShellPositions(y);
+      if (this.liftAnim.progress >= 1) {
+        this.syncShellPositions(this.liftAnim.toY);
+        this.liftAnim = null;
+        if (this.isSettlingToShuffle) {
+          this.isSettlingToShuffle = false;
+          this.pearl.visible = false;
+          this.phase = 'shuffling';
+          this.onNotify();
+        }
+      }
+    }
+
+    if (this.wobbleTimer > 0 && this.pickedWrongShellIdx >= 0) {
+      this.wobbleTimer = Math.max(0, this.wobbleTimer - dt);
+      const decay = this.wobbleTimer / 0.45;
+      this.shells[this.pickedWrongShellIdx].rotation.z =
+        Math.sin((1 - decay) * Math.PI * 5) * 0.16 * decay;
+    }
+
     if (this.phase === 'reveal') {
-      this.phaseTimer -= dt;
-      if (this.phaseTimer <= 0) {
-        this.pearl.visible = false;
-        this.syncShellPositions(0.01);
-        this.phase = 'shuffling';
-        this.onNotify();
+      if (!this.isSettlingToShuffle) {
+        this.phaseTimer -= dt;
+        if (this.phaseTimer <= 0) {
+          this.isSettlingToShuffle = true;
+          this.liftAnim = { fromY: 0.36, toY: 0.01, progress: 0, duration: 0.24 };
+        }
       }
       return;
     }
@@ -351,24 +434,28 @@ export class ShellShuffle3D implements MinigameController {
           a,
           b,
           progress: 0,
-          duration: Math.max(0.26, 0.46 - this.round * 0.06),
+          duration: Math.max(0.28, 0.48 - this.round * 0.06),
         };
         soundManager.playShellTap();
       }
 
       const swap = this.activeSwap;
       swap.progress += dt / swap.duration;
-      const t = Math.min(1, swap.progress);
       const ax = (swap.a - 1) * 0.72;
       const bx = (swap.b - 1) * 0.72;
       const shellA = this.shells[this.slotToShell[swap.a]];
       const shellB = this.shells[this.slotToShell[swap.b]];
-      const arc = Math.sin(t * Math.PI) * 0.34;
+      const poseA = computeShellSwapPose(ax, bx, swap.progress, 1);
+      const poseB = computeShellSwapPose(bx, ax, swap.progress, -1);
 
-      shellA.position.set(THREE.MathUtils.lerp(ax, bx, t), 0.01, arc);
-      shellB.position.set(THREE.MathUtils.lerp(bx, ax, t), 0.01, -arc);
+      shellA.position.set(poseA.x, poseA.y, poseA.z);
+      shellA.rotation.z = poseA.tiltZ;
+      shellB.position.set(poseB.x, poseB.y, poseB.z);
+      shellB.rotation.z = poseB.tiltZ;
 
-      if (t >= 1) {
+      if (swap.progress >= 1) {
+        shellA.rotation.z = 0;
+        shellB.rotation.z = 0;
         const tmp = this.slotToShell[swap.a];
         this.slotToShell[swap.a] = this.slotToShell[swap.b];
         this.slotToShell[swap.b] = tmp;

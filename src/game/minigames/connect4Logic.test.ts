@@ -6,6 +6,7 @@ import {
   createConnect4Board,
   dropConnect4Piece,
   getAvailableDropRow,
+  getConnect4WinningCells,
   isConnect4BoardFull,
   pickTurtleConnect4Move,
 } from './connect4Logic';
@@ -13,10 +14,17 @@ import {
 describe('connect4Logic', () => {
   it('detects horizontal, vertical, and diagonal 4-in-a-row', () => {
     let board = createConnect4Board();
+    expect(getConnect4WinningCells(board)).toEqual([]);
     for (const c of [0, 1, 2, 3]) {
       board = dropConnect4Piece(board, c, 'cat')!.board;
     }
     expect(checkConnect4Winner(board)).toBe('cat');
+    expect(getConnect4WinningCells(board)).toEqual([
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [0, 3],
+    ]);
 
     let vBoard = createConnect4Board();
     for (let i = 0; i < 4; i++) {

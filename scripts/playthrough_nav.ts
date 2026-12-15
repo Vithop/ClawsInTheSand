@@ -82,7 +82,7 @@ export async function walkTo(
 }
 
 export async function pressInteract(page: Page): Promise<void> {
-  await page.waitForTimeout(180);
+  await page.waitForTimeout(260);
   await page.keyboard.press('KeyE');
 }
 

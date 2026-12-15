@@ -270,10 +270,12 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
           </div>
         )}
 
-        {/* Mobile Desktop Recommendation Banner (spoiler-free) */}
-        <div className="md:hidden rounded-full bg-amber-950/75 text-amber-100 px-3 py-1 text-[11px] text-center">
-          Desktop recommended for full beach exploration
-        </div>
+        {/* Mobile Desktop Recommendation Banner (spoiler-free, hidden during photo mode and mini-games) */}
+        {!photoMode && !activeMinigameId && (
+          <div className="md:hidden rounded-full bg-amber-950/75 text-amber-100 px-3 py-1 text-[11px] text-center">
+            Desktop recommended for full beach exploration
+          </div>
+        )}
       </div>
 
       {/* Dev-only 3D Asset Studio, Clear State & Debug Dump dock (desktop only; accessible via Pause Menu on mobile) */}

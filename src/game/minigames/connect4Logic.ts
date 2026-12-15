@@ -45,7 +45,7 @@ export function isConnect4BoardFull(board: Connect4Board): boolean {
   return true;
 }
 
-export function checkConnect4Winner(board: Connect4Board): 'cat' | 'turtle' | null {
+export function getConnect4WinningCells(board: Connect4Board): Array<[number, number]> {
   const dirs: Array<[number, number]> = [
     [0, 1],
     [1, 0],
@@ -57,19 +57,24 @@ export function checkConnect4Winner(board: Connect4Board): 'cat' | 'turtle' | nu
       const p = board[r][c];
       if (!p) continue;
       for (const [dr, dc] of dirs) {
-        let count = 1;
+        const line: Array<[number, number]> = [[r, c]];
         for (let step = 1; step < 4; step++) {
           const nr = r + dr * step;
           const nc = c + dc * step;
           if (nr < 0 || nr >= CONNECT4_ROWS || nc < 0 || nc >= CONNECT4_COLS) break;
           if (board[nr][nc] !== p) break;
-          count++;
+          line.push([nr, nc]);
         }
-        if (count === 4) return p;
+        if (line.length === 4) return line;
       }
     }
   }
-  return null;
+  return [];
+}
+
+export function checkConnect4Winner(board: Connect4Board): 'cat' | 'turtle' | null {
+  const winLine = getConnect4WinningCells(board);
+  return winLine.length === 4 ? board[winLine[0][0]][winLine[0][1]] : null;
 }
 
 /**

@@ -1,17 +1,17 @@
 {
-  "runId": "run_004",
+  "runId": "run_005",
   "status": "COMPLETED",
   "currentStage": "RATCHET",
-  "activeHypothesisId": "hyp_004",
-  "startedAt": "2026-12-10T12:54:21.248Z",
-  "updatedAt": "2026-12-10T13:38:42.722Z",
+  "activeHypothesisId": "hyp_005",
+  "startedAt": "2026-12-15T17:08:19.222Z",
+  "updatedAt": "2026-12-15T17:59:44.204Z",
   "budget": {
-    "elapsedMinutes": 44,
+    "elapsedMinutes": 52,
     "softWindowMinutes": 60,
     "hardCutoffMinutes": 120,
-    "dailyUsagePct": 8,
-    "metaToolingPivotTriggered": true,
-    "metaToolingReason": "Blind WASD probe timing and orphaned Windows shell:true preview processes stalled 3/3 cadence playthrough"
+    "dailyUsagePct": 5,
+    "metaToolingPivotTriggered": false,
+    "metaToolingReason": null
   },
   "agents": [
     {
@@ -19,48 +19,47 @@
       "role": "Observer / Eval Pack",
       "model": "none",
       "state": "done",
-      "currentTask": "Verified no unread playtest dumps; completed Meta-Tooling Pivot with playerPos telemetry + deep_playthrough.ts",
-      "updatedAt": "2026-12-10T13:15:20.935Z"
+      "currentTask": "Verified no unread playtest dumps beyond #6 and inspected prior pack baselines",
+      "updatedAt": "2026-12-15T17:08:30.142Z"
     },
     {
       "id": "critic",
       "role": "Critic Director",
       "model": "pro",
       "state": "done",
-      "currentTask": "Locked hyp_004: Conch aperture craft + Conch Melody, Connect-4, and Volleyball camera/HUD framing",
-      "updatedAt": "2026-12-10T13:16:57.053Z"
+      "currentTask": "Locked hyp_005 (tactile_juice + diegetic_clarity): Shell Shuffle/Connect-4/Volleyball juice, zero-drop [E] input, mobile 390x844 HUD fixes",
+      "updatedAt": "2026-12-15T17:09:47.204Z"
     },
     {
       "id": "builder",
       "role": "Builder",
       "model": "pro",
       "state": "done",
-      "currentTask": "Updated conch aperture lip/cavity geometry and camera targets for Conch Melody, Connect-4, and Volleyball + framing unit tests",
-      "updatedAt": "2026-12-10T13:23:39.548Z"
+      "currentTask": "Implemented Shell Shuffle easing, Connect-4 drop preview/ripple/win pulse, Volleyball spike ring/squash, mobile HUD separation & zero-drop [E] input",
+      "updatedAt": "2026-12-15T17:15:34.176Z"
     },
     {
       "id": "verifier",
       "role": "Deterministic Verifier",
       "model": "none",
       "state": "done",
-      "currentTask": "All Tier A gates passed (lint, format, 92/92 unit tests, 7/7 E2E, eval-pack, 7/7 deep playthrough, 0 leaks/errors)",
-      "updatedAt": "2026-12-10T13:37:05.286Z"
+      "currentTask": "All Tier A gates passed (lint, format, 98/98 unit tests at 94.69% stmts, 7/7 E2E, 13/13 eval-pack with 0 leaks/errors)",
+      "updatedAt": "2026-12-15T17:58:16.302Z"
     },
     {
       "id": "explorer",
       "role": "Full-Playthrough Explorer",
       "model": "flash",
-      "state": "done",
-      "currentTask": "7/7 deep playthrough checkpoints passed (0 console errors, 0px overflow across Buster, 4 mini-games, Shrine & Coronation)",
-      "updatedAt": "2026-12-10T13:15:20.938Z"
+      "state": "inactive",
+      "currentTask": null
     },
     {
       "id": "judge",
       "role": "Blind Multimodal Judge",
       "model": "flash",
       "state": "done",
-      "currentTask": "Unanimous swapped ACCEPT: +1.90 R1 (8.74 vs 6.84) & +1.40 R2 (8.28 vs 6.88), 0 regressions",
-      "updatedAt": "2026-12-10T13:38:42.717Z"
+      "currentTask": "Unanimous swapped ACCEPT: +2.03 R1 (8.68 vs 6.65) & +2.07 R2 (8.92 vs 6.85), 0 regressions",
+      "updatedAt": "2026-12-15T17:59:44.199Z"
     }
   ]
 }

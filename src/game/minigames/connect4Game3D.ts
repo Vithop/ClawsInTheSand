@@ -5,9 +5,12 @@ import { disposeObject3DResources } from '../../threeJSAssets/shared/resourceDis
 import { type CameraGlideTarget } from '../scene/islandInteractionManager';
 import {
   CONNECT4_COLS,
+  CONNECT4_ROWS,
   checkConnect4Winner,
   createConnect4Board,
   dropConnect4Piece,
+  getAvailableDropRow,
+  getConnect4WinningCells,
   isConnect4BoardFull,
   pickTurtleConnect4Move,
   type Connect4Board,
@@ -18,6 +21,12 @@ interface FallingToken {
   mesh: THREE.Group;
   targetY: number;
   velocityY: number;
+  col: number;
+}
+
+interface LandingRipple {
+  mesh: THREE.Mesh;
+  age: number;
 }
 
 function buildBeachTokenMesh(player: 'cat' | 'turtle'): THREE.Group {
@@ -96,14 +105,22 @@ export class Connect4Game3D implements MinigameController {
   public readonly realmId = 'deep' as const;
   private readonly group = new THREE.Group();
   private readonly piecesGroup = new THREE.Group();
+  private readonly ripplesGroup = new THREE.Group();
+  private readonly previewToken: THREE.Group;
+  private readonly previewRing: THREE.Mesh;
+  private readonly rippleGeo = new THREE.RingGeometry(0.11, 0.175, 22);
   private readonly colHitboxes: THREE.Mesh[] = [];
   private readonly origin: THREE.Vector3;
 
   private board: Connect4Board = createConnect4Board();
+  private tokenGrid: Array<Array<THREE.Group | null>> = [];
+  private winningCells: Array<[number, number]> = [];
+  private selectedCol = 3;
   private status: 'playing' | 'won' | 'lost' = 'playing';
   private turn: 'cat' | 'turtle' = 'cat';
   private turtleThinkTimer = 0;
   private fallingTokens: FallingToken[] = [];
+  private landingRipples: LandingRipple[] = [];
 
   private readonly onWin: () => void;
   private readonly onNotify: () => void;
@@ -176,7 +193,18 @@ export class Connect4Game3D implements MinigameController {
       this.group.add(hit);
     }
 
+    this.previewToken = buildBeachTokenMesh('cat');
+    this.previewRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.16, 0.014, 8, 22),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.9 })
+    );
+    this.previewToken.add(this.previewRing);
+    this.previewToken.position.set(0, 2.22, 0);
+    this.previewToken.visible = false;
+    this.group.add(this.previewToken);
+
     this.group.add(this.piecesGroup);
+    this.group.add(this.ripplesGroup);
     this.group.visible = false;
     scene.add(this.group);
   }
@@ -217,13 +245,56 @@ export class Connect4Game3D implements MinigameController {
   public start(): void {
     this.group.visible = true;
     this.board = createConnect4Board();
+    this.tokenGrid = Array.from({ length: CONNECT4_ROWS }, () =>
+      Array.from({ length: CONNECT4_COLS }, () => null)
+    );
+    this.winningCells = [];
+    this.selectedCol = 3;
     this.status = 'playing';
     this.turn = 'cat';
     this.turtleThinkTimer = 0;
     this.fallingTokens = [];
+    this.clearRipples();
     disposeObject3DResources(this.piecesGroup);
     this.piecesGroup.clear();
+    this.syncPreviewVisibility();
     this.onNotify();
+  }
+
+  private clearRipples(): void {
+    for (const r of this.landingRipples) {
+      (r.mesh.material as THREE.Material).dispose();
+    }
+    this.landingRipples = [];
+    this.ripplesGroup.clear();
+  }
+
+  private syncPreviewVisibility(): void {
+    const active = this.status === 'playing' && this.turn === 'cat';
+    this.previewToken.visible = active;
+    if (active && getAvailableDropRow(this.board, this.selectedCol) === -1) {
+      const fallback = Array.from({ length: CONNECT4_COLS }, (_, i) => i).find(
+        (c) => getAvailableDropRow(this.board, c) !== -1
+      );
+      if (fallback !== undefined) this.selectedCol = fallback;
+      else this.previewToken.visible = false;
+    }
+  }
+
+  private spawnLandingRipple(x: number, y: number): void {
+    const mesh = new THREE.Mesh(
+      this.rippleGeo,
+      new THREE.MeshBasicMaterial({
+        color: 0xfde047,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      })
+    );
+    mesh.position.set(x, y, 0.08);
+    this.ripplesGroup.add(mesh);
+    this.landingRipples.push({ mesh, age: 0 });
   }
 
   private spawnPieceMesh(row: number, col: number, player: 'cat' | 'turtle'): void {
@@ -231,11 +302,13 @@ export class Connect4Game3D implements MinigameController {
     const targetY = 0.29 + row * 0.28;
     piece.position.set((col - 3) * 0.34, 2.08, 0);
     this.piecesGroup.add(piece);
-    this.fallingTokens.push({ mesh: piece, targetY, velocityY: 0 });
+    this.tokenGrid[row][col] = piece;
+    this.fallingTokens.push({ mesh: piece, targetY, velocityY: 0, col });
   }
 
   private tryDrop(col: number): void {
     if (this.status !== 'playing' || this.turn !== 'cat') return;
+    this.selectedCol = col;
     const res = dropConnect4Piece(this.board, col, 'cat');
     if (!res) return;
     this.board = res.board;
@@ -244,6 +317,7 @@ export class Connect4Game3D implements MinigameController {
 
     if (checkConnect4Winner(this.board) === 'cat') {
       this.status = 'won';
+      this.winningCells = getConnect4WinningCells(this.board);
       soundManager.playRuneChime(4);
       this.onWin();
     } else if (isConnect4BoardFull(this.board)) {
@@ -252,12 +326,22 @@ export class Connect4Game3D implements MinigameController {
       this.turn = 'turtle';
       this.turtleThinkTimer = 0.55;
     }
+    this.syncPreviewVisibility();
     this.onNotify();
   }
 
   public handleKeyDown(e: KeyboardEvent): void {
     if (e.key >= '1' && e.key <= '7') {
       this.tryDrop(Number(e.key) - 1);
+    } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+      this.selectedCol = (this.selectedCol + CONNECT4_COLS - 1) % CONNECT4_COLS;
+      this.syncPreviewVisibility();
+    } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+      this.selectedCol = (this.selectedCol + 1) % CONNECT4_COLS;
+      this.syncPreviewVisibility();
+    } else if (e.code === 'Space' || e.key === 'Enter') {
+      e.preventDefault();
+      this.tryDrop(this.selectedCol);
     }
   }
 
@@ -276,17 +360,49 @@ export class Connect4Game3D implements MinigameController {
     this.tryDrop(hits[0].object.userData.col as number);
   }
 
-  public update(dt: number): void {
+  public update(dt: number, totalTime = 0): void {
     if (!this.group.visible) return;
 
-    // Smooth gravity drop + settle bounce for newly dropped beach tokens
+    if (this.previewToken.visible) {
+      this.previewToken.position.x = THREE.MathUtils.lerp(
+        this.previewToken.position.x,
+        (this.selectedCol - 3) * 0.34,
+        Math.min(1, dt * 16)
+      );
+      this.previewToken.position.y = 2.22 + Math.sin(totalTime * 4.5) * 0.035;
+      this.previewRing.scale.setScalar(1 + Math.sin(totalTime * 6) * 0.08);
+    }
+
+    for (let i = this.landingRipples.length - 1; i >= 0; i--) {
+      const r = this.landingRipples[i];
+      r.age += dt;
+      const progress = Math.min(1, r.age / 0.38);
+      r.mesh.scale.setScalar(1 + progress * 0.95);
+      (r.mesh.material as THREE.MeshBasicMaterial).opacity = 0.85 * (1 - progress);
+      if (progress >= 1) {
+        this.ripplesGroup.remove(r.mesh);
+        (r.mesh.material as THREE.Material).dispose();
+        this.landingRipples.splice(i, 1);
+      }
+    }
+
+    if (this.winningCells.length === 4) {
+      const pulse = 1.08 + Math.sin(totalTime * 6.5) * 0.08;
+      for (const [wr, wc] of this.winningCells) {
+        this.tokenGrid[wr]?.[wc]?.scale.setScalar(pulse);
+      }
+    }
+
+    // Smooth gravity drop + settle bounce & landing ripple for newly dropped beach tokens
     for (let i = this.fallingTokens.length - 1; i >= 0; i--) {
       const f = this.fallingTokens[i];
       f.velocityY -= 14.5 * dt;
       f.mesh.position.y += f.velocityY * dt;
       if (f.mesh.position.y <= f.targetY) {
+        const hadFastImpact = Math.abs(f.velocityY) > 1.4;
         f.mesh.position.y = f.targetY;
-        if (Math.abs(f.velocityY) > 1.4) {
+        if (hadFastImpact) {
+          this.spawnLandingRipple((f.col - 3) * 0.34, f.targetY);
           f.velocityY = -f.velocityY * 0.24;
         } else {
           this.fallingTokens.splice(i, 1);
@@ -306,14 +422,18 @@ export class Connect4Game3D implements MinigameController {
       }
       if (checkConnect4Winner(this.board) === 'turtle' || isConnect4BoardFull(this.board)) {
         this.status = 'lost';
+        this.winningCells = getConnect4WinningCells(this.board);
       } else {
         this.turn = 'cat';
       }
+      this.syncPreviewVisibility();
       this.onNotify();
     }
   }
 
   public dispose(): void {
     this.group.visible = false;
+    this.previewToken.visible = false;
+    this.clearRipples();
   }
 }

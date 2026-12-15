@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { type Player } from '../game/ticTacToe';
 import { type SouvenirType } from '../game/souvenirs';
 import { type GameOutcome } from '../game/roundStateMachine';
@@ -34,51 +34,33 @@ interface BeachGameControlsOptions {
 /**
  * Composes global keyboard controls for cell scratching, souvenir collection,
  * atmosphere toggling, companion petting, camera mode toggling, and modal dismissal.
+ * Uses a ref-backed callback snapshot so transient prompt updates never rebind or drop keys.
  */
-export function useBeachGameControls({
-  inTitleScreen,
-  hasModalOpen,
-  isBagModalOpen = false,
-  isImprovementsOpen = false,
-  isAnimatingMove = false,
-  gameOutcome = 'playing',
-  cameraMode = 'board',
-  currentTurn,
-  souvenir,
-  souvenirCollected,
-  onCellSelect,
-  onCollectSouvenir,
-  onPreBufferSouvenirCollect,
-  onNextRound,
-  onToggleMute,
-  onToggleFullscreen,
-  onCycleTimeOfDay,
-  onPetCharacter,
-  onToggleKeyHints,
-  onToggleBag,
-  onToggleCameraMode,
-  onSecretWasdExplore,
-  onInteractNearest,
-  onCloseOverlays,
-}: BeachGameControlsOptions) {
+export function useBeachGameControls(options: BeachGameControlsOptions) {
+  const optionsRef = useRef(options);
+  useEffect(() => {
+    optionsRef.current = options;
+  });
+
   useEffect(() => {
     const handleGlobalKeys = (e: KeyboardEvent) => {
+      const current = optionsRef.current;
       const isFormTarget = isEditableEventTarget(e.target);
 
       const action = resolveKeyboardAction({
         key: e.key,
         isRepeat: e.repeat,
         isFormTarget,
-        inTitleScreen,
-        hasModalOpen,
-        isBagModalOpen,
-        isImprovementsOpen,
-        isAnimatingMove,
-        gameOutcome,
-        cameraMode,
-        currentTurn,
-        souvenir,
-        souvenirCollected,
+        inTitleScreen: current.inTitleScreen,
+        hasModalOpen: current.hasModalOpen,
+        isBagModalOpen: current.isBagModalOpen ?? false,
+        isImprovementsOpen: current.isImprovementsOpen ?? false,
+        isAnimatingMove: current.isAnimatingMove ?? false,
+        gameOutcome: current.gameOutcome ?? 'playing',
+        cameraMode: current.cameraMode ?? 'board',
+        currentTurn: current.currentTurn,
+        souvenir: current.souvenir,
+        souvenirCollected: current.souvenirCollected,
       });
       if (!action) return;
 
@@ -88,76 +70,51 @@ export function useBeachGameControls({
 
       switch (action.type) {
         case 'CLOSE_OVERLAYS':
-          onCloseOverlays();
+          current.onCloseOverlays();
           break;
         case 'TOGGLE_BAG':
-          onToggleBag();
+          current.onToggleBag();
           break;
         case 'TOGGLE_CAMERA_MODE':
-          onToggleCameraMode?.();
+          current.onToggleCameraMode?.();
           break;
         case 'SECRET_WASD_EXPLORE':
-          onSecretWasdExplore?.();
+          current.onSecretWasdExplore?.();
           break;
         case 'INTERACT_NEAREST':
-          onInteractNearest?.();
+          current.onInteractNearest?.();
           break;
         case 'TOGGLE_MUTE':
-          onToggleMute();
+          current.onToggleMute();
           break;
         case 'CYCLE_TIME_OF_DAY':
-          onCycleTimeOfDay();
+          current.onCycleTimeOfDay();
           break;
         case 'TOGGLE_FULLSCREEN':
-          onToggleFullscreen();
+          current.onToggleFullscreen();
           break;
         case 'COLLECT_SOUVENIR':
-          onCollectSouvenir(action.souvenir);
+          current.onCollectSouvenir(action.souvenir);
           break;
         case 'PRE_BUFFER_SOUVENIR_COLLECT':
-          onPreBufferSouvenirCollect?.();
+          current.onPreBufferSouvenirCollect?.();
           break;
         case 'NEXT_ROUND':
-          onNextRound();
+          current.onNextRound();
           break;
         case 'SELECT_CELL':
-          onCellSelect(action.index);
+          current.onCellSelect(action.index);
           break;
         case 'TOGGLE_KEY_HINTS':
-          onToggleKeyHints();
+          current.onToggleKeyHints();
           break;
         case 'PET_CHARACTER':
-          onPetCharacter(action.who);
+          current.onPetCharacter(action.who);
           break;
       }
     };
 
     window.addEventListener('keydown', handleGlobalKeys);
     return () => window.removeEventListener('keydown', handleGlobalKeys);
-  }, [
-    inTitleScreen,
-    hasModalOpen,
-    isBagModalOpen,
-    isImprovementsOpen,
-    isAnimatingMove,
-    gameOutcome,
-    cameraMode,
-    currentTurn,
-    souvenir,
-    souvenirCollected,
-    onCellSelect,
-    onCollectSouvenir,
-    onPreBufferSouvenirCollect,
-    onNextRound,
-    onToggleMute,
-    onToggleFullscreen,
-    onCycleTimeOfDay,
-    onPetCharacter,
-    onToggleKeyHints,
-    onToggleBag,
-    onToggleCameraMode,
-    onSecretWasdExplore,
-    onInteractNearest,
-    onCloseOverlays,
-  ]);
+  }, []);
 }

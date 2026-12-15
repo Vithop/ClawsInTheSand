@@ -1,24 +1,18 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-10T13:38:30.000Z",
-  "acceptedCount": 4,
+  "updatedAt": "2026-12-15T18:00:00.000Z",
+  "acceptedCount": 5,
   "rejectedCount": 0,
   "consecutiveRejections": 0,
-  "mergesSinceDeepPlaythrough": 0,
-  "lastDeepPlaythroughSha": "f4883cd",
+  "mergesSinceDeepPlaythrough": 1,
+  "lastDeepPlaythroughSha": "39769f0",
   "pillars": {
     "visual_craft": { "weight": 0.3, "banditScore": 0.578, "humanPositive": 0, "humanNegative": 0 },
-    "tactile_juice": { "weight": 0.25, "banditScore": 0.35, "humanPositive": 0, "humanNegative": 0 },
+    "tactile_juice": { "weight": 0.25, "banditScore": 0.578, "humanPositive": 0, "humanNegative": 0 },
     "diegetic_clarity": { "weight": 0.25, "banditScore": 0.35, "humanPositive": 0, "humanNegative": 0 },
     "gameplay_depth": { "weight": 0.2, "banditScore": 0.35, "humanPositive": 0, "humanNegative": 0 }
   },
   "recentOutcomes": [
-    {
-      "hypothesisId": "hyp_001",
-      "pillar": "gameplay_depth",
-      "accepted": true,
-      "summary": "Added Royal Coronation End-Game Screen, anti-cheat __CLAWS_CHECKPOINTS__, and 0-token Playwright spec (passed after 1 Blind Judge repair pass)"
-    },
     {
       "hypothesisId": "hyp_002",
       "pillar": "visual_craft",
@@ -36,6 +30,12 @@
       "pillar": "visual_craft",
       "accepted": true,
       "summary": "Completed 3/3 cadence deep playthrough via new playerPos telemetry & scripts/deep_playthrough.ts; fixed Conch Melody recessed aperture + Squawk headroom, Connect-4 crossbar/HUD clearance, and Volleyball Taboon/button clearance (unanimous swapped Judge ACCEPT: +1.90 R1, +1.40 R2)"
+    },
+    {
+      "hypothesisId": "hyp_005",
+      "pillar": "tactile_juice",
+      "accepted": true,
+      "summary": "Eliminated 390x844 mobile MinigameStationHud/ESC & controls overlaps, made [E] global keydown ref-stable (-6.9ms input p95), and added Shell Shuffle eased lift/hop swaps, Connect-4 drop preview & landing ripple/win pulse, plus Volleyball Power Spike shock-ring & ball squash (unanimous swapped Judge ACCEPT: +2.03 R1, +2.07 R2)"
     }
   ],
   "activeAntiPatterns": [],

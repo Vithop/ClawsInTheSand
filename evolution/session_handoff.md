@@ -4,32 +4,32 @@
 > If `Status` is `PAUSED_AT_HARD_CUTOFF` or `IN_PROGRESS`, resume from `Next Immediate Step` instead of starting a new diagnosis.
 
 - **Status:** `IDLE`
-- **Last Updated:** `2026-12-10`
-- **Active Hypothesis ID:** `none` (last completed: `hyp_004` — ACCEPTED)
-- **Target Pillar:** `tactile_juice` or `diegetic_clarity` (next cycle check unread human notes first; `visual_craft` banditScore raised to `0.578`; `mergesSinceDeepPlaythrough` reset to `0`)
+- **Last Updated:** `2026-12-15`
+- **Active Hypothesis ID:** `none` (last completed: `hyp_005` — ACCEPTED)
+- **Target Pillar:** `diegetic_clarity` or `gameplay_depth` (both at `banditScore: 0.35`, with `diegetic_clarity` highest weighted at `0.25`; check unread human playtest notes first; `mergesSinceDeepPlaythrough: 1 / 3`)
 - **Working Branch / Commit:** `main`
 - **Elapsed Time (Current Hypothesis):** `0 min`
 
-## Stage Checklist (Last Run: `run_004` / `hyp_004`)
-- [x] `OBSERVE` — Checked `get_latest_playtest_dump` + `list_playtest_dumps` (no unread dumps beyond dump #6 resolved in `hyp_002`)
-- [x] `META_TOOLING_PIVOT` & `DIAGNOSE` — Built 0-token `playerPos` telemetry + `scripts/deep_playthrough.ts` to complete 3/3 cadence deep playthrough across all 7 stations; diagnosed Conch Melody bulbous white lip egg-blob + clipped Captain Squawk hat, Connect-4 crossbar/HUD overlap, and Volleyball Taboon/button overlap
-- [x] `HYPOTHESIZE` — Locked `hyp_004` (`visual_craft` + `diegetic_clarity`) and upgraded `scripts/capture_eval_pack.ts` with Vite in-process `preview()`, shared `scripts/playthrough_nav.ts`, and mini-game shots (`hyp_004_before`)
-- [x] `IMPLEMENT` — Redesigned `buildMusicalConchMesh` pearlescent rolled porcelain lip rim + recessed dark-plum cavity (`conchMelody3D.ts`), refined camera targets across `ConchMelody3D`, `Connect4Game3D`, and `BeachVolleyball3D`, and added projection + aperture ordering unit tests (`minigameFraming.test.ts`)
-- [x] `VERIFY_TIER_A` — 92/92 unit tests (`94.41%` stmts, `88.63%` branches), lint, format, prod-bundle clean, 7/7 Playwright E2E, `107` board / `154-155` FP draws, `0` WebGL leaks, `7/7` deep playthrough stations passed, `46.4%-61.0%` mini-game pixel diff, promoted `metrics/baseline.json`
-- [x] `EVALUATE_TIER_B` — Independent position-swapped Blind Multimodal Judge unanimously accepted `hyp_004` (`8.74` vs `6.84` / `+1.90` in R1; `8.28` vs `6.88` / `+1.40` in R2; `0` non-target regressions) + verified live mobile (`390x844`) & portrait (`1231x1274`) screenshots (`0px` overflow)
-- [x] `RATCHET` — Promoted scorecard, committed on `main`, appended `evolution/ledger.jsonl`, updated `evolution/state_digest.json` and `evolution/session_handoff.md`
+## Stage Checklist (Last Run: `run_005` / `hyp_005`)
+- [x] `OBSERVE` — Started `evolution:dashboard` (`:3100`), checked `get_latest_playtest_dump` + `list_playtest_dumps` (no unread dumps beyond #6), verified `IDLE` handoff (`mergesSinceDeepPlaythrough: 0`)
+- [x] `DIAGNOSE` — Audited `ShellShuffle3D`, `Connect4Game3D`, `BeachVolleyball3D`, `MinigameStationHud`, `MinimalGameHud`, and `useBeachGameControls`; identified `390x844` mobile HUD/ESC/banner collisions, ~180ms keydown-rebind drops on `[E]` prompts, instant coconut teleportation/linear swaps, and missing Connect-4 / Volleyball strike & drop feedback
+- [x] `HYPOTHESIZE` — Locked `hyp_005` (`tactile_juice` + `diegetic_clarity`) and added `mobile_volleyball_390x844` + `mobile_conch_390x844` to `scripts/capture_eval_pack.ts` (`hyp_005_before` baseline)
+- [x] `IMPLEMENT` — Refactored `useBeachGameControls` to ref-backed single listener; fixed `MinigameStationHud` & `MinimalGameHud` mobile `<640px` stacking/wrapping; added eased coconut reveal/hopping swaps in `ShellShuffle3D`, `getConnect4WinningCells` + drop preview/landing ripple/win pulse in `Connect4Game3D`, and Power Spike shock-ring/ball squash in `BeachVolleyball3D` + unit tests (`minigamePolish.test.ts`, `connect4Logic.test.ts`); eliminated `webgl-telemetry.spec.ts` `waveMesh`/Pause GPU warmup race
+- [x] `VERIFY_TIER_A` — `19` test files / `98` passed (`94.69%` stmts, `88.84%` branches), lint & prettier clean, prod-bundle clean, `7/7` Playwright E2E, `107` board / `155–158` FP draws, `0` WebGL leaks, `13/13` eval-pack shots (`5.44%–25.97%` target pixel diffs), promoted `metrics/baseline.json` (`-6.9ms` input p95, `10/10` hard gates `PASS`)
+- [x] `EVALUATE_TIER_B` — Independent position-swapped Blind Multimodal Judge unanimously accepted `hyp_005` (`8.68` vs `6.65` / `+2.03` in R1; `8.92` vs `6.85` / `+2.07` in R2; `0` non-target regressions)
+- [x] `RATCHET` — Promoted scorecard, appended `evolution/ledger.jsonl`, updated `evolution/state_digest.json` & `evolution/session_handoff.md`, committed on `main`
 
 ## Files Touched (Last Accepted Hypothesis)
-- `src/game/minigames/conchMelody3D.ts`, `src/game/minigames/connect4Game3D.ts`, `src/game/minigames/beachVolleyball3D.ts`, `src/game/minigames/minigameFraming.test.ts`
-- `src/game/scene/sceneTelemetry.ts`, `src/game/scene/beachScene3D.ts`
-- `scripts/playthrough_nav.ts`, `scripts/deep_playthrough.ts`, `scripts/capture_eval_pack.ts`, `package.json`
+- `src/hooks/useBeachGameControls.ts`, `src/components/MinimalGameHud.tsx`, `src/components/MinigameStationHud.tsx`
+- `src/game/minigames/connect4Logic.ts`, `src/game/minigames/connect4Logic.test.ts`, `src/game/minigames/connect4Game3D.ts`, `src/game/minigames/shellShuffle3D.ts`, `src/game/minigames/beachVolleyball3D.ts`, `src/game/minigames/minigamePolish.test.ts`
+- `e2e/webgl-telemetry.spec.ts`, `scripts/capture_eval_pack.ts`, `scripts/playthrough_nav.ts`
 - `metrics/baseline.json`, `metrics/history.jsonl`, `evolution/ledger.jsonl`, `evolution/state_digest.json`, `evolution/session_handoff.md`, `evolution/runtime_status.json`, `evolution/trace.jsonl`
 
 ## Open Blockers / Context Notes
-- Candidate gaps noticed during `run_004` diagnosis & mobile QA for `hyp_005+`:
-  - `useBeachGameControls.ts`: re-binding `window` `keydown` listener on `nearestInteractable` updates causes an ~180ms timing race when `[E]` is pressed on the frame a prompt appears.
-  - `tactile_juice`: `ShellShuffle3D` smooth coconut lift/drop & swap easing, `Connect4Game3D` winning 4-token glow/bounce pulse, and `BeachVolleyball3D` spike ball squash & sand puff.
-  - `diegetic_clarity` (`390x844` mobile): `MinigameStationHud.tsx` top score/ESC badge and bottom `Desktop recommended` toast overlap `controlsHint` on `390px` narrow portrait viewports.
+- Candidate gaps noted by Blind Judge & `run_005` visual audit for `hyp_006+`:
+  - `diegetic_clarity` (`390x844` narrow portrait): `ConchMelody3D` crops the outer pink & purple conches at narrow portrait aspect ratios (`aspect < 1`) — adaptive horizontal FOV (`aspect < 1` widening) would keep all 4 conches & Captain Squawk cleanly in frame on phones.
+  - `tactile_juice` / `visual_craft`: `BeachVolleyball3D` Power Spike `impactRing` (`0xfacc15`) blends softly into sunlit sand — shifting to higher-contrast coral-orange (`0xf97316`) / surf-cyan (`0x38bdf8`) outer ring (`0.32–0.46m`) will make strike timing pop more clearly against pale sand.
+  - `gameplay_depth`: Optional mobile touch controls or subtle sound/visual cue parity when exploring First-Person Cat on touch screens (`WASD` hint currently assumes keyboard).
 
 ## Next Immediate Step
-- Check `get_latest_playtest_dump` for any new human playtest notes, capture baseline eval pack, and start `run_005` targeting the highest-priority gap (`tactile_juice` or `diegetic_clarity`).
+- Check `get_latest_playtest_dump` for any new human playtest notes, inspect baseline eval pack, and start `run_006` targeting `diegetic_clarity` (`banditScore: 0.35`, weight `0.25`) or `gameplay_depth`.

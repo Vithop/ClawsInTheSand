@@ -57,7 +57,6 @@ async function navigateForMode(
   mode: CaptureMode
 ): Promise<void> {
   if (mode === 'title' || mode === 'board') return;
-  await enterFirstPerson(page);
 
   if (mode === 'fpGrandSandcastle') {
     await page.keyboard.down('KeyS');
@@ -163,6 +162,9 @@ async function captureShot(
   await page.waitForSelector('canvas', { timeout: 15_000 });
   await page.waitForTimeout(700);
 
+  if (mode !== 'title' && mode !== 'board') {
+    await enterFirstPerson(page);
+  }
   await navigateForMode(page, mode);
   const metrics = await readShotMetrics(page);
   const fileName = `${name}.png`;
@@ -189,6 +191,73 @@ async function captureShot(
       consoleErrors: errors.length,
     },
   };
+}
+
+async function captureMobileMinigameShots(
+  browser: Browser,
+  baseUrl: string,
+  outDir: string
+): Promise<{ shots: EvalShotResult[]; errors: number }> {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('pageerror', (e) => errors.push(String(e)));
+
+  await page.goto(`${baseUrl}/?autostart=1`, { waitUntil: 'domcontentloaded' });
+  await seedPageStorage(page, {
+    timeOfDay: 'sunny',
+    twoPlayerMode: false,
+    worldProgress: {
+      round1Completed: true,
+      discoveredFreeRoam: true,
+      runesCollected: ['sand'],
+      runesSocketed: [],
+      kittensFound: ['kitten_dunes'],
+      isKingOfTheBeach: false,
+      npcMemories: { buster: [], pinchy: [], chompers: [], squawk: [], barnacle: [] },
+    },
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('canvas', { timeout: 15_000 });
+  await page.waitForTimeout(700);
+  await enterFirstPerson(page);
+
+  const mobileShots: EvalShotResult[] = [];
+  await navigateForMode(page, 'mgVolleyball');
+  const m1 = await readShotMetrics(page);
+  await page.screenshot({ path: path.join(outDir, 'mobile_volleyball_390x844.png') });
+  mobileShots.push({
+    name: 'mobile_volleyball_390x844',
+    sky: 'sunny',
+    mode: 'minigame',
+    file: 'mobile_volleyball_390x844.png',
+    overflowPx: m1.overflowPx,
+    drawCalls: m1.drawCalls,
+    triangles: m1.triangles,
+    consoleErrors: errors.length,
+  });
+
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(550);
+  await navigateForMode(page, 'mgConchMelody');
+  const m2 = await readShotMetrics(page);
+  await page.screenshot({ path: path.join(outDir, 'mobile_conch_390x844.png') });
+  mobileShots.push({
+    name: 'mobile_conch_390x844',
+    sky: 'sunny',
+    mode: 'minigame',
+    file: 'mobile_conch_390x844.png',
+    overflowPx: m2.overflowPx,
+    drawCalls: m2.drawCalls,
+    triangles: m2.triangles,
+    consoleErrors: errors.length,
+  });
+
+  await context.close();
+  return { shots: mobileShots, errors: errors.length };
 }
 
 async function main(): Promise<void> {
@@ -231,6 +300,9 @@ async function main(): Promise<void> {
       totalConsoleErrors += errors;
       shots.push(shot);
     }
+    const mobileRes = await captureMobileMinigameShots(browser, baseUrl, outDir);
+    totalConsoleErrors += mobileRes.errors;
+    shots.push(...mobileRes.shots);
   } finally {
     await browser.close();
     await closePreviewServer(server);

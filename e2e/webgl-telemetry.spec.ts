@@ -66,15 +66,31 @@ test.describe('WebGL Telemetry & Memory Leak Gates', () => {
     const fpTelemetry = await page.evaluate(() => window.__CLAWS_TELEMETRY__!.getSnapshot());
     expect(fpTelemetry.render.calls).toBeLessThanOrEqual(175);
 
-    // 3. Multi-cycle FP -> Crouch -> Jump -> Pause -> Resume leak check (0 delta after warmup)
+    // 3. Multi-cycle FP -> Crouch -> Jump/Land -> Pause -> Resume leak check (0 delta after warmup)
     const runFpCycle = async () => {
       await page.keyboard.press('KeyC');
       await page.keyboard.press('Space');
-      await page.waitForTimeout(120);
+      await page.waitForTimeout(420);
+      const beforePauseFrame = await page.evaluate(
+        () => window.__CLAWS_TELEMETRY__?.getSnapshot().frameCount ?? 0
+      );
       await page.keyboard.press('Escape');
-      await page.waitForTimeout(120);
+      await expect(page.getByTestId('pause-resume-btn')).toBeVisible({ timeout: 5_000 });
+      await page.waitForFunction(
+        (n) => (window.__CLAWS_TELEMETRY__?.getSnapshot().frameCount ?? 0) >= n + 2,
+        beforePauseFrame,
+        { timeout: 5_000 }
+      );
+      const beforeResumeFrame = await page.evaluate(
+        () => window.__CLAWS_TELEMETRY__?.getSnapshot().frameCount ?? 0
+      );
       await page.keyboard.press('Escape');
-      await page.waitForTimeout(120);
+      await expect(page.getByTestId('pause-resume-btn')).toHaveCount(0);
+      await page.waitForFunction(
+        (n) => (window.__CLAWS_TELEMETRY__?.getSnapshot().frameCount ?? 0) >= n + 2,
+        beforeResumeFrame,
+        { timeout: 5_000 }
+      );
     };
     await runFpCycle(); // warmup upload
     const fpWarmMem = await page.evaluate(() => window.__CLAWS_TELEMETRY__!.getSnapshot().memory);
@@ -92,18 +108,29 @@ test.describe('WebGL Telemetry & Memory Leak Gates', () => {
       { timeout: 10_000 }
     );
 
-    // 4. Enable Turbo + 2P mode for fast, deterministic 3-round Board leak check
+    // 4. Enable Turbo + 2P mode and run 1 Tide-Wash/souvenir warmup round before 3 measured rounds
     await enableGameModes(page, { turbo: true, twoPlayer: true });
     let round1Memory = { geometries: 0, textures: 0 };
     let round3Memory = { geometries: 0, textures: 0 };
 
-    for (let round = 1; round <= 3; round++) {
+    for (let round = 0; round <= 3; round++) {
       await playDeterministicCatWinViaKeys(page);
       await expect(page.getByTestId('new-round-btn')).toBeVisible({ timeout: 25_000 });
+      if (round === 0) {
+        // Let winning celebration, Tide Wash waveMesh, and souvenir drop finish GPU upload cleanly.
+        await page.waitForTimeout(1000);
+      }
       await page.getByTestId('new-round-btn').click();
       await expect.poll(() => page.evaluate(() => document.body.dataset.state)).toBe('playing');
       await expect(page.getByTestId('cell-0')).toBeEnabled({ timeout: 10_000 });
-      await page.waitForTimeout(150);
+      const postResetFrame = await page.evaluate(
+        () => window.__CLAWS_TELEMETRY__?.getSnapshot().frameCount ?? 0
+      );
+      await page.waitForFunction(
+        (n) => (window.__CLAWS_TELEMETRY__?.getSnapshot().frameCount ?? 0) >= n + 2,
+        postResetFrame,
+        { timeout: 5_000 }
+      );
 
       const mem = await page.evaluate(() => window.__CLAWS_TELEMETRY__!.getSnapshot().memory);
       if (round === 1) round1Memory = mem;
