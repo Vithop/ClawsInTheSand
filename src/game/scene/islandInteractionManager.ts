@@ -29,6 +29,49 @@ export interface CameraGlideTarget {
   fov?: number;
 }
 
+const MINIGAME_PORTRAIT_REF_ASPECT = 1.12;
+const MIN_CLAMPED_ASPECT = 0.35;
+const MAX_MINIGAME_DOLLY_SCALE = 1.62;
+const MAX_MINIGAME_VFOV = 78;
+
+/**
+ * Adapts a desktop-calibrated mini-game camera target for portrait/narrow viewports
+ * by blending smooth radial dolly pullback with moderate FOV widening so wide props
+ * (all 4 conches + Squawk, 7 Connect-4 columns, 3 coconuts, court sidelines) fit unclipped.
+ */
+export function resolveResponsiveCameraTarget(
+  target: CameraGlideTarget,
+  aspect: number
+): CameraGlideTarget {
+  const baseFov = target.fov ?? 54;
+  if (!Number.isFinite(aspect) || aspect >= MINIGAME_PORTRAIT_REF_ASPECT) {
+    return {
+      position: target.position.clone(),
+      lookAt: target.lookAt.clone(),
+      fov: baseFov,
+    };
+  }
+
+  const clampedAspect = Math.max(MIN_CLAMPED_ASPECT, aspect);
+  const narrowRatio = MINIGAME_PORTRAIT_REF_ASPECT / clampedAspect;
+  const dollyScale = Math.min(MAX_MINIGAME_DOLLY_SCALE, Math.sqrt(narrowRatio));
+  const fovScale = narrowRatio / dollyScale;
+
+  const baseHalfTan = Math.tan(THREE.MathUtils.degToRad(baseFov / 2));
+  const nextFov = THREE.MathUtils.clamp(
+    THREE.MathUtils.radToDeg(2 * Math.atan(baseHalfTan * fovScale)),
+    baseFov,
+    MAX_MINIGAME_VFOV
+  );
+
+  const offset = target.position.clone().sub(target.lookAt).multiplyScalar(dollyScale);
+  return {
+    position: target.lookAt.clone().add(offset),
+    lookAt: target.lookAt.clone(),
+    fov: nextFov,
+  };
+}
+
 /**
  * Smoothly interpolates the camera between First-Person Cat POV and in-world 3D mini-game stations.
  */

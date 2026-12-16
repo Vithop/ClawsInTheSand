@@ -107,10 +107,10 @@ export class BeachVolleyball3D implements MinigameController {
     this.ballShadow.position.y = 0.025;
     this.group.add(this.ballShadow);
 
-    const impactGeo = new THREE.RingGeometry(0.24, 0.42, 24);
+    const impactGeo = new THREE.RingGeometry(0.32, 0.48, 24);
     impactGeo.rotateX(-Math.PI / 2);
     this.impactRingMat = new THREE.MeshBasicMaterial({
-      color: 0xfde047,
+      color: 0xf97316,
       transparent: true,
       opacity: 0,
       depthWrite: false,
@@ -197,7 +197,7 @@ export class BeachVolleyball3D implements MinigameController {
   private triggerImpactRing(x: number, z: number, power: boolean): void {
     this.impactRingPower = power;
     this.impactRingTimer = 0.34;
-    this.impactRingMat.color.setHex(power ? 0xfacc15 : 0xfef9c3);
+    this.impactRingMat.color.setHex(power ? 0xf97316 : 0x0ea5e9);
     this.impactRing.position.set(x, 0.035, z);
     this.impactRing.scale.setScalar(1);
     this.impactRing.visible = true;

@@ -438,9 +438,8 @@ export class BeachScene3D {
     this.viewportHeight = h;
     const aspect = w / (h || 1);
     this.camera.aspect = aspect;
-    if (this.cameraMode === 'board') {
-      this.camera.fov = computeResponsiveBoardFov(aspect);
-    }
+    if (this.cameraMode === 'board') this.camera.fov = computeResponsiveBoardFov(aspect);
+    else this.island.syncResponsiveCamera(this.camera);
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
   }

@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import { type IslandLandmarksHandle } from '../../threeJSAssets/environment/islandLandmarks';
 import { type RealmId } from '../worldProgress';
-import { type CameraGlideController } from '../scene/islandInteractionManager';
+import {
+  resolveResponsiveCameraTarget,
+  type CameraGlideController,
+} from '../scene/islandInteractionManager';
 import { BeachVolleyball3D } from './beachVolleyball3D';
 import { ConchMelody3D } from './conchMelody3D';
 import { Connect4Game3D } from './connect4Game3D';
@@ -65,9 +68,21 @@ export class MinigameStationManager {
     this.activeStation?.dispose();
     this.activeStation = station;
     station.start();
-    glide.startGlide(camera, station.getCameraTarget(), 0.55);
+    const target = resolveResponsiveCameraTarget(station.getCameraTarget(), camera.aspect);
+    glide.startGlide(camera, target, 0.55);
     this.onHudChange?.(station.getHudState());
     return true;
+  }
+
+  public syncResponsiveCamera(camera: THREE.PerspectiveCamera, glide: CameraGlideController): void {
+    if (!this.activeStation || glide.isGliding()) return;
+    const target = resolveResponsiveCameraTarget(
+      this.activeStation.getCameraTarget(),
+      camera.aspect
+    );
+    camera.position.copy(target.position);
+    camera.lookAt(target.lookAt);
+    camera.fov = target.fov ?? 54;
   }
 
   public exitStation(): void {

@@ -226,35 +226,35 @@ async function captureMobileMinigameShots(
   await enterFirstPerson(page);
 
   const mobileShots: EvalShotResult[] = [];
-  await navigateForMode(page, 'mgVolleyball');
-  const m1 = await readShotMetrics(page);
-  await page.screenshot({ path: path.join(outDir, 'mobile_volleyball_390x844.png') });
-  mobileShots.push({
-    name: 'mobile_volleyball_390x844',
-    sky: 'sunny',
-    mode: 'minigame',
-    file: 'mobile_volleyball_390x844.png',
-    overflowPx: m1.overflowPx,
-    drawCalls: m1.drawCalls,
-    triangles: m1.triangles,
-    consoleErrors: errors.length,
-  });
+  const mobilePlan: Array<[string, CaptureMode, boolean]> = [
+    ['mobile_volleyball_390x844', 'mgVolleyball', false],
+    ['mobile_conch_390x844', 'mgConchMelody', false],
+    ['mobile_connect4_390x844', 'mgConnect4', true],
+  ];
 
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(550);
-  await navigateForMode(page, 'mgConchMelody');
-  const m2 = await readShotMetrics(page);
-  await page.screenshot({ path: path.join(outDir, 'mobile_conch_390x844.png') });
-  mobileShots.push({
-    name: 'mobile_conch_390x844',
-    sky: 'sunny',
-    mode: 'minigame',
-    file: 'mobile_conch_390x844.png',
-    overflowPx: m2.overflowPx,
-    drawCalls: m2.drawCalls,
-    triangles: m2.triangles,
-    consoleErrors: errors.length,
-  });
+  for (let i = 0; i < mobilePlan.length; i++) {
+    const [shotName, mode, stepOffPierFirst] = mobilePlan[i];
+    if (i > 0) {
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(550);
+    }
+    if (stepOffPierFirst) {
+      await walkTo(page, -14.0, 7.6);
+    }
+    await navigateForMode(page, mode);
+    const metrics = await readShotMetrics(page);
+    await page.screenshot({ path: path.join(outDir, `${shotName}.png`) });
+    mobileShots.push({
+      name: shotName,
+      sky: 'sunny',
+      mode: 'minigame',
+      file: `${shotName}.png`,
+      overflowPx: metrics.overflowPx,
+      drawCalls: metrics.drawCalls,
+      triangles: metrics.triangles,
+      consoleErrors: errors.length,
+    });
+  }
 
   await context.close();
   return { shots: mobileShots, errors: errors.length };

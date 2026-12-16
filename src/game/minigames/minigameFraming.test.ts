@@ -1,20 +1,25 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { resolveResponsiveCameraTarget } from '../scene/islandInteractionManager';
 import { BeachVolleyball3D } from './beachVolleyball3D';
 import { ConchMelody3D } from './conchMelody3D';
 import { Connect4Game3D } from './connect4Game3D';
+import { ShellShuffle3D } from './shellShuffle3D';
 
 vi.mock('../../threeJSAssets/characters/taboon/taboonVolleyballAvatar', () => ({
   buildTaboonVolleyballAvatar: () => ({
     group: new THREE.Group(),
+    updateAnimation: vi.fn(),
+    setKittenCount: vi.fn(),
   }),
 }));
 
 function projectPoint(
   target: { position: THREE.Vector3; lookAt: THREE.Vector3; fov?: number },
-  worldPoint: THREE.Vector3
+  worldPoint: THREE.Vector3,
+  aspect = 16 / 9
 ): THREE.Vector3 {
-  const cam = new THREE.PerspectiveCamera(target.fov ?? 52, 16 / 9, 0.1, 120);
+  const cam = new THREE.PerspectiveCamera(target.fov ?? 52, aspect, 0.1, 120);
   cam.position.copy(target.position);
   cam.lookAt(target.lookAt);
   cam.updateMatrixWorld();
@@ -117,5 +122,107 @@ describe('Mini-game 3D camera framing & craft guarantees', () => {
     expect(cpuFeetNdc.y).toBeLessThan(0.62);
     expect(leftCornerNdc.x).toBeGreaterThan(-0.92);
     expect(rightCornerNdc.x).toBeLessThan(0.92);
+  });
+
+  it('keeps desktop 16:9 mini-game cameras unchanged and fits all 4 mini-games cleanly inside 390x844 phones', () => {
+    const mobileAspect = 390 / 844;
+    const scene = new THREE.Scene();
+
+    const skyStationPos = new THREE.Vector3(-14.0, 0, 5.5);
+    const conchBase = new ConchMelody3D(
+      scene,
+      skyStationPos,
+      () => {},
+      () => {}
+    ).getCameraTarget();
+    const conchDesktop = resolveResponsiveCameraTarget(conchBase, 16 / 9);
+    expect(conchDesktop.fov).toBe(conchBase.fov);
+    expect(conchDesktop.position.distanceTo(conchBase.position)).toBeLessThan(1e-6);
+
+    const conchPhone = resolveResponsiveCameraTarget(conchBase, mobileAspect);
+    const leftConchNdc = projectPoint(
+      conchPhone,
+      new THREE.Vector3(skyStationPos.x - 0.98, 0.59, skyStationPos.z - 0.85),
+      mobileAspect
+    );
+    const squawkNdc = projectPoint(
+      conchPhone,
+      new THREE.Vector3(skyStationPos.x + 0.92, 1.5, skyStationPos.z - 0.15),
+      mobileAspect
+    );
+    expect(leftConchNdc.x).toBeGreaterThan(-0.95);
+    expect(squawkNdc.x).toBeLessThan(0.95);
+
+    const deepPos = new THREE.Vector3(17.5, 0, 2.0);
+    const c4Phone = resolveResponsiveCameraTarget(
+      new Connect4Game3D(
+        scene,
+        deepPos,
+        () => {},
+        () => {}
+      ).getCameraTarget(),
+      mobileAspect
+    );
+    const rackLeft = projectPoint(
+      c4Phone,
+      new THREE.Vector3(deepPos.x + 0.65 - 1.24, 1.0, deepPos.z + 2.95),
+      mobileAspect
+    );
+    const rackRight = projectPoint(
+      c4Phone,
+      new THREE.Vector3(deepPos.x + 0.65 + 1.24, 1.0, deepPos.z + 2.95),
+      mobileAspect
+    );
+    expect(rackLeft.x).toBeGreaterThan(-0.95);
+    expect(rackRight.x).toBeLessThan(0.95);
+
+    const pavilionPos = new THREE.Vector3(6.0, 0, -2.0);
+    const shufflePhone = resolveResponsiveCameraTarget(
+      new ShellShuffle3D(
+        scene,
+        pavilionPos,
+        () => {},
+        () => {}
+      ).getCameraTarget(),
+      mobileAspect
+    );
+    const coconutLeft = projectPoint(
+      shufflePhone,
+      new THREE.Vector3(pavilionPos.x - 0.96, 0.58, pavilionPos.z),
+      mobileAspect
+    );
+    const coconutRight = projectPoint(
+      shufflePhone,
+      new THREE.Vector3(pavilionPos.x + 0.96, 0.58, pavilionPos.z),
+      mobileAspect
+    );
+    expect(coconutLeft.x).toBeGreaterThan(-0.95);
+    expect(coconutRight.x).toBeLessThan(0.95);
+
+    const surfPos = new THREE.Vector3(-11.5, 0, -0.6);
+    const volleyPhone = resolveResponsiveCameraTarget(
+      new BeachVolleyball3D(
+        scene,
+        surfPos,
+        new THREE.Group(),
+        new THREE.Group(),
+        () => 0,
+        () => {},
+        () => {}
+      ).getCameraTarget(),
+      mobileAspect
+    );
+    const sidelineLeft = projectPoint(
+      volleyPhone,
+      new THREE.Vector3(surfPos.x - 2.08, 0, surfPos.z + 2.22),
+      mobileAspect
+    );
+    const sidelineRight = projectPoint(
+      volleyPhone,
+      new THREE.Vector3(surfPos.x + 2.08, 0, surfPos.z + 2.22),
+      mobileAspect
+    );
+    expect(sidelineLeft.x).toBeGreaterThan(-0.96);
+    expect(sidelineRight.x).toBeLessThan(0.96);
   });
 });

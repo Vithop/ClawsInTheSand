@@ -1,12 +1,12 @@
 {
-  "runId": "run_005",
+  "runId": "run_006",
   "status": "COMPLETED",
   "currentStage": "RATCHET",
-  "activeHypothesisId": "hyp_005",
-  "startedAt": "2026-12-15T17:08:19.222Z",
-  "updatedAt": "2026-12-15T17:59:44.204Z",
+  "activeHypothesisId": "hyp_006",
+  "startedAt": "2026-12-16T15:53:26.997Z",
+  "updatedAt": "2026-12-16T16:24:51.500Z",
   "budget": {
-    "elapsedMinutes": 52,
+    "elapsedMinutes": 31,
     "softWindowMinutes": 60,
     "hardCutoffMinutes": 120,
     "dailyUsagePct": 5,
@@ -19,32 +19,32 @@
       "role": "Observer / Eval Pack",
       "model": "none",
       "state": "done",
-      "currentTask": "Verified no unread playtest dumps beyond #6 and inspected prior pack baselines",
-      "updatedAt": "2026-12-15T17:08:30.142Z"
+      "currentTask": "Verified no unread playtest dumps beyond #6 and inspected hyp_005 eval pack",
+      "updatedAt": "2026-12-16T15:53:44.382Z"
     },
     {
       "id": "critic",
       "role": "Critic Director",
       "model": "pro",
       "state": "done",
-      "currentTask": "Locked hyp_005 (tactile_juice + diegetic_clarity): Shell Shuffle/Connect-4/Volleyball juice, zero-drop [E] input, mobile 390x844 HUD fixes",
-      "updatedAt": "2026-12-15T17:09:47.204Z"
+      "currentTask": "Locked hyp_006 (diegetic_clarity + visual_craft): responsive narrow-portrait mini-game dolly/FOV framing across all 4 mini-games + high-contrast Volleyball shock-ring",
+      "updatedAt": "2026-12-16T15:55:14.447Z"
     },
     {
       "id": "builder",
       "role": "Builder",
       "model": "pro",
       "state": "done",
-      "currentTask": "Implemented Shell Shuffle easing, Connect-4 drop preview/ripple/win pulse, Volleyball spike ring/squash, mobile HUD separation & zero-drop [E] input",
-      "updatedAt": "2026-12-15T17:15:34.176Z"
+      "currentTask": "Implemented unified resolveResponsiveCameraTarget for narrow portrait viewports + vivid coral/cyan Volleyball shock-ring & unit tests",
+      "updatedAt": "2026-12-16T16:00:17.940Z"
     },
     {
       "id": "verifier",
       "role": "Deterministic Verifier",
       "model": "none",
       "state": "done",
-      "currentTask": "All Tier A gates passed (lint, format, 98/98 unit tests at 94.69% stmts, 7/7 E2E, 13/13 eval-pack with 0 leaks/errors)",
-      "updatedAt": "2026-12-15T17:58:16.302Z"
+      "currentTask": "All Tier A gates passed (99/99 unit tests, 7/7 E2E, prod-bundle clean, 14/14 eval-pack with 0 leaks/errors and 40%-64% portrait diffs)",
+      "updatedAt": "2026-12-16T16:11:17.264Z"
     },
     {
       "id": "explorer",
@@ -58,8 +58,8 @@
       "role": "Blind Multimodal Judge",
       "model": "flash",
       "state": "done",
-      "currentTask": "Unanimous swapped ACCEPT: +2.03 R1 (8.68 vs 6.65) & +2.07 R2 (8.92 vs 6.85), 0 regressions",
-      "updatedAt": "2026-12-15T17:59:44.199Z"
+      "currentTask": "Blind Multimodal Judge unanimous ACCEPT (+2.50 R1, +2.98 R2, 0 desktop regressions)",
+      "updatedAt": "2026-12-16T16:24:51.496Z"
     }
   ]
 }

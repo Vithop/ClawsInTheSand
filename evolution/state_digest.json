@@ -1,15 +1,15 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-15T18:00:00.000Z",
-  "acceptedCount": 5,
+  "updatedAt": "2026-12-16T16:25:00.000Z",
+  "acceptedCount": 6,
   "rejectedCount": 0,
   "consecutiveRejections": 0,
-  "mergesSinceDeepPlaythrough": 1,
+  "mergesSinceDeepPlaythrough": 2,
   "lastDeepPlaythroughSha": "39769f0",
   "pillars": {
     "visual_craft": { "weight": 0.3, "banditScore": 0.578, "humanPositive": 0, "humanNegative": 0 },
     "tactile_juice": { "weight": 0.25, "banditScore": 0.578, "humanPositive": 0, "humanNegative": 0 },
-    "diegetic_clarity": { "weight": 0.25, "banditScore": 0.35, "humanPositive": 0, "humanNegative": 0 },
+    "diegetic_clarity": { "weight": 0.25, "banditScore": 0.578, "humanPositive": 0, "humanNegative": 0 },
     "gameplay_depth": { "weight": 0.2, "banditScore": 0.35, "humanPositive": 0, "humanNegative": 0 }
   },
   "recentOutcomes": [
@@ -36,6 +36,12 @@
       "pillar": "tactile_juice",
       "accepted": true,
       "summary": "Eliminated 390x844 mobile MinigameStationHud/ESC & controls overlaps, made [E] global keydown ref-stable (-6.9ms input p95), and added Shell Shuffle eased lift/hop swaps, Connect-4 drop preview & landing ripple/win pulse, plus Volleyball Power Spike shock-ring & ball squash (unanimous swapped Judge ACCEPT: +2.03 R1, +2.07 R2)"
+    },
+    {
+      "hypothesisId": "hyp_006",
+      "pillar": "diegetic_clarity",
+      "accepted": true,
+      "summary": "Added responsive narrow-portrait camera dolly & FOV adaptation via resolveResponsiveCameraTarget across Conch Melody, Connect-4, Shell Shuffle, and Beach Volleyball plus dynamic resize syncing, high-contrast coral/cyan Volleyball shock-ring, and 390x844 mobile Connect-4 eval coverage (unanimous swapped Judge ACCEPT: +2.50 R1, +2.98 R2)"
     }
   ],
   "activeAntiPatterns": [],

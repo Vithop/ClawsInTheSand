@@ -64,6 +64,10 @@ export class IslandRuntimeController {
     return this.minigames.startStation(realmId, camera, this.cameraGlide);
   }
 
+  public syncResponsiveCamera(camera: THREE.PerspectiveCamera): void {
+    this.minigames.syncResponsiveCamera(camera, this.cameraGlide);
+  }
+
   public exitMinigame(
     camera?: THREE.PerspectiveCamera,
     fpCat?: {
