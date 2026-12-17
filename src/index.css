@@ -1,0 +1,142 @@
+@import 'tailwindcss';
+
+:root {
+  --sand-groove-dark: rgba(68, 34, 8, 0.72);
+  --sand-groove-core: #5f3612;
+  --sand-groove-deep: #3e1e08;
+  --sand-bevel-light: rgba(255, 246, 214, 0.85);
+  --sand-surface-warm: #eed096;
+  --sand-accent-claw: #ea580c;
+  --tide-foam-bright: #ffffff;
+  --tide-shallow: #22d3ee;
+  --tide-swell: #0ea5e9;
+}
+
+[data-sky='starlight'] {
+  --sand-groove-dark: rgba(15, 23, 42, 0.85);
+  --sand-groove-core: #e2e8f0;
+  --sand-groove-deep: #f1f5f9;
+  --sand-bevel-light: rgba(224, 242, 254, 0.65);
+  --sand-accent-claw: #38bdf8;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  touch-action: manipulation;
+}
+
+.font-sand-title {
+  font-family: 'Architects Daughter', cursive, sans-serif;
+  letter-spacing: 0.02em;
+}
+
+.font-sand-hand {
+  font-family: 'Patrick Hand', cursive, sans-serif;
+}
+
+/* 3-Layer Hand-Carved Sand CSS Embossing */
+.sand-carved-text {
+  color: var(--sand-groove-core);
+  text-shadow:
+    -1px -2px 2px var(--sand-groove-dark),
+    0 0 1px var(--sand-groove-deep),
+    1.5px 2px 0 var(--sand-bevel-light);
+}
+
+.sand-carved-title {
+  color: var(--sand-groove-deep);
+  text-shadow:
+    -1.5px -2.5px 2.5px var(--sand-groove-dark),
+    0 1px 1px var(--sand-groove-dark),
+    2px 2.5px 0 var(--sand-bevel-light);
+}
+
+.sand-carved-pill {
+  background-color: rgba(248, 224, 171, 0.92);
+  color: var(--sand-groove-deep);
+  border: 2px solid rgba(95, 54, 18, 0.48);
+  box-shadow:
+    inset 1px 2px 3px rgba(68, 34, 8, 0.25),
+    1.5px 2px 0 var(--sand-bevel-light);
+}
+
+[data-sky='starlight'] .sand-carved-pill {
+  background-color: rgba(15, 23, 42, 0.88);
+  color: #e0f2fe;
+  border-color: rgba(56, 189, 248, 0.55);
+  box-shadow:
+    inset 1px 2px 3px rgba(2, 6, 23, 0.65),
+    1.5px 2px 0 rgba(56, 189, 248, 0.3);
+}
+
+/* Frothy 0.56s Ocean Tide-Wipe Menu Transition */
+@keyframes tide-wipe-sweep {
+  0% {
+    transform: translate3d(0, -110%, 0);
+    opacity: 0.95;
+  }
+  45% {
+    transform: translate3d(0, 0%, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 115%, 0);
+    opacity: 0;
+  }
+}
+
+.animate-tide-wipe {
+  animation: tide-wipe-sweep 0.56s cubic-bezier(0.45, 0.05, 0.55, 0.95) forwards;
+}
+
+/* Silly Lounging Kitten Idle Keyframes */
+@keyframes kitten-loaf-breathe {
+  0%,
+  100% {
+    transform: scaleY(1) translateY(0);
+  }
+  50% {
+    transform: scaleY(1.04) translateY(-1px);
+  }
+}
+
+@keyframes kitten-tail-swish {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(12deg);
+  }
+}
+
+.animate-kitten-breathe {
+  animation: kitten-loaf-breathe 2.6s ease-in-out infinite;
+}
+
+.animate-kitten-tail {
+  transform-origin: center bottom;
+  animation: kitten-tail-swish 1.9s ease-in-out infinite;
+}
+
+/* WCAG 2.1 AA Focus Visibility */
+:focus-visible {
+  outline: 3px solid var(--sand-accent-claw);
+  outline-offset: 2px;
+}
+
+/* Strict Reduced-Motion Compliance */
+@media (prefers-reduced-motion: reduce) {
+  .animate-tide-wipe,
+  .animate-kitten-breathe,
+  .animate-kitten-tail {
+    animation: none !important;
+    transition: none !important;
+  }
+}

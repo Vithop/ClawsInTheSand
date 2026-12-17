@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build & packaging outputs
+dist/
+dist-itch/
+*.zip
+
+# Test & coverage artifacts
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Local debug & ad-hoc dumps
+playtest-dumps/
+screenshots/
+tester_*.png
+*.log
+.DS_Store
+Thumbs.db
+
+# Environment files
+.env
+.env.local
+.env.*.local
