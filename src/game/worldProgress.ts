@@ -241,3 +241,54 @@ export function recordNpcMemory(
     },
   };
 }
+
+export interface IslandQuestGuide {
+  runesCollected: number;
+  runesSocketed: number;
+  runesTotal: number;
+  kittensFound: number;
+  kittensTotal: number;
+  unsocketedCount: number;
+  nextRealm: RealmId | null;
+  nextLabel: string;
+}
+
+const REALM_LOCATION_HINT: Record<RealmId, string> = {
+  sand: 'Buster · Cove Board',
+  castle: 'Pinchy · East Pavilion',
+  surf: 'Sammy & Pip · West Surf',
+  sky: 'Squawk · West Pier',
+  deep: 'Barnacle · Tide Pools',
+};
+
+/**
+ * Returns deterministic next-step island progression guidance for the exploration HUD and NPCs.
+ */
+export function getIslandQuestGuide(state: WorldProgressState): IslandQuestGuide {
+  const unsocketed = getUnsocketedRunes(state);
+  const remainingRealms = ALL_REALMS.filter((r) => !state.runesCollected.includes(r));
+  const nextRealm = remainingRealms[0] ?? null;
+  const remainingKittens = ALL_KITTENS.length - state.kittensFound.length;
+
+  let nextLabel = 'King of the Beach!';
+  if (!state.isKingOfTheBeach) {
+    if (unsocketed.length > 0 && remainingRealms.length === 0) {
+      nextLabel = `Socket ${unsocketed.length} Rune(s) · Shrine (SE)`;
+    } else if (nextRealm) {
+      nextLabel = REALM_LOCATION_HINT[nextRealm];
+    } else if (remainingKittens > 0) {
+      nextLabel = `Find ${remainingKittens} Kitten(s)`;
+    }
+  }
+
+  return {
+    runesCollected: state.runesCollected.length,
+    runesSocketed: state.runesSocketed.length,
+    runesTotal: ALL_REALMS.length,
+    kittensFound: state.kittensFound.length,
+    kittensTotal: ALL_KITTENS.length,
+    unsocketedCount: unsocketed.length,
+    nextRealm,
+    nextLabel,
+  };
+}

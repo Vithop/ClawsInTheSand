@@ -3,7 +3,7 @@ import { type Player } from '../game/ticTacToe';
 import { type GameOutcome } from '../game/roundStateMachine';
 import { type CameraMode } from '../game/scene/beachScene3D';
 import { type FpPostureState } from '../game/fpMovementPhysics';
-import { FEEDBACK_URL, type WorldProgressState } from '../game/worldProgress';
+import { FEEDBACK_URL, getIslandQuestGuide, type WorldProgressState } from '../game/worldProgress';
 import { type FpGamepadHandlers } from '../hooks/useFpGamepadHandlers';
 import { DevClearStateButton } from './DevClearStateButton';
 import { LoungingKittensCorner } from './LoungingKittensCorner';
@@ -121,6 +121,12 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
     !activeMinigameId &&
     !hasModalOpen &&
     cameraMode === 'firstPersonCat';
+  const showQuestPill =
+    !photoMode &&
+    !activeMinigameId &&
+    cameraMode === 'firstPersonCat' &&
+    !worldProgress.isKingOfTheBeach;
+  const questGuide = showQuestPill ? getIslandQuestGuide(worldProgress) : null;
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-3 sm:p-4">
@@ -184,12 +190,10 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
           </div>
         )}
 
-        {/* Top-Right Cluster: Royal Crown & Cozy Lounging Kittens Corner */}
+        {/* Top-Right Cluster: Royal Crown, Exploration Quest Guide & Lounging Kittens Corner */}
         {!photoMode &&
           (worldProgress.isKingOfTheBeach ||
-            (cameraMode === 'firstPersonCat' &&
-              !activeMinigameId &&
-              worldProgress.kittensFound.length > 0)) && (
+            (cameraMode === 'firstPersonCat' && !activeMinigameId)) && (
             <div className="flex flex-col items-end gap-1.5">
               {worldProgress.isKingOfTheBeach && (
                 <div
@@ -215,12 +219,23 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
                   </a>
                 </div>
               )}
-              {cameraMode === 'firstPersonCat' && !activeMinigameId && (
-                <LoungingKittensCorner
-                  count={worldProgress.kittensFound.length}
-                  reducedMotion={reducedMotion}
-                />
+              {questGuide && (
+                <div
+                  data-testid="fp-quest-pill"
+                  className="rounded-full bg-amber-50/90 border border-amber-400/75 px-3 py-1 text-[11px] sm:text-xs font-bold text-amber-950 shadow-md max-w-[238px] sm:max-w-xs truncate"
+                >
+                  🧭 {questGuide.runesCollected}/{questGuide.runesTotal} Runes ·{' '}
+                  {questGuide.nextLabel}
+                </div>
               )}
+              {cameraMode === 'firstPersonCat' &&
+                !activeMinigameId &&
+                worldProgress.kittensFound.length > 0 && (
+                  <LoungingKittensCorner
+                    count={worldProgress.kittensFound.length}
+                    reducedMotion={reducedMotion}
+                  />
+                )}
             </div>
           )}
       </div>

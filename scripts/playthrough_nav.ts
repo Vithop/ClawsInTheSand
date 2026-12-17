@@ -20,7 +20,9 @@ export async function readNavState(page: Page): Promise<NavState> {
       }
     ).__CLAWS_TELEMETRY__?.getSnapshot();
     const prompt =
-      document.querySelector('[data-testid="fp-interact-prompt"]')?.textContent ?? null;
+      document.querySelector('[data-testid="fp-interact-prompt"]')?.textContent ??
+      document.querySelector('[data-testid="mobile-interact-btn"]')?.getAttribute('aria-label') ??
+      null;
     return { pos: snap?.playerPos ?? null, prompt };
   });
 }

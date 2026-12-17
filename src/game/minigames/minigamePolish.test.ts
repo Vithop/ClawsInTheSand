@@ -1,13 +1,15 @@
 // @vitest-environment happy-dom
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { MinimalGameHud } from '../../components/MinimalGameHud';
 import { MinigameStationHud } from '../../components/MinigameStationHud';
+import { NpcDialogueModal } from '../../components/NpcDialogueModal';
 import { useBeachGameControls } from '../../hooks/useBeachGameControls';
-import { createInitialWorldProgress } from '../worldProgress';
+import { collectRune, createInitialWorldProgress } from '../worldProgress';
 import { BeachVolleyball3D } from './beachVolleyball3D';
+import { ConchMelody3D, generateConchSequence } from './conchMelody3D';
 import { Connect4Game3D } from './connect4Game3D';
 import {
   ShellShuffle3D,
@@ -30,6 +32,7 @@ vi.mock('../../audio/soundEffects', () => ({
     playRuneChime: vi.fn(),
     playBallBounce: vi.fn(),
     playPawScrape: vi.fn(),
+    playConchNote: vi.fn(),
   },
 }));
 
@@ -108,9 +111,8 @@ describe('Mini-game tactile juice, mobile HUD separation & zero-drop controls', 
     );
     volley.start();
     volley.handleKeyDown(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }));
-    volley.update(0.05, 0.05);
 
-    const visibleRings: THREE.Mesh[] = [];
+    const immediateRings: THREE.Mesh[] = [];
     scene.traverse((obj) => {
       if (
         obj instanceof THREE.Mesh &&
@@ -118,12 +120,43 @@ describe('Mini-game tactile juice, mobile HUD separation & zero-drop controls', 
         obj.visible &&
         obj.position.y > 0.03
       ) {
-        visibleRings.push(obj);
+        immediateRings.push(obj);
       }
     });
-    expect(visibleRings.length).toBe(1);
-    expect(visibleRings[0].scale.x).toBeGreaterThan(1.0);
+    expect(immediateRings.length).toBe(1);
+    expect((immediateRings[0].material as THREE.MeshBasicMaterial).opacity).toBeGreaterThan(0.85);
+
+    volley.update(0.05, 0.05);
+    expect(immediateRings[0].scale.x).toBeGreaterThan(1.0);
     volley.dispose();
+  });
+
+  it('reports Sand Tie draw status cleanly when Connect4Game3D fills without 4-in-a-row', () => {
+    const scene = new THREE.Scene();
+    const connect4 = new Connect4Game3D(
+      scene,
+      new THREE.Vector3(17.5, 0, 2),
+      () => {},
+      () => {}
+    );
+    connect4.start();
+    const internal = connect4 as unknown as {
+      board: ('cat' | 'turtle' | null)[][];
+    };
+    // Fill every row except top of col 0 in a verified zero-4-in-a-row draw pattern
+    internal.board = [
+      ['cat', 'turtle', 'cat', 'turtle', 'cat', 'turtle', 'cat'],
+      ['cat', 'turtle', 'cat', 'turtle', 'cat', 'turtle', 'cat'],
+      ['turtle', 'cat', 'turtle', 'cat', 'turtle', 'cat', 'turtle'],
+      ['turtle', 'cat', 'turtle', 'cat', 'turtle', 'cat', 'turtle'],
+      ['cat', 'turtle', 'cat', 'turtle', 'cat', 'turtle', 'cat'],
+      [null, 'turtle', 'cat', 'turtle', 'cat', 'turtle', 'cat'],
+    ];
+    connect4.handleAction('col-0');
+    const hud = connect4.getHudState();
+    expect(hud.status).toBe('draw');
+    expect(hud.subtitle).toContain('Sand Tie');
+    connect4.dispose();
   });
 
   it('keeps mobile MinigameStationHud clear of corner ESC pill and hides desktop notice during mini-games', () => {
@@ -221,5 +254,95 @@ describe('Mini-game tactile juice, mobile HUD separation & zero-drop controls', 
     unmount();
     addSpy.mockRestore();
     removeSpy.mockRestore();
+  });
+
+  it('supports ConchMelody3D 2-heart grace, single per-round [R] Replay, and non-repetitive melodies', () => {
+    const constantZeroSeq = generateConchSequence(6, () => 0);
+    for (let i = 2; i < constantZeroSeq.length; i++) {
+      expect(
+        constantZeroSeq[i] === constantZeroSeq[i - 1] &&
+          constantZeroSeq[i - 1] === constantZeroSeq[i - 2]
+      ).toBe(false);
+    }
+
+    const scene = new THREE.Scene();
+    const conch = new ConchMelody3D(
+      scene,
+      new THREE.Vector3(-14, 0, 5.5),
+      () => {},
+      () => {}
+    );
+    conch.start();
+    expect(conch.getHudState().scoreLabel).toContain('❤️❤️');
+
+    // Advance through initial lead-in + 3 notes of round 1 into listening phase
+    for (let i = 0; i < 20; i++) conch.update(0.25);
+    const listeningHud = conch.getHudState();
+    expect(listeningHud.actionButtons?.some((b) => b.id === 'encore')).toBe(true);
+
+    // Triggering [R] Replay replays once and removes the encore button for that round
+    conch.handleKeyDown(new KeyboardEvent('keydown', { key: 'r' }));
+    expect(conch.getHudState().actionButtons).toBeUndefined();
+    for (let i = 0; i < 20; i++) conch.update(0.25);
+    expect(conch.getHudState().actionButtons?.some((b) => b.id === 'encore')).toBe(false);
+
+    // Find the wrong note by peeking what fails on note-0 vs note-1 cleanly
+    const seq = (conch as unknown as { sequence: number[] }).sequence;
+    const wrong = (seq[0] + 1) % 4;
+    conch.handleAction(`note-${wrong}`);
+    // First mistake spends 1 heart and replays rather than instant loss
+    expect(conch.getHudState().status).toBe('playing');
+    expect(conch.getHudState().scoreLabel).toContain('❤️🤍');
+
+    for (let i = 0; i < 20; i++) conch.update(0.25);
+    conch.handleAction(`note-${wrong}`);
+    expect(conch.getHudState().status).toBe('lost');
+    conch.dispose();
+  });
+
+  it('renders FP quest progress pill in exploration and quick-ask story chips in NpcDialogueModal', () => {
+    const wp = collectRune(createInitialWorldProgress(), 'sand');
+    render(
+      React.createElement(
+        React.Fragment,
+        null,
+        React.createElement(MinimalGameHud, {
+          cameraMode: 'firstPersonCat',
+          turn: 'cat',
+          gameOutcome: 'playing',
+          isAiThinking: false,
+          twoPlayerMode: false,
+          catScore: 1,
+          dogScore: 0,
+          ties: 0,
+          photoMode: false,
+          worldProgress: wp,
+          interactionPrompt: null,
+          bannerNotice: null,
+          activeMinigameId: null,
+          onOpenPauseMenu: vi.fn(),
+          onToggleCameraMode: vi.fn(),
+          onNextRound: vi.fn(),
+          onRequestHint: vi.fn(),
+        }),
+        React.createElement(NpcDialogueModal, {
+          npcId: 'pinchy',
+          worldProgress: wp,
+          timeOfDay: 'sunny',
+          onSendMemory: vi.fn(),
+          onPlayMinigame: vi.fn(),
+          onClose: vi.fn(),
+        })
+      )
+    );
+
+    const questPill = screen.getByTestId('fp-quest-pill');
+    expect(questPill.textContent).toContain('1/5 Runes');
+    expect(questPill.textContent).toContain('Pinchy');
+
+    const tipChip = screen.getByTestId('npc-quick-tip');
+    expect(tipChip.textContent).toContain('Strategy Tip');
+    fireEvent.click(tipChip);
+    expect(screen.getByText('Give me a tip to win!')).toBeTruthy();
   });
 });

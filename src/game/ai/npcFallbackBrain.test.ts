@@ -51,4 +51,17 @@ describe('NPC AI personas & fallback brain', () => {
       'Thank you for a great'
     );
   });
+
+  it('provides tailored mini-game strategy tips and dynamic quest guidance', () => {
+    const base = collectRune(createInitialWorldProgress(), 'sand');
+    expect(generateFallbackNpcReply('squawk', 'give me a strategy tip', base, 'sunny')).toContain(
+      'Replay [R]'
+    );
+    expect(generateFallbackNpcReply('chompers', 'any trick to win?', base, 'sunny')).toContain(
+      'Power Spike'
+    );
+    expect(generateFallbackNpcReply('pinchy', 'where should I go next?', base, 'sunny')).toContain(
+      'Pinchy'
+    );
+  });
 });

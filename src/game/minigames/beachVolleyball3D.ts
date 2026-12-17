@@ -60,6 +60,8 @@ export class BeachVolleyball3D implements MinigameController {
   private flightTargetZ = PLAYER_Z;
   private lastHitter: 'cat' | 'cpu' = 'cpu';
   private rallySpeedBoost = 1.0;
+  private rallyCount = 0;
+  private bestRally = 0;
 
   private readonly heldKeys = new Set<string>();
   private readonly onWin: () => void;
@@ -107,17 +109,17 @@ export class BeachVolleyball3D implements MinigameController {
     this.ballShadow.position.y = 0.025;
     this.group.add(this.ballShadow);
 
-    const impactGeo = new THREE.RingGeometry(0.32, 0.48, 24);
+    const impactGeo = new THREE.RingGeometry(0.32, 0.52, 24);
     impactGeo.rotateX(-Math.PI / 2);
     this.impactRingMat = new THREE.MeshBasicMaterial({
-      color: 0xf97316,
+      color: 0xea580c,
       transparent: true,
       opacity: 0,
       depthWrite: false,
       side: THREE.DoubleSide,
     });
     this.impactRing = new THREE.Mesh(impactGeo, this.impactRingMat);
-    this.impactRing.position.y = 0.035;
+    this.impactRing.position.y = 0.045;
     this.impactRing.visible = false;
     this.group.add(this.impactRing);
 
@@ -139,19 +141,20 @@ export class BeachVolleyball3D implements MinigameController {
   }
 
   public getHudState(): MinigameHudState {
+    const rallySuffix = this.rallyCount >= 2 ? ` · 🔥 x${this.rallyCount}` : '';
     return {
       realmId: this.realmId,
       title: 'Surf Realm — Volleyball Pong',
       subtitle:
         this.status === 'won'
-          ? 'Sammy & Pip cheer! You won the Azure Surf Rune!'
+          ? `Sammy & Pip cheer! Won the Azure Surf Rune! (Best Rally: ${this.bestRally})`
           : this.status === 'lost'
-            ? 'Sammy the Seal & Pip the Mouse took the set!'
+            ? `Sammy & Pip took the set! (Best Rally: ${this.bestRally})`
             : this.statusNote,
       controlsHint:
         'Hold [A/D] or [←/→] Move · [Space]/Click Power Spike · Stay inside ropes · [Esc] Exit',
       status: this.status,
-      scoreLabel: `Taboon ${this.playerScore} – ${this.cpuScore} Sammy & Pip (to ${this.targetScore})`,
+      scoreLabel: `Taboon ${this.playerScore} – ${this.cpuScore} Sammy & Pip (to ${this.targetScore})${rallySuffix}`,
       actionButtons:
         this.status === 'playing'
           ? [
@@ -175,6 +178,8 @@ export class BeachVolleyball3D implements MinigameController {
     this.swatTimer = 0;
     this.impactRingTimer = 0;
     this.ballPopTimer = 0;
+    this.rallyCount = 0;
+    this.bestRally = 0;
     this.impactRing.visible = false;
     this.heldKeys.clear();
     this.taboon.setKittenCount(this.getCarriedKittenCount());
@@ -185,6 +190,7 @@ export class BeachVolleyball3D implements MinigameController {
   private queueServe(towardZ: 1 | -1, note: string): void {
     this.statusNote = note;
     this.servePauseTimer = 1.05;
+    this.rallyCount = 0;
     this.pendingServeDir = towardZ;
     this.ballX = 0;
     this.ballZ = towardZ > 0 ? -1.45 : 1.45;
@@ -197,8 +203,9 @@ export class BeachVolleyball3D implements MinigameController {
   private triggerImpactRing(x: number, z: number, power: boolean): void {
     this.impactRingPower = power;
     this.impactRingTimer = 0.34;
-    this.impactRingMat.color.setHex(power ? 0xf97316 : 0x0ea5e9);
-    this.impactRing.position.set(x, 0.035, z);
+    this.impactRingMat.color.setHex(power ? 0xea580c : 0x0284c7);
+    this.impactRingMat.opacity = power ? 0.94 : 0.76;
+    this.impactRing.position.set(x, 0.045, z);
     this.impactRing.scale.setScalar(1);
     this.impactRing.visible = true;
   }
@@ -384,6 +391,8 @@ export class BeachVolleyball3D implements MinigameController {
       const hitOffset = this.ballX - this.catX;
       if (Math.abs(hitOffset) <= CAT_HIT_HALF_WIDTH) {
         const isSpike = this.swatTimer > 0;
+        this.rallyCount++;
+        this.bestRally = Math.max(this.bestRally, this.rallyCount);
         this.rallySpeedBoost = Math.min(1.55, this.rallySpeedBoost + (isSpike ? 0.14 : 0.06));
         this.lastHitter = 'cat';
         this.flightStartZ = this.ballZ;
@@ -392,9 +401,14 @@ export class BeachVolleyball3D implements MinigameController {
         const normalizedOffset = hitOffset / CAT_HIT_HALF_WIDTH;
         this.ballVx = normalizedOffset * (isSpike ? 3.45 : 2.75) + this.catVelX * 0.16;
         this.ballVz = -(3.35 * this.rallySpeedBoost * (isSpike ? 1.18 : 1.0));
+        const kittens = this.getCarriedKittenCount();
+        const cheerNote =
+          kittens > 0 && (isSpike || this.rallyCount >= 3) ? ` ${kittens} kitten(s) cheer!` : '';
         this.statusNote = isSpike
-          ? '⚡ Claw Power Spike!'
-          : 'Nice volley! Aim past Sammy & Pip without hitting the ropes!';
+          ? `⚡ Claw Power Spike!${cheerNote}`
+          : this.rallyCount >= 3
+            ? `🔥 ${this.rallyCount}-hit Rally!${cheerNote}`
+            : 'Nice volley! Aim past Sammy & Pip without hitting the ropes!';
         this.ballPopTimer = 0.22;
         this.triggerImpactRing(this.ballX, PLAYER_Z, isSpike);
         soundManager.playBallBounce();
@@ -413,6 +427,8 @@ export class BeachVolleyball3D implements MinigameController {
     if (this.ballVz < 0 && this.ballZ <= CPU_Z + 0.25 && this.ballZ >= CPU_Z - 0.42) {
       const cpuOffset = this.ballX - this.cpuX;
       if (Math.abs(cpuOffset) <= CPU_HIT_HALF_WIDTH) {
+        this.rallyCount++;
+        this.bestRally = Math.max(this.bestRally, this.rallyCount);
         this.rallySpeedBoost = Math.min(1.5, this.rallySpeedBoost + 0.05);
         this.lastHitter = 'cpu';
         this.flightStartZ = this.ballZ;

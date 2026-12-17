@@ -1,12 +1,12 @@
 {
-  "runId": "run_006",
+  "runId": "run_007",
   "status": "COMPLETED",
   "currentStage": "RATCHET",
-  "activeHypothesisId": "hyp_006",
-  "startedAt": "2026-12-16T15:53:26.997Z",
-  "updatedAt": "2026-12-16T16:24:51.500Z",
+  "activeHypothesisId": "hyp_007",
+  "startedAt": "2026-12-17T16:14:39.317Z",
+  "updatedAt": "2026-12-17T16:53:34.624Z",
   "budget": {
-    "elapsedMinutes": 31,
+    "elapsedMinutes": 39,
     "softWindowMinutes": 60,
     "hardCutoffMinutes": 120,
     "dailyUsagePct": 5,
@@ -19,32 +19,32 @@
       "role": "Observer / Eval Pack",
       "model": "none",
       "state": "done",
-      "currentTask": "Verified no unread playtest dumps beyond #6 and inspected hyp_005 eval pack",
-      "updatedAt": "2026-12-16T15:53:44.382Z"
+      "currentTask": "Captured 16-shot hyp_007_before baseline pack (0 errors, 0 overflow)",
+      "updatedAt": "2026-12-17T16:23:56.536Z"
     },
     {
       "id": "critic",
       "role": "Critic Director",
       "model": "pro",
       "state": "done",
-      "currentTask": "Locked hyp_006 (diegetic_clarity + visual_craft): responsive narrow-portrait mini-game dolly/FOV framing across all 4 mini-games + high-contrast Volleyball shock-ring",
-      "updatedAt": "2026-12-16T15:55:14.447Z"
+      "currentTask": "Selected hyp_007 (gameplay_depth): island quest guidance, quick-ask NPC story/hint chips + compass-aware lore, Conch Melody 2-heart grace + Encore [R], Connect-4 tactical fork AI & draw state, Volleyball rally streak + kitten cheers + frame-1 impact ring",
+      "updatedAt": "2026-12-17T16:15:54.458Z"
     },
     {
       "id": "builder",
       "role": "Builder",
       "model": "pro",
       "state": "done",
-      "currentTask": "Implemented unified resolveResponsiveCameraTarget for narrow portrait viewports + vivid coral/cyan Volleyball shock-ring & unit tests",
-      "updatedAt": "2026-12-16T16:00:17.940Z"
+      "currentTask": "Implemented hyp_007 gameplay_depth upgrades across Conch Melody, Connect-4, Beach Volleyball, WorldProgress quest guide, NpcDialogueModal chips, and fallback lore + unit tests",
+      "updatedAt": "2026-12-17T16:25:51.108Z"
     },
     {
       "id": "verifier",
       "role": "Deterministic Verifier",
       "model": "none",
       "state": "done",
-      "currentTask": "All Tier A gates passed (99/99 unit tests, 7/7 E2E, prod-bundle clean, 14/14 eval-pack with 0 leaks/errors and 40%-64% portrait diffs)",
-      "updatedAt": "2026-12-16T16:11:17.264Z"
+      "currentTask": "All Tier A gates passed (107/107 unit tests, 7/7 E2E, prod-bundle clean, 16/16 eval-pack, 7/7 deep_playthrough 3/3 cadence, 0 errors/leaks/overflow)",
+      "updatedAt": "2026-12-17T16:38:48.254Z"
     },
     {
       "id": "explorer",
@@ -58,8 +58,8 @@
       "role": "Blind Multimodal Judge",
       "model": "flash",
       "state": "done",
-      "currentTask": "Blind Multimodal Judge unanimous ACCEPT (+2.50 R1, +2.98 R2, 0 desktop regressions)",
-      "updatedAt": "2026-12-16T16:24:51.496Z"
+      "currentTask": "Blind Multimodal Judge unanimous ACCEPT (+0.58 R1, +0.835 R2, 0 regressions)",
+      "updatedAt": "2026-12-17T16:53:34.620Z"
     }
   ]
 }

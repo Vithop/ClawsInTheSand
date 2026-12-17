@@ -5,6 +5,21 @@ import { type MinigameController, type MinigameHudState } from './minigameTypes'
 
 const CONCH_COLORS = [0xf43f5e, 0xf59e0b, 0x38bdf8, 0xa855f7];
 
+/**
+ * Generates a musical 4-shell sequence avoiding monotonous 3-in-a-row repeats.
+ */
+export function generateConchSequence(length: number, rng: () => number = Math.random): number[] {
+  const seq: number[] = [];
+  for (let i = 0; i < length; i++) {
+    let next = Math.floor(rng() * 4) % 4;
+    if (i >= 2 && seq[i - 1] === next && seq[i - 2] === next) {
+      next = (next + 1 + (Math.floor(rng() * 3) % 3)) % 4;
+    }
+    seq.push(next);
+  }
+  return seq;
+}
+
 interface BuiltConchShell {
   group: THREE.Group;
   glowMaterials: THREE.MeshStandardMaterial[];
@@ -139,6 +154,10 @@ export class ConchMelody3D implements MinigameController {
 
   private round = 1;
   private readonly maxRounds = 3;
+  private hearts = 2;
+  private readonly maxHearts = 2;
+  private encoreUsed = false;
+  private wrongNoteRetry = false;
   private sequence: number[] = [];
   private playbackIdx = 0;
   private inputIdx = 0;
@@ -181,6 +200,21 @@ export class ConchMelody3D implements MinigameController {
   }
 
   public getHudState(): MinigameHudState {
+    const heartsDisplay = `${'❤️'.repeat(this.hearts)}${'🤍'.repeat(
+      Math.max(0, this.maxHearts - this.hearts)
+    )}`;
+    const replaySuffix = this.encoreUsed ? '' : ' · [R] Replay';
+    const actionButtons =
+      this.phase === 'listening'
+        ? [
+            { id: 'note-0', label: '🐚 1' },
+            { id: 'note-1', label: '🐚 2' },
+            { id: 'note-2', label: '🐚 3' },
+            { id: 'note-3', label: '🐚 4' },
+            ...(!this.encoreUsed ? [{ id: 'encore', label: '🎵 Replay [R]' }] : []),
+          ]
+        : undefined;
+
     return {
       realmId: this.realmId,
       title: 'Sky Realm — Conch Shell Melody',
@@ -188,41 +222,49 @@ export class ConchMelody3D implements MinigameController {
         this.phase === 'round_clear'
           ? `✨ Purr-fect! Take a breath — Melody ${this.round + 1} coming up...`
           : this.phase === 'playing_seq'
-            ? 'Listen closely to Captain Squawk’s conch tune...'
+            ? this.wrongNoteRetry
+              ? 'Off-key note! Watch Captain Squawk’s tune again (1 heart left)...'
+              : 'Listen closely to Captain Squawk’s conch tune...'
             : this.phase === 'listening'
-              ? `Repeat the melody (${this.inputIdx}/${this.sequence.length}) using [1]-[4] or clicking conches!`
+              ? `Repeat the melody (${this.inputIdx}/${this.sequence.length})!${replaySuffix}`
               : this.phase === 'won'
                 ? 'Squawk salutes! You won the Pearl Sky Rune!'
-                : 'Off-key note! Captain Squawk squawks in dismay.',
-      controlsHint: 'Click conches or press [1] [2] [3] [4] · [Esc] Exit',
+                : 'Out of hearts! Captain Squawk squawks for another try.',
+      controlsHint: 'Click conches or [1]–[4] · [R] Replay Tune · [Esc] Exit',
       status: this.phase === 'won' ? 'won' : this.phase === 'lost' ? 'lost' : 'playing',
-      scoreLabel: `Melody ${this.round} / ${this.maxRounds}`,
-      actionButtons:
-        this.phase === 'listening'
-          ? [
-              { id: 'note-0', label: '🐚 1' },
-              { id: 'note-1', label: '🐚 2' },
-              { id: 'note-2', label: '🐚 3' },
-              { id: 'note-3', label: '🐚 4' },
-            ]
-          : undefined,
+      scoreLabel: `Melody ${this.round}/${this.maxRounds} · ${heartsDisplay}`,
+      actionButtons,
     };
   }
 
   public start(): void {
     this.group.visible = true;
     this.round = 1;
+    this.hearts = this.maxHearts;
     this.roundPauseTimer = 0;
     this.startRound();
   }
 
   private startRound(): void {
     const len = 2 + this.round;
-    this.sequence = Array.from({ length: len }, () => Math.floor(Math.random() * 4));
+    this.sequence = generateConchSequence(len);
     this.playbackIdx = 0;
     this.inputIdx = 0;
+    this.encoreUsed = false;
+    this.wrongNoteRetry = false;
     // Generous lead-in pause before playing the first conch note
     this.playbackTimer = 0.95;
+    this.phase = 'playing_seq';
+    this.onNotify();
+  }
+
+  private triggerEncore(): void {
+    if (this.phase !== 'listening' || this.encoreUsed) return;
+    this.encoreUsed = true;
+    this.wrongNoteRetry = false;
+    this.playbackIdx = 0;
+    this.inputIdx = 0;
+    this.playbackTimer = 0.45;
     this.phase = 'playing_seq';
     this.onNotify();
   }
@@ -248,7 +290,15 @@ export class ConchMelody3D implements MinigameController {
           this.roundPauseTimer = 1.75;
         }
       }
+    } else if (this.hearts > 1) {
+      this.hearts--;
+      this.wrongNoteRetry = true;
+      this.playbackIdx = 0;
+      this.inputIdx = 0;
+      this.playbackTimer = 0.72;
+      this.phase = 'playing_seq';
     } else {
+      this.hearts = 0;
       this.phase = 'lost';
     }
     this.onNotify();
@@ -257,12 +307,16 @@ export class ConchMelody3D implements MinigameController {
   public handleKeyDown(e: KeyboardEvent): void {
     if (e.key >= '1' && e.key <= '4') {
       this.handleNoteInput(Number(e.key) - 1);
+    } else if (e.key === 'r' || e.key === 'R') {
+      this.triggerEncore();
     }
   }
 
   public handleAction(actionId: string): void {
     if (actionId.startsWith('note-')) {
       this.handleNoteInput(Number(actionId.replace('note-', '')));
+    } else if (actionId === 'encore') {
+      this.triggerEncore();
     } else if (actionId === 'retry') {
       this.start();
     }

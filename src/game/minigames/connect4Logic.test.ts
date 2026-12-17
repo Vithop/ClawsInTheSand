@@ -91,5 +91,11 @@ describe('connect4Logic', () => {
       winBoard = dropConnect4Piece(winBoard, c, 'turtle')!.board;
     }
     expect([0, 4]).toContain(pickTurtleConnect4Move(winBoard));
+
+    // Blocks Cat's dangerous open 2-in-a-row fork setup (columns 2 & 3 occupied with open flanks 1 & 4)
+    let forkBoard = createConnect4Board();
+    forkBoard = dropConnect4Piece(forkBoard, 2, 'cat')!.board;
+    forkBoard = dropConnect4Piece(forkBoard, 3, 'cat')!.board;
+    expect([1, 4]).toContain(pickTurtleConnect4Move(forkBoard));
   });
 });

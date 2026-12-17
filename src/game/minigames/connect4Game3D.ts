@@ -116,7 +116,8 @@ export class Connect4Game3D implements MinigameController {
   private tokenGrid: Array<Array<THREE.Group | null>> = [];
   private winningCells: Array<[number, number]> = [];
   private selectedCol = 3;
-  private status: 'playing' | 'won' | 'lost' = 'playing';
+  private moveCount = 0;
+  private status: 'playing' | 'won' | 'lost' | 'draw' = 'playing';
   private turn: 'cat' | 'turtle' = 'cat';
   private turtleThinkTimer = 0;
   private fallingTokens: FallingToken[] = [];
@@ -226,12 +227,17 @@ export class Connect4Game3D implements MinigameController {
           ? 'Barnacle nods wisely! You won the Emerald Deep Rune!'
           : this.status === 'lost'
             ? 'Barnacle lined up 4 Sand Dollars first!'
-            : this.turn === 'turtle'
-              ? 'Barnacle is pondering his next Sand Dollar...'
-              : 'Drop a Starfish Medallion into columns [1]–[7]!',
-      controlsHint: 'Click column or press [1]–[7] · [Esc] Exit',
+            : this.status === 'draw'
+              ? 'Full rack — Sand Tie! Even match with Barnacle!'
+              : this.turn === 'turtle'
+                ? 'Barnacle is pondering his next Sand Dollar...'
+                : 'Drop a Starfish Medallion into columns [1]–[7]!',
+      controlsHint: 'Click column or press [1]–[7] · [←/→] + [Space] · [Esc] Exit',
       status: this.status,
-      scoreLabel: this.turn === 'cat' ? 'Your Turn (Starfish)' : 'Barnacle’s Turn (Sand Dollar)',
+      scoreLabel:
+        this.status === 'playing'
+          ? `${this.turn === 'cat' ? 'Starfish Turn' : 'Barnacle Turn'} · Move #${this.moveCount + 1}`
+          : `${this.moveCount} Moves Played`,
       actionButtons:
         this.status === 'playing' && this.turn === 'cat'
           ? Array.from({ length: CONNECT4_COLS }, (_, c) => ({
@@ -250,6 +256,7 @@ export class Connect4Game3D implements MinigameController {
     );
     this.winningCells = [];
     this.selectedCol = 3;
+    this.moveCount = 0;
     this.status = 'playing';
     this.turn = 'cat';
     this.turtleThinkTimer = 0;
@@ -312,6 +319,7 @@ export class Connect4Game3D implements MinigameController {
     const res = dropConnect4Piece(this.board, col, 'cat');
     if (!res) return;
     this.board = res.board;
+    this.moveCount++;
     this.spawnPieceMesh(res.row, col, 'cat');
     soundManager.playShellTap();
 
@@ -321,7 +329,7 @@ export class Connect4Game3D implements MinigameController {
       soundManager.playRuneChime(4);
       this.onWin();
     } else if (isConnect4BoardFull(this.board)) {
-      this.status = 'lost';
+      this.status = 'draw';
     } else {
       this.turn = 'turtle';
       this.turtleThinkTimer = 0.55;
@@ -417,12 +425,15 @@ export class Connect4Game3D implements MinigameController {
       const res = dropConnect4Piece(this.board, col, 'turtle');
       if (res) {
         this.board = res.board;
+        this.moveCount++;
         this.spawnPieceMesh(res.row, col, 'turtle');
         soundManager.playShellTap();
       }
-      if (checkConnect4Winner(this.board) === 'turtle' || isConnect4BoardFull(this.board)) {
+      if (checkConnect4Winner(this.board) === 'turtle') {
         this.status = 'lost';
         this.winningCells = getConnect4WinningCells(this.board);
+      } else if (isConnect4BoardFull(this.board)) {
+        this.status = 'draw';
       } else {
         this.turn = 'cat';
       }

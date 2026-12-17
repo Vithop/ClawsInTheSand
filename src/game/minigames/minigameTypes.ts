@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { type RealmId } from '../worldProgress';
 import { type CameraGlideTarget } from '../scene/islandInteractionManager';
 
-export type MinigameStatus = 'playing' | 'won' | 'lost';
+export type MinigameStatus = 'playing' | 'won' | 'lost' | 'draw';
 
 export interface MinigameHudState {
   realmId: RealmId;

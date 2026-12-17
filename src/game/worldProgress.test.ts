@@ -6,6 +6,7 @@ import {
   collectRune,
   createInitialWorldProgress,
   findKitten,
+  getIslandQuestGuide,
   loadWorldProgress,
   markFreeRoamDiscovered,
   markRound1Completed,
@@ -68,5 +69,23 @@ describe('worldProgress deterministic store', () => {
 
     // Empty memory ignored; memory list caps at recent entries
     expect(recordNpcMemory(state, 'buster', '   ')).toBe(state);
+  });
+
+  it('computes accurate next-step quest guidance across progression stages', () => {
+    let state = createInitialWorldProgress();
+    expect(getIslandQuestGuide(state).nextLabel).toContain('Buster');
+
+    state = collectRune(state, 'sand');
+    expect(getIslandQuestGuide(state).nextLabel).toContain('Pinchy');
+
+    for (const realm of ['castle', 'surf', 'sky', 'deep'] as const) {
+      state = collectRune(state, realm);
+    }
+    const readyToSocket = getIslandQuestGuide(state);
+    expect(readyToSocket.unsocketedCount).toBe(5);
+    expect(readyToSocket.nextLabel).toContain('Shrine');
+
+    const crowned = socketNextRunes(state).nextState;
+    expect(getIslandQuestGuide(crowned).nextLabel).toBe('King of the Beach!');
   });
 });

@@ -1,13 +1,13 @@
 {
   "meta": {
-    "timestamp": "2026-12-16T16:20:44.170Z",
-    "gitSha": "1750d6f",
-    "label": "hyp_006"
+    "timestamp": "2026-12-17T16:47:20.107Z",
+    "gitSha": "2fc2452",
+    "label": "hyp_007"
   },
   "regressionGates": {
     "unitTestsPassed": true,
-    "coverageStatementsPct": 94.69,
-    "coverageBranchesPct": 88.84,
+    "coverageStatementsPct": 94.51,
+    "coverageBranchesPct": 88.62,
     "consoleAndPageErrors": 0,
     "mobileMaxOverflowPx": 0,
     "a11yCriticalSerious": 0,
@@ -17,25 +17,25 @@
     "monotonicDifficultyCurve": true
   },
   "improvementMetrics": {
-    "testFastDurationMs": 3203.04,
+    "testFastDurationMs": 3154.28,
     "easyVsBeginnerCatWinRate": 0.5333,
     "mediumVsTacticalCatWinRate": 0.2033,
     "hardVsBeginnerDogWinRate": 0.81,
     "threatTensionRate": 0.9975,
     "avgPlies": 7.4339,
-    "benchHardMidOpsPerSec": 13596.47,
-    "benchMediumMidOpsPerSec": 1303214.92,
-    "benchCheckGameResultOpsPerSec": 7763764.58,
-    "inputLatencyP95Ms": 16.5,
-    "timeToCanvasReadyMs": 3295,
-    "webglBoardFrameP95Ms": 192,
+    "benchHardMidOpsPerSec": 14262.32,
+    "benchMediumMidOpsPerSec": 1358834.92,
+    "benchCheckGameResultOpsPerSec": 8511223.81,
+    "inputLatencyP95Ms": 16,
+    "timeToCanvasReadyMs": 2942,
+    "webglBoardFrameP95Ms": 155.2,
     "webglBoardDrawCalls": 104,
     "webglBoardTriangles": 75038,
     "webglFpFrameP95Ms": 155.7,
-    "bundleJsGzipKb": 456.96,
-    "bundleCssGzipKb": 12.79,
+    "bundleJsGzipKb": 461.18,
+    "bundleCssGzipKb": 13.1,
     "a11yTotalViolationsAllSeverities": 0,
     "filesOver500Lines": 0,
-    "maxFileLines": 500
+    "maxFileLines": 497
   }
 }

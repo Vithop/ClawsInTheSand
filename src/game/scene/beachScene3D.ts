@@ -320,12 +320,8 @@ export class BeachScene3D {
     });
   }
 
-  private writeCellWorldPos(index: number, out: THREE.Vector3): THREE.Vector3 {
-    return computeCellWorldPos(index, this.cellBoxes, this.boardTexture, out);
-  }
-
   public getCellWorldPos(index: number): THREE.Vector3 {
-    return this.writeCellWorldPos(index, new THREE.Vector3());
+    return computeCellWorldPos(index, this.cellBoxes, this.boardTexture, new THREE.Vector3());
   }
 
   public emitSandParticles(pos: THREE.Vector3, dir: THREE.Vector3, count = 8) {
@@ -375,7 +371,7 @@ export class BeachScene3D {
     );
   }
   public getCellScreenPosition(index: number, out: { x: number; y: number }): boolean {
-    const v = this.writeCellWorldPos(index, this._projVec);
+    const v = computeCellWorldPos(index, this.cellBoxes, this.boardTexture, this._projVec);
     v.y = 0.03;
     return projectWorldPointToScreen(v, this.camera, this.viewportWidth, this.viewportHeight, out);
   }

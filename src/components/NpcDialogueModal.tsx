@@ -73,11 +73,9 @@ export const NpcDialogueModal: React.FC<NpcDialogueModalProps> = ({
     };
   }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = input.trim();
+  const sendMessage = async (text: string) => {
+    const trimmed = text.trim();
     if (!trimmed || isGenerating) return;
-    setInput('');
     setMessages((prev) => [...prev, { sender: 'player', text: trimmed }]);
     setIsGenerating(true);
     try {
@@ -88,6 +86,20 @@ export const NpcDialogueModal: React.FC<NpcDialogueModalProps> = ({
       setIsGenerating(false);
     }
   };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!input.trim() || isGenerating) return;
+    const text = input;
+    setInput('');
+    await sendMessage(text);
+  };
+
+  const quickPrompts = [
+    { id: 'tip', label: '💡 Strategy Tip', query: 'Give me a tip to win!' },
+    { id: 'quest', label: '🗺️ Quest & Runes', query: 'Where are the next runes and shrine?' },
+    { id: 'kittens', label: '🐾 Escaped Kittens', query: 'Any clues on escaped kittens?' },
+  ];
 
   const badge = STATUS_BADGE[aiStatus];
 
@@ -150,8 +162,22 @@ export const NpcDialogueModal: React.FC<NpcDialogueModalProps> = ({
           )}
         </div>
 
-        {/* Free-Text Input + Play Mini-Game CTA */}
+        {/* Quick-Ask Story Chips + Free-Text Input + Play Mini-Game CTA */}
         <div className="border-t border-amber-200 bg-amber-100/60 p-3 space-y-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {quickPrompts.map((q) => (
+              <button
+                key={q.id}
+                type="button"
+                data-testid={`npc-quick-${q.id}`}
+                disabled={isGenerating}
+                onClick={() => void sendMessage(q.query)}
+                className="rounded-full bg-amber-200/80 hover:bg-amber-300/90 disabled:opacity-50 text-amber-950 px-2.5 py-1 text-xs font-bold cursor-pointer transition-colors"
+              >
+                {q.label}
+              </button>
+            ))}
+          </div>
           <form onSubmit={handleSubmit} className="flex items-center gap-2">
             <input
               ref={inputRef}

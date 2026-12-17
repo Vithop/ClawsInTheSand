@@ -77,11 +77,50 @@ export function checkConnect4Winner(board: Connect4Board): 'cat' | 'turtle' | nu
   return winLine.length === 4 ? board[winLine[0][0]][winLine[0][1]] : null;
 }
 
+function scoreConnect4Placement(board: Connect4Board, row: number, col: number): number {
+  const dirs: Array<[number, number]> = [
+    [0, 1],
+    [1, 0],
+    [1, 1],
+    [1, -1],
+  ];
+  let score = 6 - Math.abs(3 - col) * 2;
+
+  for (const [dr, dc] of dirs) {
+    for (let offset = -3; offset <= 0; offset++) {
+      let turtleCount = 0;
+      let catCount = 0;
+      let validWindow = true;
+      for (let step = 0; step < 4; step++) {
+        const r = row + dr * (offset + step);
+        const c = col + dc * (offset + step);
+        if (r < 0 || r >= CONNECT4_ROWS || c < 0 || c >= CONNECT4_COLS) {
+          validWindow = false;
+          break;
+        }
+        const cell = board[r][c];
+        if (cell === 'turtle') turtleCount++;
+        else if (cell === 'cat') catCount++;
+      }
+      if (!validWindow) continue;
+      if (catCount === 0) {
+        if (turtleCount === 2) score += 45;
+        else if (turtleCount === 1) score += 10;
+      } else if (turtleCount === 0) {
+        if (catCount === 2) score += 32;
+        else if (catCount === 1) score += 4;
+      }
+    }
+  }
+  return score;
+}
+
 /**
  * Tactical Turtle AI:
  * 1. Take immediate winning column.
  * 2. Block player's immediate winning column.
- * 3. Prefer center-most legal column that doesn't gift an immediate win above it.
+ * 3. Filter out columns that gift Cat an immediate winning drop directly above.
+ * 4. Score open 3-in-a-row attacks, opponent 2/3-in-a-row threat blocks, and center control.
  */
 export function pickTurtleConnect4Move(board: Connect4Board): number {
   const legalCols: number[] = [];
@@ -102,15 +141,27 @@ export function pickTurtleConnect4Move(board: Connect4Board): number {
     if (res && checkConnect4Winner(res.board) === 'cat') return c;
   }
 
-  // 3. Center-weighted preference avoiding gifting an immediate cat win
-  const centerOrder = [3, 2, 4, 1, 5, 0, 6].filter((c) => legalCols.includes(c));
-  for (const c of centerOrder) {
+  // 3. Avoid gifting Cat an immediate win directly above
+  const safeCols = legalCols.filter((c) => {
     const res = dropConnect4Piece(board, c, 'turtle');
-    if (!res) continue;
+    if (!res) return false;
     const catFollow = dropConnect4Piece(res.board, c, 'cat');
-    if (catFollow && checkConnect4Winner(catFollow.board) === 'cat') continue;
-    return c;
-  }
+    return !(catFollow && checkConnect4Winner(catFollow.board) === 'cat');
+  });
+  const candidates = safeCols.length > 0 ? safeCols : legalCols;
 
-  return centerOrder[0] ?? legalCols[0];
+  // 4. Score tactical windows (attack setup + fork defense + center control)
+  const centerOrder = [3, 2, 4, 1, 5, 0, 6].filter((c) => candidates.includes(c));
+  let bestCol = centerOrder[0] ?? candidates[0];
+  let bestScore = -Infinity;
+  for (const c of centerOrder) {
+    const row = getAvailableDropRow(board, c);
+    if (row === -1) continue;
+    const score = scoreConnect4Placement(board, row, c);
+    if (score > bestScore) {
+      bestScore = score;
+      bestCol = c;
+    }
+  }
+  return bestCol;
 }

@@ -17,6 +17,7 @@ type CaptureMode =
   | 'firstPersonCat'
   | 'fpGrandSandcastle'
   | 'fpScratch'
+  | 'npcDialogue'
   | 'mgConchMelody'
   | 'mgConnect4'
   | 'mgVolleyball';
@@ -86,6 +87,15 @@ async function navigateForMode(
     await page.waitForTimeout(900);
     await page.keyboard.up('KeyS');
     await page.waitForTimeout(350);
+    return;
+  }
+  if (mode === 'npcDialogue') {
+    await walkTo(page, 0, 1.8);
+    const prompt = await walkTo(page, 5.0, 1.8, 'Pinchy');
+    if (!prompt?.includes('Pinchy')) throw new Error(`Missed Pinchy: ${prompt}`);
+    await pressInteract(page);
+    await page.waitForSelector('[data-testid="npc-dialogue-modal"]', { timeout: 5_000 });
+    await page.waitForTimeout(250);
     return;
   }
   if (mode === 'mgConnect4') {
@@ -174,7 +184,7 @@ async function captureShot(
   const reportedMode: EvalShotResult['mode'] =
     mode === 'mgConchMelody' || mode === 'mgConnect4' || mode === 'mgVolleyball'
       ? 'minigame'
-      : mode === 'fpGrandSandcastle' || mode === 'fpScratch'
+      : mode === 'fpGrandSandcastle' || mode === 'fpScratch' || mode === 'npcDialogue'
         ? 'firstPersonCat'
         : mode;
 
@@ -226,6 +236,20 @@ async function captureMobileMinigameShots(
   await enterFirstPerson(page);
 
   const mobileShots: EvalShotResult[] = [];
+  await page.waitForTimeout(350);
+  const fpMobileMetrics = await readShotMetrics(page);
+  await page.screenshot({ path: path.join(outDir, 'mobile_fp_390x844.png') });
+  mobileShots.push({
+    name: 'mobile_fp_390x844',
+    sky: 'sunny',
+    mode: 'firstPersonCat',
+    file: 'mobile_fp_390x844.png',
+    overflowPx: fpMobileMetrics.overflowPx,
+    drawCalls: fpMobileMetrics.drawCalls,
+    triangles: fpMobileMetrics.triangles,
+    consoleErrors: errors.length,
+  });
+
   const mobilePlan: Array<[string, CaptureMode, boolean]> = [
     ['mobile_volleyball_390x844', 'mgVolleyball', false],
     ['mobile_conch_390x844', 'mgConchMelody', false],
@@ -286,6 +310,7 @@ async function main(): Promise<void> {
     ['fp_scratch_starlight', 'starlight', 'fpScratch'],
     ['fp_grand_sandcastle_starlight', 'starlight', 'fpGrandSandcastle'],
     ['fp_grand_sandcastle_sunny', 'sunny', 'fpGrandSandcastle'],
+    ['npc_dialogue_sunny', 'sunny', 'npcDialogue'],
     ['mg_conch_melody_sunny', 'sunny', 'mgConchMelody'],
     ['mg_connect4_sunny', 'sunny', 'mgConnect4'],
     ['mg_volleyball_sunny', 'sunny', 'mgVolleyball'],
