@@ -163,13 +163,10 @@ export class IslandInteractionManager {
     const px = ctx.playerPos.x;
     const pz = ctx.playerPos.z;
 
-    // 1. Buster interaction (Gift if carrying prop, else Talk / Play Sand Tic-Tac-Toe)
+    // 1. Gift to Buster if carrying a prop
     const distBuster = Math.hypot(px - ctx.busterPos.x, pz - ctx.busterPos.z);
-    if (distBuster <= 2.15) {
-      if (ctx.isCarryingProp) {
-        return { kind: 'gift_buster', label: 'Gift to Buster 🐶' };
-      }
-      return { kind: 'npc', npcId: 'buster', label: 'Talk to Buster 🐶 (Sand Board)' };
+    if (distBuster <= 2.15 && ctx.isCarryingProp) {
+      return { kind: 'gift_buster', label: 'Gift to Buster 🐶' };
     }
 
     // 2. Unrescued Escaped Kittens (1.65m radius)
@@ -214,6 +211,11 @@ export class IslandInteractionManager {
       if (Math.hypot(px - npc.pos[0], pz - npc.pos[1]) <= npc.radius) {
         return { kind: 'npc', npcId: npc.npcId, label: npc.label };
       }
+    }
+
+    // 6b. Talk to Buster when not near a station/guardian
+    if (distBuster <= 2.15) {
+      return { kind: 'npc', npcId: 'buster', label: 'Talk to Buster 🐶 (Sand Board)' };
     }
 
     // 7. Cozy RPG Stations: Camp Nap (#68), Camp Lanterns (#69), Trophy Rack (#62), Skill Totem (#39)

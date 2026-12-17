@@ -220,7 +220,7 @@ export function BeachBoard3D({
 
       {mode === 'board' && !paused && (
         <div
-          role="grid"
+          role="group"
           aria-label="Sand Tic-Tac-Toe Board"
           className="pointer-events-none fixed inset-0 z-5"
         >

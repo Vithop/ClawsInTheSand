@@ -89,7 +89,7 @@ export function MobileExplorationGamepad({
           type="button"
           data-testid="seashell-esc-btn"
           onClick={onOpenPause}
-          aria-label="Open Pause Menu"
+          aria-label="ESC — Open Pause Menu"
           className="sand-carved-pill font-sand-title pointer-events-auto flex h-10 items-center gap-1 rounded-full px-3 text-sm font-bold"
         >
           <span aria-hidden="true">🐚</span>

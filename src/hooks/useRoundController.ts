@@ -33,9 +33,15 @@ export function useRoundController(options: {
   const [souvenirs, setSouvenirs] = useState<SouvenirCollection>(loadSouvenirs);
 
   const stateRef = useRef(roundState);
+  const onRoundOutcomeRef = useRef(onRoundOutcome);
+  const onAnnouncementRef = useRef(onAnnouncement);
   useEffect(() => {
     stateRef.current = roundState;
   }, [roundState]);
+  useEffect(() => {
+    onRoundOutcomeRef.current = onRoundOutcome;
+    onAnnouncementRef.current = onAnnouncement;
+  }, [onRoundOutcome, onAnnouncement]);
 
   const timersRef = useRef<Set<number>>(new Set());
   const clearAllTimers = useCallback(() => {
@@ -63,7 +69,7 @@ export function useRoundController(options: {
         case 'RESET_BOARD_3D':
           clearAllTimers();
           scene?.resetBoardForNewRound();
-          onAnnouncement?.('New round started.');
+          onAnnouncementRef.current?.('New round started.');
           break;
 
         case 'EVICT_TIDE_MARK':
@@ -105,7 +111,7 @@ export function useRoundController(options: {
         case 'CARVE_WIN_LINE_AND_TIDE_WASH': {
           const winner =
             effect.outcome === 'cat_win' ? 'cat' : effect.outcome === 'dog_win' ? 'dog' : null;
-          onAnnouncement?.(
+          onAnnouncementRef.current?.(
             effect.outcome === 'cat_win'
               ? 'Taboon wins the round!'
               : effect.outcome === 'dog_win'
@@ -160,23 +166,23 @@ export function useRoundController(options: {
             saveSouvenirs(updated);
             return updated;
           });
-          onRoundOutcome?.(effect.outcome, nextState.config.twoPlayerMode);
+          onRoundOutcomeRef.current?.(effect.outcome, nextState.config.twoPlayerMode);
           break;
         }
 
         case 'SHOW_HINT':
-          onAnnouncement?.(`Hint: try square ${effect.cell + 1}.`);
+          onAnnouncementRef.current?.(`Hint: try square ${effect.cell + 1}.`);
           break;
 
         case 'SHOW_SHELL_PEEK':
-          onAnnouncement?.(`Lucky shell peeks square ${effect.cell + 1}.`);
+          onAnnouncementRef.current?.(`Lucky shell peeks square ${effect.cell + 1}.`);
           break;
 
         case 'UPDATE_CRAB_HAZARD':
           break;
       }
     },
-    [sceneRef, clearAllTimers, scheduleTimer, onAnnouncement, onRoundOutcome],
+    [sceneRef, clearAllTimers, scheduleTimer],
   );
 
   const dispatch = useCallback(

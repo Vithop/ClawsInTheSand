@@ -125,7 +125,7 @@ export function MinimalGameHud({
           type="button"
           data-testid="seashell-esc-btn"
           onClick={onOpenPause}
-          aria-label="Open Pause Menu"
+          aria-label="ESC — Open Pause Menu"
           className="sand-carved-pill font-sand-title pointer-events-auto inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold hover:scale-[1.03] sm:px-3.5 sm:text-base"
         >
           <span aria-hidden="true">🐚</span>
