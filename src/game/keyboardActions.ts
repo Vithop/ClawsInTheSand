@@ -56,6 +56,26 @@ export type ResolvedKeyboardAction =
   | { type: 'PHOTO_SHUTTER' }
   | { type: 'WISH_SHOOTING_STAR' };
 
+export function resolveActiveOverlay(
+  menuScreen: string,
+  photoMode: boolean,
+  hasNpc: boolean,
+  hasMinigame: boolean,
+  hasFieldGuide: boolean,
+  hasDevPanel = false,
+): ActiveOverlay {
+  if (hasDevPanel) return 'debug_dump';
+  if (hasNpc) return 'npc_modal';
+  if (hasMinigame) return 'minigame';
+  if (photoMode) return 'photo_mode';
+  if (hasFieldGuide) return 'field_guide';
+  if (menuScreen === 'pause') return 'pause_menu';
+  if (menuScreen === 'settings' || menuScreen === 'controls' || menuScreen === 'souvenirs') {
+    return menuScreen;
+  }
+  return 'none';
+}
+
 const WASD_KEYS = new Set(['w', 'a', 's', 'd']);
 
 /**

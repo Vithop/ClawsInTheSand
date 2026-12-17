@@ -307,6 +307,9 @@ export class BeachScene3D {
   }
 
   getIslandRuntime = (): IslandRuntimeController => this.island;
+  getDogRig = (): DogCharacter => this.dog;
+  captureCanvasPng = (): string | null =>
+    captureRendererPng(this.boot.renderer, this.boot.scene, this.boot.camera);
 
   // FP Action & Mobile Gamepad Bridge Methods
   triggerFpInteract = (): boolean => this.island.triggerInteract();

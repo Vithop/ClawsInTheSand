@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { soundEffects } from './audio/soundEffects';
 import { BeachBoard3D } from './components/BeachBoard3D';
 import { MinimalGameHud } from './components/MinimalGameHud';
+import { AppDevToolsOverlay, type DevToolPanel } from './components/AppDevToolsOverlay';
 import { MoodEmoteOverlay } from './components/MoodEmoteOverlay';
 import { Phase4Overlays } from './components/Phase4Overlays';
 import { PhotoModeOverlay } from './components/PhotoModeOverlay';
 import { SandMenuOverlays, type MenuScreen } from './components/SandMenuOverlays';
-import type { ActiveOverlay } from './game/keyboardActions';
+import { resolveActiveOverlay } from './game/keyboardActions';
 import type { RoundConfig } from './game/roundStateMachine';
 import type { BeachScene3D } from './game/scene/beachScene3D';
 import type { IslandLiveHudSnapshot } from './game/scene/islandRuntimeController';
@@ -36,24 +37,6 @@ const INITIAL_ISLAND_HUD: IslandLiveHudSnapshot = {
   hasActiveShootingStar: false,
 };
 
-function resolveActiveOverlay(
-  menuScreen: MenuScreen,
-  photoMode: boolean,
-  hasNpc: boolean,
-  hasMinigame: boolean,
-  hasFieldGuide: boolean,
-): ActiveOverlay {
-  if (hasNpc) return 'npc_modal';
-  if (hasMinigame) return 'minigame';
-  if (photoMode) return 'photo_mode';
-  if (hasFieldGuide) return 'field_guide';
-  if (menuScreen === 'pause') return 'pause_menu';
-  if (menuScreen === 'settings') return 'settings';
-  if (menuScreen === 'controls') return 'controls';
-  if (menuScreen === 'souvenirs') return 'souvenirs';
-  return 'none';
-}
-
 export function App() {
   const sceneRef = useRef<BeachScene3D | null>(null);
 
@@ -65,6 +48,12 @@ export function App() {
   const [returnTarget, setReturnTarget] = useState<'title' | 'pause'>('title');
   const [playViewMode, setPlayViewMode] = useState<'board' | 'fp'>('board');
   const [photoMode, setPhotoMode] = useState(false);
+  const [devPanel, setDevPanel] = useState<DevToolPanel>(() => {
+    if (__ENABLE_DEVTOOLS__ && typeof window !== 'undefined') {
+      if (new URLSearchParams(window.location.search).get('editor') === '1') return 'editor';
+    }
+    return 'none';
+  });
   const [photoShutterSignal, setPhotoShutterSignal] = useState(0);
   const [islandHud, setIslandHud] = useState<IslandLiveHudSnapshot>(INITIAL_ISLAND_HUD);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
@@ -240,6 +229,7 @@ export function App() {
     phase4.activeNpcId !== null,
     phase4.minigameHud !== null,
     phase4.fieldGuideOpen,
+    devPanel !== 'none',
   );
 
   useBeachGameControls(
@@ -259,6 +249,7 @@ export function App() {
           else if (action.overlay === 'minigame') phase4.exitMinigame();
           else if (action.overlay === 'field_guide') phase4.setFieldGuideOpen(false);
           else if (action.overlay === 'photo_mode') setPhotoMode(false);
+          else if (action.overlay === 'debug_dump') setDevPanel('none');
           else if (action.overlay === 'pause_menu') setMenuScreen('none');
           else setMenuScreen(returnTarget);
           break;
@@ -315,6 +306,15 @@ export function App() {
           break;
         case 'WISH_SHOOTING_STAR':
           sceneRef.current?.wishOnShootingStar();
+          break;
+        case 'OPEN_DEBUG_DUMP':
+          setDevPanel((p) => (p === 'dump' ? 'none' : 'dump'));
+          break;
+        case 'OPEN_STUDIO_EDITOR':
+          setDevPanel((p) => (p === 'editor' ? 'none' : 'editor'));
+          break;
+        case 'OPEN_ANIMATION_INSPECTOR':
+          setDevPanel((p) => (p === 'inspector' ? 'none' : 'inspector'));
           break;
         default:
           break;
@@ -480,6 +480,14 @@ export function App() {
       <div className="sr-only" role="status" aria-live="polite">
         {liveAnnouncement}
       </div>
+
+      {__ENABLE_DEVTOOLS__ && (
+        <AppDevToolsOverlay
+          sceneRef={sceneRef}
+          requestedPanel={devPanel}
+          onPanelChange={setDevPanel}
+        />
+      )}
     </main>
   );
 }
