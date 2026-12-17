@@ -19,6 +19,7 @@ import { SandMenuOverlays } from './components/SandMenuOverlays';
 import { useBeachGameControls } from './hooks/useBeachGameControls';
 import { useBeachSettings } from './hooks/useBeachSettings';
 import { useCompanionBond } from './hooks/useCompanionBond';
+import { useFpGamepadHandlers } from './hooks/useFpGamepadHandlers';
 import { useIslandAdventure } from './hooks/useIslandAdventure';
 import { useMoodEmotes } from './hooks/useMoodEmotes';
 import { useRoundController } from './hooks/useRoundController';
@@ -206,6 +207,7 @@ export default function App() {
   const handleMenuPawTap = useCallback(() => {
     sceneRef.current?.island?.sandMenu?.triggerPawTap();
   }, []);
+  const fpGamepad = useFpGamepadHandlers(sceneRef);
 
   const hasModalOpen =
     isPauseMenuOpen ||
@@ -334,19 +336,7 @@ export default function App() {
 
   if (__ENABLE_DEVTOOLS__ && isEditorOpen) return devtoolsOverlay;
 
-  const {
-    board,
-    currentTurn,
-    gameOutcome,
-    winningLine,
-    hintCell,
-    souvenir,
-    souvenirCollected,
-    isDogThinking,
-    isAnimatingMove,
-    scoreStats,
-    souvenirStats,
-  } = roundState;
+  const { board, currentTurn, gameOutcome, souvenir, isDogThinking, isAnimatingMove } = roundState;
 
   const isInteractive =
     !inTitleScreen &&
@@ -371,10 +361,10 @@ export default function App() {
         isInteractive={isInteractive}
         isMatchOver={!inTitleScreen && gameOutcome !== 'playing'}
         showKeyHints={showKeyHints}
-        winningLine={winningLine}
-        hintCell={hintCell}
+        winningLine={roundState.winningLine}
+        hintCell={roundState.hintCell}
         souvenir={souvenir}
-        souvenirCollected={souvenirCollected}
+        souvenirCollected={roundState.souvenirCollected}
         timeOfDay={timeOfDay}
         reducedMotion={reducedMotion}
         cameraMode={effectiveCameraMode}
@@ -398,9 +388,9 @@ export default function App() {
             gameOutcome={gameOutcome}
             isAiThinking={isDogThinking}
             twoPlayerMode={twoPlayerMode}
-            catScore={scoreStats.catWins}
-            dogScore={scoreStats.dogWins}
-            ties={scoreStats.ties}
+            catScore={roundState.scoreStats.catWins}
+            dogScore={roundState.scoreStats.dogWins}
+            ties={roundState.scoreStats.ties}
             photoMode={photoMode}
             reducedMotion={reducedMotion}
             worldProgress={worldProgress}
@@ -408,10 +398,13 @@ export default function App() {
             fpPosture={fpPosture}
             bannerNotice={bannerNotice}
             activeMinigameId={activeMinigameHud?.realmId ?? null}
+            hasModalOpen={hasModalOpen}
             onOpenPauseMenu={() => setIsPauseMenuOpen(true)}
             onToggleCameraMode={toggleCameraMode}
             onNextRound={() => startNewRound(false)}
             onRequestHint={handleRequestHint}
+            fpGamepad={fpGamepad}
+            onFpInteract={handleInteractNearest}
             onOpenCoronation={openCoronation}
             onOpenAnimalEditor={__ENABLE_DEVTOOLS__ ? handleOpenEditor : undefined}
             onOpenDebugDump={__ENABLE_DEVTOOLS__ ? triggerDebugDump : undefined}
@@ -447,7 +440,7 @@ export default function App() {
           activeNpcId,
           isCoronationOpen,
         }}
-        souvenirStats={souvenirStats}
+        souvenirStats={roundState.souvenirStats}
         worldProgress={worldProgress}
         checkpointLedger={checkpointLedger}
         handlers={{

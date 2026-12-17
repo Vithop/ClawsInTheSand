@@ -21,10 +21,20 @@ export interface FpInputControllerOptions {
 const MIN_PITCH_RAD = -1.18;
 const MAX_PITCH_RAD = 0.75;
 const LOOK_SENSITIVITY = 0.0024;
+const GAMEPAD_DEADZONE = 0.16;
+const GAMEPAD_LOOK_SPEED = 2.4;
+const VIRTUAL_SPRINT_THRESHOLD = 0.88;
+
+function applyDeadzone(value: number, deadzone = GAMEPAD_DEADZONE): number {
+  const abs = Math.abs(value);
+  if (abs <= deadzone) return 0;
+  return Math.sign(value) * ((abs - deadzone) / (1 - deadzone));
+}
 
 /**
- * Manages DOM keyboard, pointer-lock, and click-drag look inputs for First-Person Cat mode,
- * including tap-C / hold-Ctrl stalk posture and ergonomic Hold-C + Hold-Space charged pounce.
+ * Manages DOM keyboard, pointer-lock, multi-touch drag look, virtual touch gamepad,
+ * and hardware Gamepad API inputs for First-Person Cat mode, including tap-C / hold-Ctrl
+ * stalk posture and ergonomic Hold-C + Hold-Space charged pounce.
  */
 export class FpInputController {
   private readonly domElement: HTMLElement;
@@ -43,7 +53,16 @@ export class FpInputController {
   private spaceJustPressed = false;
   private spaceJustReleased = false;
 
+  private virtualMoveRight = 0;
+  private virtualMoveForward = 0;
+  private virtualJumpHeld = false;
+
+  private prevGamepadJump = false;
+  private prevGamepadCrouch = false;
+  private prevGamepadScratch = false;
+
   private isDraggingLook = false;
+  private activeLookPointerId: number | null = null;
   private lastPointerX = 0;
   private lastPointerY = 0;
   private dragMoved = false;
@@ -100,12 +119,15 @@ export class FpInputController {
   };
 
   private readonly onPointerDown = (e: PointerEvent) => {
-    if (!this.isActive() || this.isPaused() || e.button !== 0) return;
+    if (!this.isActive() || this.isPaused()) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (this.activeLookPointerId !== null) return;
+    this.activeLookPointerId = e.pointerId;
     this.isDraggingLook = true;
     this.dragMoved = false;
     this.lastPointerX = e.clientX;
     this.lastPointerY = e.clientY;
-    if (document.pointerLockElement !== this.domElement) {
+    if (e.pointerType === 'mouse' && document.pointerLockElement !== this.domElement) {
       try {
         Promise.resolve(this.domElement.requestPointerLock?.()).catch(() => {
           // Fallback click-drag continues to work in headless/iframe environments
@@ -125,7 +147,7 @@ export class FpInputController {
         MIN_PITCH_RAD,
         MAX_PITCH_RAD
       );
-    } else if (this.isDraggingLook) {
+    } else if (this.isDraggingLook && e.pointerId === this.activeLookPointerId) {
       const dx = e.clientX - this.lastPointerX;
       const dy = e.clientY - this.lastPointerY;
       if (Math.abs(dx) + Math.abs(dy) > 2) {
@@ -133,9 +155,10 @@ export class FpInputController {
       }
       this.lastPointerX = e.clientX;
       this.lastPointerY = e.clientY;
-      this.yaw -= dx * LOOK_SENSITIVITY * 1.4;
+      const mult = e.pointerType === 'touch' ? 1.8 : 1.4;
+      this.yaw -= dx * LOOK_SENSITIVITY * mult;
       this.pitch = THREE.MathUtils.clamp(
-        this.pitch - dy * LOOK_SENSITIVITY * 1.4,
+        this.pitch - dy * LOOK_SENSITIVITY * mult,
         MIN_PITCH_RAD,
         MAX_PITCH_RAD
       );
@@ -143,10 +166,11 @@ export class FpInputController {
   };
 
   private readonly onPointerUp = (e: PointerEvent) => {
-    if (!this.isActive() || e.button !== 0) return;
-    const wasClick = this.isDraggingLook && !this.dragMoved;
+    if (e.pointerId !== this.activeLookPointerId) return;
+    const wasClick = this.isActive() && this.isDraggingLook && !this.dragMoved;
+    this.activeLookPointerId = null;
     this.isDraggingLook = false;
-    if (wasClick) {
+    if (wasClick && e.type === 'pointerup') {
       this.onPrimaryClick();
     }
   };
@@ -162,6 +186,7 @@ export class FpInputController {
     this.domElement.addEventListener('pointerdown', this.onPointerDown);
     window.addEventListener('pointermove', this.onPointerMove);
     window.addEventListener('pointerup', this.onPointerUp);
+    window.addEventListener('pointercancel', this.onPointerUp);
   }
 
   public isCrouchDesired(): boolean {
@@ -172,25 +197,122 @@ export class FpInputController {
     this.crouchToggled = false;
   }
 
-  public sampleFrame(): FpInputFrame {
-    let moveForward = 0;
-    let moveRight = 0;
+  public toggleCrouch(): void {
+    if (!this.isActive() || this.isPaused()) return;
+    this.crouchToggled = !this.crouchToggled;
+  }
+
+  public setVirtualMove(moveRight: number, moveForward: number): void {
+    this.virtualMoveRight = THREE.MathUtils.clamp(moveRight, -1, 1);
+    this.virtualMoveForward = THREE.MathUtils.clamp(moveForward, -1, 1);
+  }
+
+  public setVirtualJump(held: boolean): void {
+    if (held && !this.virtualJumpHeld) {
+      this.spaceJustPressed = true;
+    } else if (!held && this.virtualJumpHeld) {
+      this.spaceJustReleased = true;
+    }
+    this.virtualJumpHeld = held;
+  }
+
+  public applyLookDelta(deltaYaw: number, deltaPitch: number): void {
+    if (!this.isActive() || this.isPaused()) return;
+    this.yaw -= deltaYaw;
+    this.pitch = THREE.MathUtils.clamp(this.pitch - deltaPitch, MIN_PITCH_RAD, MAX_PITCH_RAD);
+  }
+
+  private pollHardwareGamepad(dt: number): {
+    moveForward: number;
+    moveRight: number;
+    sprinting: boolean;
+    jumpHeld: boolean;
+  } {
+    if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') {
+      return { moveForward: 0, moveRight: 0, sprinting: false, jumpHeld: false };
+    }
+    const pads = navigator.getGamepads();
+    let pad: Gamepad | null = null;
+    for (let i = 0; i < pads.length; i++) {
+      if (pads[i]?.connected) {
+        pad = pads[i];
+        break;
+      }
+    }
+    if (!pad) {
+      this.prevGamepadJump = false;
+      this.prevGamepadCrouch = false;
+      this.prevGamepadScratch = false;
+      return { moveForward: 0, moveRight: 0, sprinting: false, jumpHeld: false };
+    }
+
+    const moveRight = applyDeadzone(pad.axes[0] ?? 0);
+    const moveForward = -applyDeadzone(pad.axes[1] ?? 0);
+    const lookX = applyDeadzone(pad.axes[2] ?? 0);
+    const lookY = applyDeadzone(pad.axes[3] ?? 0);
+    if (dt > 0 && (lookX !== 0 || lookY !== 0)) {
+      this.yaw -= lookX * GAMEPAD_LOOK_SPEED * dt;
+      this.pitch = THREE.MathUtils.clamp(
+        this.pitch - lookY * GAMEPAD_LOOK_SPEED * dt,
+        MIN_PITCH_RAD,
+        MAX_PITCH_RAD
+      );
+    }
+
+    const jumpHeld = Boolean(pad.buttons[0]?.pressed);
+    if (jumpHeld && !this.prevGamepadJump) this.spaceJustPressed = true;
+    else if (!jumpHeld && this.prevGamepadJump) this.spaceJustReleased = true;
+    this.prevGamepadJump = jumpHeld;
+
+    const crouchPressed = Boolean(pad.buttons[1]?.pressed);
+    if (crouchPressed && !this.prevGamepadCrouch) {
+      this.crouchToggled = !this.crouchToggled;
+    }
+    this.prevGamepadCrouch = crouchPressed;
+
+    const scratchPressed = Boolean(pad.buttons[2]?.pressed);
+    if (scratchPressed && !this.prevGamepadScratch) {
+      this.onPrimaryClick();
+    }
+    this.prevGamepadScratch = scratchPressed;
+
+    const sprinting = Boolean(
+      pad.buttons[4]?.pressed || pad.buttons[6]?.pressed || pad.buttons[10]?.pressed
+    );
+    return { moveForward, moveRight, sprinting, jumpHeld };
+  }
+
+  public sampleFrame(dt = 0): FpInputFrame {
+    let moveForward = this.virtualMoveForward;
+    let moveRight = this.virtualMoveRight;
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) moveForward += 1;
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) moveForward -= 1;
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) moveRight += 1;
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) moveRight -= 1;
 
+    const gp = this.pollHardwareGamepad(dt);
+    moveForward = THREE.MathUtils.clamp(moveForward + gp.moveForward, -1, 1);
+    moveRight = THREE.MathUtils.clamp(moveRight + gp.moveRight, -1, 1);
+
     const crouchDesired = this.isCrouchDesired();
-    if (this.cKeyHeld && this.spaceHeld && crouchDesired) {
+    const anyJumpHeld = this.spaceHeld || this.virtualJumpHeld || gp.jumpHeld;
+    if ((this.cKeyHeld || crouchDesired) && anyJumpHeld && crouchDesired) {
       this.cKeyUsedForPounce = true;
     }
+
+    const virtualMag = Math.hypot(this.virtualMoveRight, this.virtualMoveForward);
+    const sprinting =
+      this.keys.has('ShiftLeft') ||
+      this.keys.has('ShiftRight') ||
+      gp.sprinting ||
+      virtualMag >= VIRTUAL_SPRINT_THRESHOLD;
 
     const frame: FpInputFrame = {
       moveForward,
       moveRight,
-      sprinting: this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'),
+      sprinting,
       crouchDesired,
-      spaceHeld: this.spaceHeld,
+      spaceHeld: anyJumpHeld,
       spaceJustPressed: this.spaceJustPressed,
       spaceJustReleased: this.spaceJustReleased,
     };
@@ -209,9 +331,16 @@ export class FpInputController {
   public clearTransientInputs(exitPointerLock = false): void {
     this.keys.clear();
     this.isDraggingLook = false;
+    this.activeLookPointerId = null;
     this.cKeyHeld = false;
     this.cKeyUsedForPounce = false;
     this.spaceHeld = false;
+    this.virtualMoveRight = 0;
+    this.virtualMoveForward = 0;
+    this.virtualJumpHeld = false;
+    this.prevGamepadJump = false;
+    this.prevGamepadCrouch = false;
+    this.prevGamepadScratch = false;
     this.spaceJustPressed = false;
     this.spaceJustReleased = false;
     if (exitPointerLock && document.pointerLockElement === this.domElement) {
@@ -225,5 +354,6 @@ export class FpInputController {
     this.domElement.removeEventListener('pointerdown', this.onPointerDown);
     window.removeEventListener('pointermove', this.onPointerMove);
     window.removeEventListener('pointerup', this.onPointerUp);
+    window.removeEventListener('pointercancel', this.onPointerUp);
   }
 }

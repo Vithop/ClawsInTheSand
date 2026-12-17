@@ -1,11 +1,39 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { type Player } from '../game/ticTacToe';
 import { type GameOutcome } from '../game/roundStateMachine';
 import { type CameraMode } from '../game/scene/beachScene3D';
 import { type FpPostureState } from '../game/fpMovementPhysics';
 import { FEEDBACK_URL, type WorldProgressState } from '../game/worldProgress';
+import { type FpGamepadHandlers } from '../hooks/useFpGamepadHandlers';
 import { DevClearStateButton } from './DevClearStateButton';
 import { LoungingKittensCorner } from './LoungingKittensCorner';
+import { MobileExplorationGamepad } from './MobileExplorationGamepad';
+
+function useIsTouchOrMobile(): boolean {
+  const [isTouchOrMobile, setIsTouchOrMobile] = useState(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+    return (
+      window.matchMedia('(pointer: coarse)').matches ||
+      window.matchMedia('(max-width: 767px)').matches
+    );
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const coarseMq = window.matchMedia('(pointer: coarse)');
+    const narrowMq = window.matchMedia('(max-width: 767px)');
+    const update = () => setIsTouchOrMobile(coarseMq.matches || narrowMq.matches);
+    update();
+    coarseMq.addEventListener?.('change', update);
+    narrowMq.addEventListener?.('change', update);
+    return () => {
+      coarseMq.removeEventListener?.('change', update);
+      narrowMq.removeEventListener?.('change', update);
+    };
+  }, []);
+
+  return isTouchOrMobile;
+}
 
 interface MinimalGameHudProps {
   cameraMode: CameraMode;
@@ -23,15 +51,26 @@ interface MinimalGameHudProps {
   fpPosture?: FpPostureState | null;
   bannerNotice: string | null;
   activeMinigameId: string | null;
+  hasModalOpen?: boolean;
   onOpenPauseMenu: () => void;
   onToggleCameraMode: () => void;
   onNextRound: () => void;
   onRequestHint: () => void;
+  fpGamepad?: FpGamepadHandlers;
+  onFpInteract?: () => void;
   onOpenCoronation?: () => void;
   onOpenAnimalEditor?: () => void;
   onOpenDebugDump?: () => void;
   onClearLocalState?: () => void;
 }
+
+const DEFAULT_FP_GAMEPAD: FpGamepadHandlers = {
+  onMoveChange: () => {},
+  onJumpChange: () => {},
+  onToggleCrouch: () => {},
+  onScratch: () => {},
+};
+const NOOP = () => {};
 
 /**
  * Unobstructed minimal HUD:
@@ -56,15 +95,19 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
   fpPosture = null,
   bannerNotice,
   activeMinigameId,
+  hasModalOpen = false,
   onOpenPauseMenu,
   onToggleCameraMode,
   onNextRound,
   onRequestHint,
+  fpGamepad = DEFAULT_FP_GAMEPAD,
+  onFpInteract = NOOP,
   onOpenCoronation,
   onOpenAnimalEditor,
   onOpenDebugDump,
   onClearLocalState,
 }) => {
+  const isTouchOrMobile = useIsTouchOrMobile();
   if (cameraMode === 'menu') return null;
   const showBoardStrip = !photoMode && cameraMode === 'board' && !activeMinigameId;
   const showExploreUnlock =
@@ -72,6 +115,12 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
     !activeMinigameId &&
     cameraMode === 'board' &&
     (worldProgress.round1Completed || worldProgress.discoveredFreeRoam);
+  const showMobileGamepad =
+    isTouchOrMobile &&
+    !photoMode &&
+    !activeMinigameId &&
+    !hasModalOpen &&
+    cameraMode === 'firstPersonCat';
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-3 sm:p-4">
@@ -221,20 +270,26 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
             </div>
           )}
 
-        {!photoMode && cameraMode === 'firstPersonCat' && interactionPrompt && (
-          <div
-            data-testid="fp-interact-prompt"
-            className="rounded-full bg-amber-950/88 text-amber-50 border border-amber-400/60 px-4 py-1.5 text-sm font-bold shadow-lg"
-          >
-            {interactionPrompt}
-          </div>
-        )}
+        {!photoMode &&
+          cameraMode === 'firstPersonCat' &&
+          interactionPrompt &&
+          !showMobileGamepad && (
+            <div
+              data-testid="fp-interact-prompt"
+              className="rounded-full bg-amber-950/88 text-amber-50 border border-amber-400/60 px-4 py-1.5 text-sm font-bold shadow-lg"
+            >
+              {interactionPrompt}
+            </div>
+          )}
 
-        {!photoMode && cameraMode === 'firstPersonCat' && !activeMinigameId && (
-          <div className="px-4 py-1 rounded-full bg-slate-900/80 text-amber-200 border border-amber-400/40 text-xs font-semibold shadow-lg backdrop-blur-sm text-center">
-            WASD Move • Space Jump • C Stalk • Click Scratch • E Interact
-          </div>
-        )}
+        {!photoMode &&
+          cameraMode === 'firstPersonCat' &&
+          !activeMinigameId &&
+          !showMobileGamepad && (
+            <div className="px-4 py-1 rounded-full bg-slate-900/80 text-amber-200 border border-amber-400/40 text-xs font-semibold shadow-lg backdrop-blur-sm text-center">
+              WASD Move • Space Jump • C Stalk • Click Scratch • E Interact
+            </div>
+          )}
 
         {((!photoMode &&
           !activeMinigameId &&
@@ -270,13 +325,26 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
           </div>
         )}
 
-        {/* Mobile Desktop Recommendation Banner (spoiler-free, hidden during photo mode and mini-games) */}
-        {!photoMode && !activeMinigameId && (
+        {/* Mobile Desktop Recommendation Banner (board only, hidden during exploration/photo/mini-games) */}
+        {!photoMode && !activeMinigameId && cameraMode === 'board' && (
           <div className="md:hidden rounded-full bg-amber-950/75 text-amber-100 px-3 py-1 text-[11px] text-center">
             Desktop recommended for full beach exploration
           </div>
         )}
       </div>
+
+      {showMobileGamepad && (
+        <MobileExplorationGamepad
+          isCrouched={fpPosture?.isCrouched ?? false}
+          fpPosture={fpPosture}
+          interactionPrompt={interactionPrompt}
+          onMoveChange={fpGamepad.onMoveChange}
+          onJumpChange={fpGamepad.onJumpChange}
+          onToggleCrouch={fpGamepad.onToggleCrouch}
+          onScratch={fpGamepad.onScratch}
+          onInteract={onFpInteract}
+        />
+      )}
 
       {/* Dev-only 3D Asset Studio, Clear State & Debug Dump dock (desktop only; accessible via Pause Menu on mobile) */}
       {__ENABLE_DEVTOOLS__ &&

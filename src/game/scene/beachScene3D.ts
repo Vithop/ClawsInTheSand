@@ -397,6 +397,9 @@ export class BeachScene3D {
   public setFirstPersonInputPaused(paused: boolean) {
     this.fpCat.setInputPaused(paused);
   }
+  public getFirstPersonController(): FirstPersonCatController {
+    return this.fpCat;
+  }
   public setMinigameCallbacks(
     onHud: (h: MinigameHudState | null) => void,
     onWin: (r: RealmId) => void

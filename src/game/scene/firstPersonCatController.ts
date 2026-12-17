@@ -266,6 +266,22 @@ export class FirstPersonCatController {
     return { yaw: this.input.yaw, pitch: this.input.pitch };
   }
 
+  public setVirtualMove(moveRight: number, moveForward: number): void {
+    this.input.setVirtualMove(moveRight, moveForward);
+  }
+
+  public setVirtualJump(held: boolean): void {
+    this.input.setVirtualJump(held);
+  }
+
+  public toggleCrouch(): void {
+    this.input.toggleCrouch();
+  }
+
+  public applyLookDelta(deltaYaw: number, deltaPitch: number): void {
+    this.input.applyLookDelta(deltaYaw, deltaPitch);
+  }
+
   public update(dt: number, totalTime: number): void {
     const clampedDt = clampDeltaTime(dt, 0.05);
     this.decals.update(clampedDt);
@@ -277,7 +293,7 @@ export class FirstPersonCatController {
     this._forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
     this._right.set(Math.cos(yaw), 0, -Math.sin(yaw));
 
-    const frame = this.input.sampleFrame();
+    const frame = this.input.sampleFrame(clampedDt);
     const isWading = this.position.z < SHALLOW_WATER_Z;
     const preGroundY = getIslandSurfaceHeight(this.position.x, this.position.z);
 
@@ -328,12 +344,14 @@ export class FirstPersonCatController {
     if (frame.moveForward !== 0) this._moveDir.addScaledVector(this._forward, frame.moveForward);
     if (frame.moveRight !== 0) this._moveDir.addScaledVector(this._right, frame.moveRight);
 
-    const isInputMoving = this._moveDir.lengthSq() > 0.001;
+    const inputMagSq = this._moveDir.lengthSq();
+    const isInputMoving = inputMagSq > 0.001;
     let stepX = step.pounceStepX;
     let stepZ = step.pounceStepZ;
     if (isInputMoving) {
+      const analogScale = Math.min(1, Math.sqrt(inputMagSq));
       this._moveDir.normalize();
-      const speed = step.moveSpeed * step.airControlFactor;
+      const speed = step.moveSpeed * step.airControlFactor * analogScale;
       stepX += this._moveDir.x * speed * clampedDt;
       stepZ += this._moveDir.z * speed * clampedDt;
     }
