@@ -3,19 +3,21 @@ import { soundEffects } from './audio/soundEffects';
 import { BeachBoard3D } from './components/BeachBoard3D';
 import { MinimalGameHud } from './components/MinimalGameHud';
 import { MoodEmoteOverlay } from './components/MoodEmoteOverlay';
+import { Phase4Overlays } from './components/Phase4Overlays';
 import { PhotoModeOverlay } from './components/PhotoModeOverlay';
 import { SandMenuOverlays, type MenuScreen } from './components/SandMenuOverlays';
 import type { ActiveOverlay } from './game/keyboardActions';
 import type { RoundConfig } from './game/roundStateMachine';
 import type { BeachScene3D } from './game/scene/beachScene3D';
 import type { IslandLiveHudSnapshot } from './game/scene/islandRuntimeController';
-import { REALM_DEFINITIONS, type NpcId } from './game/worldProgress';
+import type { NpcId } from './game/worldProgress';
 import { useBeachGameControls } from './hooks/useBeachGameControls';
 import { useBeachSettings } from './hooks/useBeachSettings';
 import { useCompanionBond } from './hooks/useCompanionBond';
 import { useFpGamepadHandlers } from './hooks/useFpGamepadHandlers';
 import { useIslandAdventure } from './hooks/useIslandAdventure';
 import { useMoodEmotes } from './hooks/useMoodEmotes';
+import { usePhase4Session } from './hooks/usePhase4Session';
 import { useRoundController } from './hooks/useRoundController';
 
 const INITIAL_ISLAND_HUD: IslandLiveHudSnapshot = {
@@ -34,8 +36,17 @@ const INITIAL_ISLAND_HUD: IslandLiveHudSnapshot = {
   hasActiveShootingStar: false,
 };
 
-function resolveActiveOverlay(menuScreen: MenuScreen, photoMode: boolean): ActiveOverlay {
+function resolveActiveOverlay(
+  menuScreen: MenuScreen,
+  photoMode: boolean,
+  hasNpc: boolean,
+  hasMinigame: boolean,
+  hasFieldGuide: boolean,
+): ActiveOverlay {
+  if (hasNpc) return 'npc_modal';
+  if (hasMinigame) return 'minigame';
   if (photoMode) return 'photo_mode';
+  if (hasFieldGuide) return 'field_guide';
   if (menuScreen === 'pause') return 'pause_menu';
   if (menuScreen === 'settings') return 'settings';
   if (menuScreen === 'controls') return 'controls';
@@ -101,13 +112,31 @@ export function App() {
     onAnnouncement: setLiveAnnouncement,
   });
 
+  const coronationTriggerRef = useRef<() => void>(() => {});
+
   const adventure = useIslandAdventure({
     timeOfDay: settings.timeOfDay,
     catWins: roundState.scoreStats.catWins,
     onSetTimeOfDay: (tod) => updateSettings({ timeOfDay: tod }),
     onSpawnEmote: spawnEmote,
     onAnnouncement: setLiveAnnouncement,
+    onCoronationTriggered: () => coronationTriggerRef.current(),
   });
+
+  const phase4 = usePhase4Session({
+    sceneRef,
+    timeOfDay: settings.timeOfDay,
+    worldProgress: adventure.worldProgress,
+    rpgState: adventure.rpgState,
+    onGrantRealmRune: adventure.grantRealmRune,
+    onSpawnEmote: spawnEmote,
+    onSetPlayViewMode: setPlayViewMode,
+    onSetTimeOfDay: (tod) => updateSettings({ timeOfDay: tod }),
+  });
+
+  useEffect(() => {
+    coronationTriggerRef.current = () => phase4.setCoronationOpen(true);
+  }, [phase4]);
 
   useEffect(() => {
     roundOutcomeBridgeRef.current = adventure.recordBoardOutcome;
@@ -132,12 +161,12 @@ export function App() {
     };
   }, [settings.audioCaptions]);
 
-  // Optional Live Cove Clock (#81): gentle Sunny -> Sunset -> Starlight drift
+  // Optional Live Cove Clock (#81): gentle Sunny -> Sunset -> Starlight drift (paused during mini-games)
   useEffect(() => {
-    if (!settings.liveCoveClock || menuScreen !== 'none') return;
+    if (!settings.liveCoveClock || menuScreen !== 'none' || phase4.minigameHud) return;
     const id = window.setInterval(() => cycleSky(), 120_000);
     return () => window.clearInterval(id);
-  }, [settings.liveCoveClock, menuScreen, cycleSky]);
+  }, [settings.liveCoveClock, menuScreen, phase4.minigameHud, cycleSky]);
 
   const { petCompanion, petAlternating } = useCompanionBond({
     onBuddyCelebration: () => sceneRef.current?.triggerBuddyCelebration(),
@@ -177,30 +206,23 @@ export function App() {
   }, [startNewRound]);
 
   const handleReturnTitle = useCallback(() => {
+    phase4.exitMinigame();
+    phase4.setActiveNpcId(null);
+    phase4.setFieldGuideOpen(false);
+    phase4.setCoronationOpen(false);
     returnHome();
     setPlayViewMode('board');
     setPhotoMode(false);
     setReturnTarget('title');
     setMenuScreen('title');
-  }, [returnHome]);
+  }, [phase4, returnHome]);
 
   const handleInteractNpc = useCallback(
     (npcId: NpcId) => {
-      if (npcId === 'buster') {
-        soundEffects.playDogBark();
-        setPlayViewMode('board');
-        spawnEmote('🐶', { label: 'Back to the Sand Board with Buster!', xPct: 50, yPct: 42 });
-        return;
-      }
-      const realm = Object.values(REALM_DEFINITIONS).find((r) => r.npcId === npcId);
       soundEffects.playCatMeow();
-      spawnEmote('💬', {
-        label: realm ? `${realm.npcName} · ${realm.minigameName} (Phase 4)` : `Greeted ${npcId}`,
-        xPct: 50,
-        yPct: 40,
-      });
+      phase4.setActiveNpcId(npcId);
     },
-    [spawnEmote],
+    [phase4],
   );
 
   const handlePhotoCapture = useCallback(() => {
@@ -212,7 +234,13 @@ export function App() {
     return res;
   }, [adventure]);
 
-  const activeOverlay = resolveActiveOverlay(menuScreen, photoMode);
+  const activeOverlay = resolveActiveOverlay(
+    menuScreen,
+    photoMode,
+    phase4.activeNpcId !== null,
+    phase4.minigameHud !== null,
+    phase4.fieldGuideOpen,
+  );
 
   useBeachGameControls(
     {
@@ -227,7 +255,10 @@ export function App() {
     (action) => {
       switch (action.type) {
         case 'CLOSE_OVERLAY':
-          if (action.overlay === 'photo_mode') setPhotoMode(false);
+          if (action.overlay === 'npc_modal') phase4.setActiveNpcId(null);
+          else if (action.overlay === 'minigame') phase4.exitMinigame();
+          else if (action.overlay === 'field_guide') phase4.setFieldGuideOpen(false);
+          else if (action.overlay === 'photo_mode') setPhotoMode(false);
           else if (action.overlay === 'pause_menu') setMenuScreen('none');
           else setMenuScreen(returnTarget);
           break;
@@ -256,7 +287,7 @@ export function App() {
           petAlternating();
           break;
         case 'OPEN_FIELD_GUIDE':
-          setMenuScreen('souvenirs');
+          phase4.setFieldGuideOpen(true);
           break;
         case 'TOGGLE_FP_MODE':
           handleToggleFpMode();
@@ -374,7 +405,13 @@ export function App() {
       />
 
       <MinimalGameHud
-        visible={isInPlaySession && menuScreen === 'none' && !photoMode}
+        visible={
+          isInPlaySession &&
+          menuScreen === 'none' &&
+          !photoMode &&
+          !phase4.minigameHud &&
+          !phase4.activeNpcId
+        }
         viewMode={playViewMode}
         roundState={roundState}
         worldProgress={adventure.worldProgress}
@@ -383,7 +420,8 @@ export function App() {
         audioCaption={settings.audioCaptions ? audioCaption : null}
         gamepadHandlers={gamepadHandlers}
         onOpenPause={() => setMenuScreen('pause')}
-        onOpenJournal={() => setMenuScreen('souvenirs')}
+        onOpenJournal={() => phase4.setFieldGuideOpen(true)}
+        onOpenCoronation={() => phase4.setCoronationOpen(true)}
         onHint={requestHint}
         onNewRound={() => startNewRound(false)}
         onCollectSouvenir={collectOrPreBufferSouvenir}
@@ -403,6 +441,19 @@ export function App() {
         completedPhotoQuests={adventure.rpgState.completedPhotoQuests}
         onCaptureShot={handlePhotoCapture}
         onClose={() => setPhotoMode(false)}
+      />
+
+      <Phase4Overlays
+        menuScreen={menuScreen}
+        phase4={phase4}
+        worldProgress={adventure.worldProgress}
+        rpgState={adventure.rpgState}
+        souvenirs={souvenirs}
+        isVerifiedCompleteRun={
+          adventure.checkpointLedger.getSnapshot(adventure.worldProgress).isVerifiedCompleteRun
+        }
+        onRecordNpcMemory={adventure.recordNpcMemory}
+        onCraftItem={adventure.handleCraftItem}
       />
 
       <MoodEmoteOverlay emotes={emotes} />

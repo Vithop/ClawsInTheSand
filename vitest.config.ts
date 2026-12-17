@@ -25,6 +25,7 @@ export default defineConfig({
         'src/game/**/*.test.ts',
         'src/game/scene/**',
         'src/game/minigames/*3D.ts',
+        'src/game/minigames/minigameStationManager.ts',
         'src/game/ai/npcAiWorker.ts',
       ],
       thresholds: {

@@ -9,10 +9,12 @@ import {
   BOTTLE_QUESTS,
   collectKeepsake,
   completePhotoQuest,
+  craftRecipe,
   LOST_KEEPSAKES,
   PHOTO_QUESTS,
   solveCoveRiddle,
   startBottleQuest,
+  type CraftingRecipe,
   type KeepsakeDefinition,
 } from '../game/rpg/rpgActivities';
 import {
@@ -32,6 +34,7 @@ import {
 } from '../game/rpg/rpgSandboxStore';
 import type { RoundOutcome } from '../game/souvenirs';
 import {
+  appendNpcMemory,
   collectRealmRune,
   KITTEN_DEFINITIONS,
   loadWorldProgress,
@@ -41,6 +44,7 @@ import {
   saveWorldProgress,
   socketAllCollectedRunes,
   type KittenId,
+  type NpcId,
   type RealmId,
   type WorldProgress,
 } from '../game/worldProgress';
@@ -65,8 +69,16 @@ export function useIslandAdventure(options: {
   onSetTimeOfDay: (tod: 'sunny' | 'sunset' | 'starlight') => void;
   onSpawnEmote: (emoji: string, opts?: { label?: string; xPct?: number; yPct?: number }) => void;
   onAnnouncement: (msg: string) => void;
+  onCoronationTriggered?: () => void;
 }) {
-  const { timeOfDay, catWins, onSetTimeOfDay, onSpawnEmote, onAnnouncement } = options;
+  const {
+    timeOfDay,
+    catWins,
+    onSetTimeOfDay,
+    onSpawnEmote,
+    onAnnouncement,
+    onCoronationTriggered,
+  } = options;
 
   const checkpointLedger = useMemo(() => createPlaythroughCheckpointLedger(), []);
   const [worldProgress, setWorldProgress] = useState<WorldProgress>(loadWorldProgress);
@@ -165,6 +177,7 @@ export function useIslandAdventure(options: {
         soundEffects.playCoronationFanfare();
         onSpawnEmote('👑', { label: 'King of the Beach! Royal Coronation!', xPct: 50, yPct: 32 });
         onAnnouncement('All 5 Shell Runes socketed! Royal Coronation triggered under Starlight!');
+        onCoronationTriggered?.();
       } else {
         onSpawnEmote('✨', {
           label: `Socketed ${res.newlySocketed.length} Rune${res.newlySocketed.length > 1 ? 's' : ''}!`,
@@ -174,7 +187,7 @@ export function useIslandAdventure(options: {
       }
       return res.progress;
     });
-  }, [checkpointLedger, onSetTimeOfDay, onSpawnEmote, onAnnouncement]);
+  }, [checkpointLedger, onSetTimeOfDay, onSpawnEmote, onAnnouncement, onCoronationTriggered]);
 
   const handleMoundDug = useCallback(
     (moundId: string) => {
@@ -382,6 +395,24 @@ export function useIslandAdventure(options: {
     [checkpointLedger],
   );
 
+  const recordNpcMemory = useCallback((npcId: NpcId, memory: string) => {
+    setWorldProgress((prev) => appendNpcMemory(prev, npcId, memory));
+  }, []);
+
+  const handleCraftItem = useCallback(
+    (recipeId: CraftingRecipe['id']) => {
+      updateRpg((s) => {
+        const res = craftRecipe(s, recipeId);
+        if (res.crafted) {
+          soundEffects.playSparkleChime();
+          onSpawnEmote('🔨', { label: 'Crafted new beach item!', xPct: 50, yPct: 40 });
+        }
+        return res.state;
+      });
+    },
+    [updateRpg, onSpawnEmote],
+  );
+
   return {
     checkpointLedger,
     worldProgress,
@@ -390,6 +421,8 @@ export function useIslandAdventure(options: {
     recordBoardOutcome,
     discoverFreeRoam,
     grantRealmRune,
+    recordNpcMemory,
+    handleCraftItem,
     handleRescueKitten,
     handleInteractShrine,
     handleMoundDug,

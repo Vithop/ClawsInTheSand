@@ -211,6 +211,7 @@ export class BeachScene3D {
     this.boot.camera.updateProjectionMatrix();
     this.boot.renderer.setSize(w, h, false);
     this.pointerEvents.updateCachedRect();
+    this.island.minigames.syncCameraAspect(w / h);
   };
 
   setMode(mode: 'menu' | 'board' | 'fp', immediate = false): void {
@@ -304,6 +305,8 @@ export class BeachScene3D {
       this.taboon.setHoverCell(null);
     }
   }
+
+  getIslandRuntime = (): IslandRuntimeController => this.island;
 
   // FP Action & Mobile Gamepad Bridge Methods
   triggerFpInteract = (): boolean => this.island.triggerInteract();

@@ -1,5 +1,10 @@
 import * as THREE from 'three';
-import { LOST_KEEPSAKES, type KeepsakeDefinition } from '../rpg/rpgActivities';
+import {
+  LOST_KEEPSAKES,
+  PHOTO_QUESTS,
+  validatePhotoQuestShot,
+  type KeepsakeDefinition,
+} from '../rpg/rpgActivities';
 import {
   ALL_KITTEN_IDS,
   BEACH_SHRINE_ANCHOR,
@@ -88,6 +93,51 @@ const NPC_INTERACT_ANCHORS: readonly {
   },
   { npcId: 'barnacle', label: 'Talk to Barnacle 🐢 (Connect-4)', pos: [15.75, 4.25], radius: 2.5 },
 ];
+
+export function evaluateIslandPhotoQuests(
+  camera: THREE.Camera,
+  dogPos: THREE.Vector3,
+  timeOfDay: TimeOfDay,
+): string[] {
+  const anchors: Record<string, THREE.Vector3> = {
+    photo_sunset_shark: new THREE.Vector3(-3.8, 0.4, -4.9),
+    photo_buster_hop: dogPos.clone().add(new THREE.Vector3(0, 0.45, 0)),
+    photo_grand_sandcastle: new THREE.Vector3(12.2, 1.5, 3.6),
+    photo_starlight_shrine: new THREE.Vector3(BEACH_SHRINE_ANCHOR[0], 1.5, BEACH_SHRINE_ANCHOR[2]),
+  };
+  const tmp = new THREE.Vector3();
+  const matched: string[] = [];
+  for (const q of PHOTO_QUESTS) {
+    const worldAnchor = anchors[q.id];
+    if (!worldAnchor) continue;
+    const dist = camera.position.distanceTo(worldAnchor);
+    tmp.copy(worldAnchor).project(camera);
+    if (
+      validatePhotoQuestShot({
+        ndcX: tmp.x,
+        ndcY: tmp.y,
+        ndcZ: tmp.z,
+        distanceMeters: dist,
+        predicateMet: !q.requiredSky || q.requiredSky === timeOfDay,
+      })
+    ) {
+      matched.push(q.id);
+    }
+  }
+  return matched;
+}
+
+export const IDLE_FP_TELEMETRY = {
+  posture: 'standing' as const,
+  pounceChargePct: 0,
+  isMoving: false,
+  sketchMode: false,
+  catSenseActive: false,
+  carryingLabel: null,
+  compassActive: false,
+  crabRaceActive: false,
+  crabRaceTimeSec: 0,
+};
 
 export interface InteractionScanContext {
   playerPos: THREE.Vector3;

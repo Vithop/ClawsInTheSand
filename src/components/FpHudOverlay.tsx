@@ -9,6 +9,7 @@ export interface FpHudOverlayProps {
   showKeyHints: boolean;
   audioCaption: string | null;
   onOpenPause: () => void;
+  onOpenCoronation: () => void;
   onReturnBoard: () => void;
   onTriggerInteract: () => void;
   onOpenPhotoMode: () => void;
@@ -32,6 +33,7 @@ export function FpHudOverlay({
   showKeyHints,
   audioCaption,
   onOpenPause,
+  onOpenCoronation,
   onReturnBoard,
   onTriggerInteract,
   onOpenPhotoMode,
@@ -101,9 +103,14 @@ export function FpHudOverlay({
 
           <div className="flex items-center gap-2">
             {worldProgress.isKingOfTheBeach && (
-              <span className="sand-carved-pill font-sand-title rounded-full px-3 py-0.5 text-xs font-bold">
+              <button
+                type="button"
+                data-testid="open-coronation-btn"
+                onClick={onOpenCoronation}
+                className="sand-carved-pill font-sand-title pointer-events-auto rounded-full px-3 py-0.5 text-xs font-bold hover:scale-105"
+              >
                 👑 King of the Beach
-              </span>
+              </button>
             )}
             <LoungingKittensCorner kittensFound={worldProgress.kittensFound} />
           </div>

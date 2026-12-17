@@ -19,6 +19,7 @@ export interface MinimalGameHudProps {
   gamepadHandlers: FpGamepadHandlers;
   onOpenPause: () => void;
   onOpenJournal: () => void;
+  onOpenCoronation: () => void;
   onHint: () => void;
   onNewRound: () => void;
   onCollectSouvenir: () => void;
@@ -64,6 +65,7 @@ export function MinimalGameHud({
   gamepadHandlers,
   onOpenPause,
   onOpenJournal,
+  onOpenCoronation,
   onHint,
   onNewRound,
   onCollectSouvenir,
@@ -105,6 +107,7 @@ export function MinimalGameHud({
         showKeyHints={showKeyHints}
         audioCaption={audioCaption}
         onOpenPause={onOpenPause}
+        onOpenCoronation={onOpenCoronation}
         onReturnBoard={onToggleFpMode}
         onTriggerInteract={onTriggerInteract}
         onOpenPhotoMode={onOpenPhotoMode}
@@ -141,9 +144,14 @@ export function MinimalGameHud({
 
         <div className="flex shrink-0 flex-col items-end gap-1">
           {worldProgress.isKingOfTheBeach && (
-            <span className="sand-carved-pill font-sand-title rounded-full px-2.5 py-0.5 text-xs font-bold">
+            <button
+              type="button"
+              data-testid="open-coronation-btn"
+              onClick={onOpenCoronation}
+              className="sand-carved-pill font-sand-title pointer-events-auto rounded-full px-2.5 py-0.5 text-xs font-bold hover:scale-105"
+            >
               👑 King
-            </span>
+            </button>
           )}
           <LoungingKittensCorner kittensFound={worldProgress.kittensFound} />
         </div>

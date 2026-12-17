@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isEditableEventTarget } from '../interactionGuards';
 import {
   CameraGlideController,
   resolveResponsiveCameraTarget,
@@ -25,6 +26,7 @@ export class MinigameStationManager {
   private activeStation: MinigameController | null = null;
   private returnPose: CameraPoseTarget | null = null;
   private exiting = false;
+  private boundDomElement: HTMLElement | null = null;
 
   constructor(deps: { camera: THREE.PerspectiveCamera; glide: CameraGlideController }) {
     this.camera = deps.camera;
@@ -43,6 +45,35 @@ export class MinigameStationManager {
     }
     this.setBoardModeCulling(true);
   }
+
+  attachDomListeners(domElement: HTMLElement): void {
+    if (this.boundDomElement) return;
+    this.boundDomElement = domElement;
+    domElement.addEventListener('click', this.onCanvasClick);
+    window.addEventListener('keydown', this.onWindowKeyDown);
+  }
+
+  detachDomListeners(): void {
+    if (this.boundDomElement) {
+      this.boundDomElement.removeEventListener('click', this.onCanvasClick);
+      this.boundDomElement = null;
+    }
+    window.removeEventListener('keydown', this.onWindowKeyDown);
+  }
+
+  private readonly onCanvasClick = (e: MouseEvent): void => {
+    if (!this.isActive() || !this.boundDomElement) return;
+    const rect = this.boundDomElement.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const ndcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const ndcY = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    this.handlePointerClick(ndcX, ndcY);
+  };
+
+  private readonly onWindowKeyDown = (e: KeyboardEvent): void => {
+    if (!this.isActive() || isEditableEventTarget(e.target)) return;
+    this.handleKeyDown(e);
+  };
 
   isActive(): boolean {
     return this.activeStation !== null || this.exiting;

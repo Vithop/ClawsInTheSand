@@ -1,14 +1,9 @@
 import * as THREE from 'three';
 import { soundEffects } from '../../audio/soundEffects';
-import {
-  PHOTO_QUESTS,
-  validatePhotoQuestShot,
-  type KeepsakeDefinition,
-} from '../rpg/rpgActivities';
+import { type KeepsakeDefinition } from '../rpg/rpgActivities';
 import { getMasteryLevel, type RpgSandboxState } from '../rpg/rpgSandboxStore';
 import type { SouvenirCollection } from '../souvenirs';
 import {
-  BEACH_SHRINE_ANCHOR,
   getNextQuestGuide,
   getUnsocketedRunes,
   type KittenId,
@@ -41,6 +36,8 @@ import {
   buildShellShufflePavilion,
   type ShellShufflePavilionHandle,
 } from '../../threeJSAssets/environment/shellShufflePavilion';
+import { MinigameStationManager } from '../minigames/minigameStationManager';
+import type { MinigameEnterContext, MinigameId } from '../minigames/minigameTypes';
 import { BusterFollowController } from './busterFollowController';
 import { CameraGlideController } from './cameraGlideController';
 import { CatSenseController } from './catSenseController';
@@ -50,7 +47,12 @@ import {
   type FpHudTelemetry,
 } from './firstPersonCatController';
 import { FpPropInteractionController, type CarryablePropKind } from './fpPropInteractionController';
-import { IslandInteractionManager, type IslandInteractable } from './islandInteractionManager';
+import {
+  evaluateIslandPhotoQuests,
+  IDLE_FP_TELEMETRY,
+  IslandInteractionManager,
+  type IslandInteractable,
+} from './islandInteractionManager';
 import { WeatherEffectsController } from './weatherEffectsController';
 
 export interface IslandLiveHudSnapshot {
@@ -96,6 +98,7 @@ export class IslandRuntimeController {
   readonly catSense: CatSenseController;
   readonly weather: WeatherEffectsController;
   readonly cameraGlide = new CameraGlideController();
+  readonly minigames: MinigameStationManager;
   readonly shrine: BeachShrineHandle;
   readonly worldKittens: WorldKittensHandle;
   readonly rpgStations: RpgStationsHandle;
@@ -116,7 +119,6 @@ export class IslandRuntimeController {
   private currentInteractable: IslandInteractable | null = null;
 
   private readonly tmpFwd = new THREE.Vector3();
-  private readonly tmpTarget = new THREE.Vector3();
 
   constructor(deps: {
     camera: THREE.PerspectiveCamera;
@@ -190,7 +192,12 @@ export class IslandRuntimeController {
 
     this.catSense = new CatSenseController();
     this.weather = new WeatherEffectsController();
-    this.group.add(this.catSense.group, this.weather.group);
+    this.minigames = new MinigameStationManager({
+      camera: deps.camera,
+      glide: this.cameraGlide,
+    });
+    this.minigames.attachDomListeners(deps.domElement);
+    this.group.add(this.catSense.group, this.weather.group, this.minigames.group);
 
     this.setBoardModeCulling(true);
   }
@@ -204,6 +211,7 @@ export class IslandRuntimeController {
     this.landmarks.group.visible = showIsland;
     this.rpgStations.setBoardModeCulling(isBoardOrMenu);
     this.weather.setBoardModeCulling(isBoardOrMenu);
+    this.minigames.setBoardModeCulling(isBoardOrMenu);
   }
 
   setComfortSettings(settings: FpComfortSettings): void {
@@ -274,10 +282,32 @@ export class IslandRuntimeController {
   }
 
   forceDeactivateFp(): void {
+    this.minigames.forceExit();
     this.busterAi.setActive(false);
     this.fp.deactivate();
     this.cameraGlide.cancel();
     this.setBoardModeCulling(true);
+  }
+
+  spawnSandBurst(pos: THREE.Vector3, count: number, sparkle: boolean): void {
+    this.callbacks.onSandBurst(pos, count, sparkle);
+  }
+
+  launchMinigame(id: MinigameId, ctx: MinigameEnterContext, aspect: number): boolean {
+    if (!this.fp.isActive()) return false;
+    this.fp.setPaused(true);
+    this.fp.viewmodel.cameraMount.visible = false;
+    return this.minigames.launch(id, ctx, aspect);
+  }
+
+  exitMinigame(onComplete?: () => void): void {
+    this.minigames.exit(() => {
+      if (this.fp.isActive()) {
+        this.fp.setPaused(false);
+        this.fp.viewmodel.cameraMount.visible = true;
+      }
+      onComplete?.();
+    });
   }
 
   triggerInteract(): boolean {
@@ -346,41 +376,8 @@ export class IslandRuntimeController {
     return true;
   }
 
-  /**
-   * Evaluates all #52 Eastshade-style Photo Quests against current camera frustum & sky.
-   */
   evaluatePhotoQuests(timeOfDay: TimeOfDay): string[] {
-    const anchors: Record<string, THREE.Vector3> = {
-      photo_sunset_shark: new THREE.Vector3(-3.8, 0.4, -4.9),
-      photo_buster_hop: this.dog.root.position.clone().add(new THREE.Vector3(0, 0.45, 0)),
-      photo_grand_sandcastle: new THREE.Vector3(12.2, 1.5, 3.6),
-      photo_starlight_shrine: new THREE.Vector3(
-        BEACH_SHRINE_ANCHOR[0],
-        1.5,
-        BEACH_SHRINE_ANCHOR[2],
-      ),
-    };
-
-    const matched: string[] = [];
-    for (const q of PHOTO_QUESTS) {
-      const worldAnchor = anchors[q.id];
-      if (!worldAnchor) continue;
-      const dist = this.camera.position.distanceTo(worldAnchor);
-      this.tmpTarget.copy(worldAnchor).project(this.camera);
-      const predicateMet = !q.requiredSky || q.requiredSky === timeOfDay;
-      if (
-        validatePhotoQuestShot({
-          ndcX: this.tmpTarget.x,
-          ndcY: this.tmpTarget.y,
-          ndcZ: this.tmpTarget.z,
-          distanceMeters: dist,
-          predicateMet,
-        })
-      ) {
-        matched.push(q.id);
-      }
-    }
-    return matched;
+    return evaluateIslandPhotoQuests(this.camera, this.dog.root.position, timeOfDay);
   }
 
   update(dt: number, elapsedTime: number, timeOfDay: TimeOfDay): IslandLiveHudSnapshot {
@@ -401,25 +398,33 @@ export class IslandRuntimeController {
       this.landmarks.cast.update(elapsedTime);
     }
 
+    const minigameActive = this.minigames.isActive();
+    this.cameraGlide.update(this.camera, dt);
+    if (minigameActive) {
+      this.minigames.update(dt, elapsedTime);
+    }
+
     // Update Cat-Sense before FP update so FOV narrows seamlessly
-    this.catSense.update(dt, elapsedTime, this.fp.isCatSenseHeld(), playerPos);
+    this.catSense.update(dt, elapsedTime, !minigameActive && this.fp.isCatSenseHeld(), playerPos);
 
     const objectiveAnchor = this.worldProgress
       ? getNextQuestGuide(this.worldProgress).targetAnchor
       : null;
 
-    const fpTelemetry = this.fp.update({
-      dt,
-      elapsedTime,
-      beachBallPos: this.environment.beachBall.group.position,
-      crabPos: this.crab.group.position,
-      objectiveAnchor,
-      catSenseFovOffset: this.catSense.getFovOffset(),
-    });
+    const fpTelemetry = minigameActive
+      ? IDLE_FP_TELEMETRY
+      : this.fp.update({
+          dt,
+          elapsedTime,
+          beachBallPos: this.environment.beachBall.group.position,
+          crabPos: this.crab.group.position,
+          objectiveAnchor,
+          catSenseFovOffset: this.catSense.getFovOffset(),
+        });
 
     this.busterAi.update(dt, elapsedTime, this.fp.getPlayerPosition(), this.fp.getYaw());
 
-    if (this.fp.isActive()) {
+    if (this.fp.isActive() && !minigameActive) {
       this.camera.getWorldDirection(this.tmpFwd);
       this.currentInteractable = this.interactionManager.scan({
         playerPos: this.fp.getPlayerPosition(),
@@ -451,6 +456,7 @@ export class IslandRuntimeController {
   }
 
   dispose(): void {
+    this.minigames.detachDomListeners();
     this.forceDeactivateFp();
     this.fp.dispose();
   }
