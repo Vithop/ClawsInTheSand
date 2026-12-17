@@ -82,6 +82,7 @@ export function bootstrapThreeScene(
   const camera = new THREE.PerspectiveCamera(54, width / height, 0.1, 160);
   camera.position.set(0, 1.006, 1.196);
   camera.lookAt(0, 0.24, -0.54);
+  scene.add(camera);
 
   const hemiLight = new THREE.HemisphereLight('#bae6fd', '#fde047', 0.85);
   scene.add(hemiLight);
