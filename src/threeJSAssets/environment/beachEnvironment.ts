@@ -12,6 +12,7 @@ import {
   type CoveSandcastleHandle,
 } from './beachProps';
 import { buildBeachSceneryMeshes } from './beachSceneryMeshes';
+import { ISLAND_PALM_PLACEMENTS } from './islandLandmarks';
 import {
   buildPalmGroveBatched,
   type PalmGroveHandle,
@@ -38,10 +39,13 @@ export interface BeachEnvironmentHandle {
   beachBall: BeachBallHandle;
   sandcastle: CoveSandcastleHandle;
   boardBorders: BoardBorderHandle;
+  starfishProp: THREE.Group;
+  shellProp: THREE.Group;
   setTimeOfDay(tod: TimeOfDay, immediate?: boolean): void;
   getTimeOfDay(): TimeOfDay;
   setBoardBorderStyle(style: BoardBorderStyle): void;
   setBoardModeCulling(isBoardOrMenu: boolean): void;
+  setWeatherModifiers(breezeStrength: number, sunShower01: number): void;
   update(dt: number, elapsedTime: number, tideSurge?: number): void;
 }
 
@@ -79,10 +83,10 @@ function createSlopedBeachGround(
     if (worldZ < -3.05) {
       const t = THREE.MathUtils.clamp((-3.05 - worldZ) / 6.5, 0, 1);
       y = -0.48 * t * t * (3 - 2 * t);
-    } else if (worldZ > 6.5) {
-      // Gentle upper beach dune swell far behind player
-      const d = THREE.MathUtils.clamp((worldZ - 6.5) / 14.0, 0, 1);
-      y = d * 0.42 + Math.sin(x * 0.22) * 0.14 * d;
+    } else if (worldZ > 17.5) {
+      // Gentle outer perimeter dune berm behind the playable 45m x 35m island fence
+      const d = THREE.MathUtils.clamp((worldZ - 17.5) / 10.0, 0, 1);
+      y = d * 0.85 + Math.sin(x * 0.22) * 0.2 * d;
     }
     pos.setY(i, y);
   }
@@ -271,7 +275,7 @@ export function createBeachEnvironment(
   const celestial = createCelestialGroup();
   group.add(celestial.group);
 
-  const palmGrove = buildPalmGroveBatched(COVE_PALM_PLACEMENTS);
+  const palmGrove = buildPalmGroveBatched([...COVE_PALM_PLACEMENTS, ...ISLAND_PALM_PLACEMENTS]);
   group.add(palmGrove.group);
 
   const scenery = buildBeachSceneryMeshes();
@@ -299,6 +303,8 @@ export function createBeachEnvironment(
 
   // Atmosphere lerp state (zero per-frame allocations)
   let targetTod: TimeOfDay = 'sunny';
+  let breezeStrength = 1.0;
+  let sunShower01 = 0;
   const curSky = ATMOSPHERE_PRESETS.sunny.skyColor.clone();
   const curFog = ATMOSPHERE_PRESETS.sunny.fogColor.clone();
   const curSunDir = ATMOSPHERE_PRESETS.sunny.sunPosition.clone().normalize();
@@ -352,6 +358,8 @@ export function createBeachEnvironment(
     beachBall,
     sandcastle,
     boardBorders,
+    starfishProp: starfishA,
+    shellProp: shellA,
     setTimeOfDay(tod: TimeOfDay, immediate = false): void {
       targetTod = tod;
       const p = ATMOSPHERE_PRESETS[tod];
@@ -370,7 +378,11 @@ export function createBeachEnvironment(
       boardBorders.setStyle(style);
     },
     setBoardModeCulling(_isBoardOrMenu: boolean): void {
-      // Reserved hook for Phase 3 far-island culling
+      // Far-island landmark culling is coordinated by IslandRuntimeController
+    },
+    setWeatherModifiers(breeze: number, shower01: number): void {
+      breezeStrength = Math.max(0.4, breeze);
+      sunShower01 = THREE.MathUtils.clamp(shower01, 0, 1);
     },
     update(dt: number, elapsedTime: number, tideSurge = 0): void {
       const alpha = 1 - Math.exp(-3.6 * dt);
@@ -381,6 +393,8 @@ export function createBeachEnvironment(
       scene.background = curSky;
       if (scene.fog instanceof THREE.Fog) {
         scene.fog.color.copy(curFog);
+        const targetNear = THREE.MathUtils.lerp(p.fogNear, 18, sunShower01);
+        scene.fog.near = THREE.MathUtils.lerp(scene.fog.near, targetNear, alpha);
       }
       lights.hemiLight.color.lerp(p.hemiSkyColor, alpha);
       lights.hemiLight.groundColor.lerp(p.hemiGroundColor, alpha);
@@ -390,9 +404,10 @@ export function createBeachEnvironment(
         alpha,
       );
       lights.sunLight.color.lerp(p.sunColor, alpha);
+      const targetSunIntensity = p.sunIntensity * THREE.MathUtils.lerp(1.0, 0.72, sunShower01);
       lights.sunLight.intensity = THREE.MathUtils.lerp(
         lights.sunLight.intensity,
-        p.sunIntensity,
+        targetSunIntensity,
         alpha,
       );
       lights.sunLight.position.lerp(p.sunPosition, alpha);
@@ -424,7 +439,7 @@ export function createBeachEnvironment(
 
       ocean.update(elapsedTime, tideSurge);
       celestial.update(elapsedTime);
-      palmGrove.update(elapsedTime);
+      palmGrove.update(elapsedTime, breezeStrength);
       beachBall.update(dt);
       sandcastle.setMoatFill(0.5 + Math.sin(elapsedTime * 0.9) * 0.35);
       sandcastle.update(dt, elapsedTime);
