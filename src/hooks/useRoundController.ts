@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PlaythroughCheckpointLedger } from '../game/coronationCheckpoints';
 import {
   createInitialRoundState,
   reduceRoundState,
@@ -15,30 +14,23 @@ import {
   loadSouvenirs,
   saveGameStats,
   saveSouvenirs,
+  type RoundOutcome,
   type SouvenirCollection,
 } from '../game/souvenirs';
 import { getBoardThreatState, getRivalMove } from '../game/ticTacToe';
-import {
-  collectRealmRune,
-  loadWorldProgress,
-  markRound1Completed,
-  saveWorldProgress,
-  type WorldProgress,
-} from '../game/worldProgress';
 
 export function useRoundController(options: {
   sceneRef: React.RefObject<BeachScene3D | null>;
   config: RoundConfig;
-  checkpointLedger: PlaythroughCheckpointLedger;
+  onRoundOutcome?: (outcome: RoundOutcome, isTwoPlayerMode: boolean) => void;
   onAnnouncement?: (msg: string) => void;
 }) {
-  const { sceneRef, config, checkpointLedger, onAnnouncement } = options;
+  const { sceneRef, config, onRoundOutcome, onAnnouncement } = options;
 
   const [roundState, setRoundState] = useState<RoundState>(() =>
     createInitialRoundState(config, loadGameStats()),
   );
   const [souvenirs, setSouvenirs] = useState<SouvenirCollection>(loadSouvenirs);
-  const [worldProgress, setWorldProgress] = useState<WorldProgress>(loadWorldProgress);
 
   const stateRef = useRef(roundState);
   useEffect(() => {
@@ -168,16 +160,7 @@ export function useRoundController(options: {
             saveSouvenirs(updated);
             return updated;
           });
-          setWorldProgress((prev) => {
-            let next = markRound1Completed(prev);
-            if (effect.outcome === 'cat_win' && !nextState.config.twoPlayerMode) {
-              const collected = collectRealmRune(next, 'sand', { isTwoPlayerMode: false });
-              next = collected.progress;
-              checkpointLedger.recordRealmWin('sand', 'buster_board');
-            }
-            saveWorldProgress(next);
-            return next;
-          });
+          onRoundOutcome?.(effect.outcome, nextState.config.twoPlayerMode);
           break;
         }
 
@@ -193,7 +176,7 @@ export function useRoundController(options: {
           break;
       }
     },
-    [sceneRef, clearAllTimers, scheduleTimer, onAnnouncement, checkpointLedger],
+    [sceneRef, clearAllTimers, scheduleTimer, onAnnouncement, onRoundOutcome],
   );
 
   const dispatch = useCallback(
@@ -289,7 +272,6 @@ export function useRoundController(options: {
   return {
     roundState,
     souvenirs,
-    worldProgress,
     startNewRound,
     returnHome,
     selectOrBufferCell,

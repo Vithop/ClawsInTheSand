@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { BeachScene3D, type ProjectedCellCoord } from '../game/scene/beachScene3D';
+import { getMasteryLevel, type RpgSandboxState } from '../game/rpg/rpgSandboxStore';
+import {
+  BeachScene3D,
+  type BeachScene3DCallbacks,
+  type ProjectedCellCoord,
+} from '../game/scene/beachScene3D';
+import type { SouvenirCollection } from '../game/souvenirs';
 import type { BoardState } from '../game/ticTacToe';
+import type { WorldProgress } from '../game/worldProgress';
 import type { BeachSettings, VisualPaletteId } from '../hooks/useBeachSettings';
 
 const PALETTE_CSS_FILTER: Record<VisualPaletteId, string> = {
@@ -12,36 +19,40 @@ const PALETTE_CSS_FILTER: Record<VisualPaletteId, string> = {
 
 export interface BeachBoard3DProps {
   sceneRef: React.MutableRefObject<BeachScene3D | null>;
-  mode: 'menu' | 'board';
+  mode: 'menu' | 'board' | 'fp';
   paused: boolean;
+  photoMode: boolean;
+  lowTideOpen: boolean;
   settings: BeachSettings;
   board: BoardState;
   canInteractBoard: boolean;
-  onCellClick: (index: number) => void;
-  onSouvenirClick: () => void;
-  onPetCompanion: (who: 'cat' | 'dog') => void;
-  onCrabClick: () => void;
-  onBeachBallClick: () => void;
+  worldProgress: WorldProgress;
+  rpgState: RpgSandboxState;
+  souvenirs: SouvenirCollection;
+  callbacks: Omit<
+    BeachScene3DCallbacks,
+    'onContextLost' | 'onContextRestored' | 'onProjectedCells'
+  >;
 }
 
 /**
  * Mounts BeachScene3D, applies lightweight CSS visual postcard palettes (NEVER backdrop-filter),
- * projects accessible semantic `<button data-testid="cell-0..8">` buttons via rAF translate3d
- * (skipping writes < 0.5px and zero DOM layout reads), supports Arrow-key grid traversal,
- * and renders a "3D Graphics Paused" recovery alert on webglcontextlost.
+ * syncs Board & FP Island state, projects accessible semantic `<button data-testid="cell-0..8">`
+ * buttons via rAF translate3d (skipping writes < 0.5px), and handles webglcontextlost recovery.
  */
 export function BeachBoard3D({
   sceneRef,
   mode,
   paused,
+  photoMode,
+  lowTideOpen,
   settings,
   board,
   canInteractBoard,
-  onCellClick,
-  onSouvenirClick,
-  onPetCompanion,
-  onCrabClick,
-  onBeachBallClick,
+  worldProgress,
+  rpgState,
+  souvenirs,
+  callbacks,
 }: BeachBoard3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const cellBtnRefs = useRef<Array<HTMLButtonElement | null>>(Array(9).fill(null));
@@ -50,23 +61,10 @@ export function BeachBoard3D({
   );
   const [contextLost, setContextLost] = useState(false);
 
-  const cbRef = useRef({
-    onCellClick,
-    onSouvenirClick,
-    onPetCompanion,
-    onCrabClick,
-    onBeachBallClick,
-  });
-
+  const cbRef = useRef(callbacks);
   useEffect(() => {
-    cbRef.current = {
-      onCellClick,
-      onSouvenirClick,
-      onPetCompanion,
-      onCrabClick,
-      onBeachBallClick,
-    };
-  }, [onCellClick, onSouvenirClick, onPetCompanion, onCrabClick, onBeachBallClick]);
+    cbRef.current = callbacks;
+  }, [callbacks]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -85,7 +83,6 @@ export function BeachBoard3D({
           }
           continue;
         }
-        // Skip DOM style writes below 0.5px delta
         if (Math.abs(c.x - prev.x) >= 0.5 || Math.abs(c.y - prev.y) >= 0.5) {
           prev.x = c.x;
           prev.y = c.y;
@@ -101,6 +98,28 @@ export function BeachBoard3D({
       onPetCompanion: (w) => cbRef.current.onPetCompanion(w),
       onCrabClick: () => cbRef.current.onCrabClick(),
       onBeachBallClick: () => cbRef.current.onBeachBallClick(),
+      onToggleFpFromGamepad: () => cbRef.current.onToggleFpFromGamepad(),
+      onInteractNpc: (id) => cbRef.current.onInteractNpc(id),
+      onRescueKitten: (id) => cbRef.current.onRescueKitten(id),
+      onInteractShrine: () => cbRef.current.onInteractShrine(),
+      onCollectKeepsake: (id) => cbRef.current.onCollectKeepsake(id),
+      onPickupBottle: (id) => cbRef.current.onPickupBottle(id),
+      onMoundDug: (id) => cbRef.current.onMoundDug(id),
+      onBeachBallBooped: () => cbRef.current.onBeachBallBooped(),
+      onSandcastleRepaired: () => cbRef.current.onSandcastleRepaired(),
+      onBusterPetted: () => cbRef.current.onBusterPetted(),
+      onBusterGiftedProp: (k) => cbRef.current.onBusterGiftedProp(k),
+      onBusterFetchComplete: () => cbRef.current.onBusterFetchComplete(),
+      onCrabBooped: () => cbRef.current.onCrabBooped(),
+      onCrabRaceResult: (w) => cbRef.current.onCrabRaceResult(w),
+      onCampNap: () => cbRef.current.onCampNap(),
+      onCampLanternToggle: () => cbRef.current.onCampLanternToggle(),
+      onTrophyRackInspect: () => cbRef.current.onTrophyRackInspect(),
+      onSkillTotemToggle: () => cbRef.current.onSkillTotemToggle(),
+      onCatchReefFish: () => cbRef.current.onCatchReefFish(),
+      onSpotConstellation: (id) => cbRef.current.onSpotConstellation(id),
+      onShootingStarWish: () => cbRef.current.onShootingStarWish(),
+      onIslandHudUpdate: (snap) => cbRef.current.onIslandHudUpdate?.(snap),
       onContextLost: () => setContextLost(true),
       onContextRestored: () => setContextLost(false),
       onProjectedCells: handleProjected,
@@ -113,7 +132,6 @@ export function BeachBoard3D({
     };
   }, [sceneRef]);
 
-  // Sync mode, pause, sky, motion, and cosmetics into BeachScene3D
   useEffect(() => {
     sceneRef.current?.setMode(mode, false);
   }, [mode, sceneRef]);
@@ -123,12 +141,42 @@ export function BeachBoard3D({
   }, [paused, sceneRef]);
 
   useEffect(() => {
+    sceneRef.current?.setPhotoMode(photoMode);
+  }, [photoMode, sceneRef]);
+
+  useEffect(() => {
+    sceneRef.current?.setLowTidePoolOpen(lowTideOpen);
+  }, [lowTideOpen, sceneRef]);
+
+  useEffect(() => {
     sceneRef.current?.setTimeOfDay(settings.timeOfDay, false);
   }, [settings.timeOfDay, sceneRef]);
 
   useEffect(() => {
     sceneRef.current?.setReducedMotion(settings.reducedMotion);
   }, [settings.reducedMotion, sceneRef]);
+
+  useEffect(() => {
+    sceneRef.current?.setFpComfortSettings({
+      fpFov: settings.fpFov,
+      headBobIntensity: settings.reducedMotion ? 0 : settings.headBobIntensity,
+      horizonLock: settings.horizonLock,
+      lookSensitivity: settings.lookSensitivity,
+      agilityLevel: getMasteryLevel(rpgState.xp.agility),
+    });
+  }, [
+    settings.fpFov,
+    settings.headBobIntensity,
+    settings.horizonLock,
+    settings.lookSensitivity,
+    settings.reducedMotion,
+    rpgState.xp.agility,
+    sceneRef,
+  ]);
+
+  useEffect(() => {
+    sceneRef.current?.syncIslandProgress(worldProgress, rpgState, souvenirs);
+  }, [worldProgress, rpgState, souvenirs, settings.timeOfDay, sceneRef]);
 
   useEffect(() => {
     sceneRef.current?.setCosmetics({
@@ -170,7 +218,6 @@ export function BeachBoard3D({
         style={{ filter: PALETTE_CSS_FILTER[settings.visualPalette] }}
       />
 
-      {/* Semantic accessible 3x3 board buttons projected via rAF translate3d */}
       {mode === 'board' && !paused && (
         <div
           role="grid"
@@ -192,7 +239,7 @@ export function BeachBoard3D({
                 data-testid={`cell-${idx}`}
                 aria-label={`Row ${row}, Column ${col}: ${stateText}`}
                 disabled={!canInteractBoard || cellVal !== null}
-                onClick={() => onCellClick(idx)}
+                onClick={() => callbacks.onCellClick(idx)}
                 onKeyDown={(e) => handleCellKeyDown(idx, e)}
                 className="pointer-events-none fixed top-0 left-0 h-14 w-14 rounded-xl bg-transparent opacity-0 focus-visible:pointer-events-auto focus-visible:opacity-100"
                 style={{ visibility: 'hidden' }}
@@ -202,7 +249,6 @@ export function BeachBoard3D({
         </div>
       )}
 
-      {/* WebGL Context Lost recovery alert */}
       {contextLost && (
         <div
           role="alert"

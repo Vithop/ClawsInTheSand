@@ -3,31 +3,48 @@ import { soundEffects } from './audio/soundEffects';
 import { BeachBoard3D } from './components/BeachBoard3D';
 import { MinimalGameHud } from './components/MinimalGameHud';
 import { MoodEmoteOverlay } from './components/MoodEmoteOverlay';
+import { PhotoModeOverlay } from './components/PhotoModeOverlay';
 import { SandMenuOverlays, type MenuScreen } from './components/SandMenuOverlays';
-import {
-  createPlaythroughCheckpointLedger,
-  publishCheckpointsToWindow,
-} from './game/coronationCheckpoints';
 import type { ActiveOverlay } from './game/keyboardActions';
 import type { RoundConfig } from './game/roundStateMachine';
 import type { BeachScene3D } from './game/scene/beachScene3D';
+import type { IslandLiveHudSnapshot } from './game/scene/islandRuntimeController';
+import { REALM_DEFINITIONS, type NpcId } from './game/worldProgress';
 import { useBeachGameControls } from './hooks/useBeachGameControls';
 import { useBeachSettings } from './hooks/useBeachSettings';
 import { useCompanionBond } from './hooks/useCompanionBond';
+import { useFpGamepadHandlers } from './hooks/useFpGamepadHandlers';
+import { useIslandAdventure } from './hooks/useIslandAdventure';
 import { useMoodEmotes } from './hooks/useMoodEmotes';
 import { useRoundController } from './hooks/useRoundController';
 
-function menuScreenToOverlay(screen: MenuScreen): ActiveOverlay {
-  if (screen === 'pause') return 'pause_menu';
-  if (screen === 'settings') return 'settings';
-  if (screen === 'controls') return 'controls';
-  if (screen === 'souvenirs') return 'souvenirs';
+const INITIAL_ISLAND_HUD: IslandLiveHudSnapshot = {
+  fp: {
+    posture: 'standing',
+    pounceChargePct: 0,
+    isMoving: false,
+    sketchMode: false,
+    catSenseActive: false,
+    carryingLabel: null,
+    compassActive: false,
+    crabRaceActive: false,
+    crabRaceTimeSec: 0,
+  },
+  interactable: null,
+  hasActiveShootingStar: false,
+};
+
+function resolveActiveOverlay(menuScreen: MenuScreen, photoMode: boolean): ActiveOverlay {
+  if (photoMode) return 'photo_mode';
+  if (menuScreen === 'pause') return 'pause_menu';
+  if (menuScreen === 'settings') return 'settings';
+  if (menuScreen === 'controls') return 'controls';
+  if (menuScreen === 'souvenirs') return 'souvenirs';
   return 'none';
 }
 
 export function App() {
   const sceneRef = useRef<BeachScene3D | null>(null);
-  const checkpointLedger = useMemo(() => createPlaythroughCheckpointLedger(), []);
 
   const { settings, updateSettings, cycleSky, toggleMute, isFullscreen, toggleFullscreen } =
     useBeachSettings();
@@ -35,6 +52,10 @@ export function App() {
 
   const [menuScreen, setMenuScreen] = useState<MenuScreen>('title');
   const [returnTarget, setReturnTarget] = useState<'title' | 'pause'>('title');
+  const [playViewMode, setPlayViewMode] = useState<'board' | 'fp'>('board');
+  const [photoMode, setPhotoMode] = useState(false);
+  const [photoShutterSignal, setPhotoShutterSignal] = useState(0);
+  const [islandHud, setIslandHud] = useState<IslandLiveHudSnapshot>(INITIAL_ISLAND_HUD);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
   const [audioCaption, setAudioCaption] = useState<string | null>(null);
   const captionTimerRef = useRef<number | null>(null);
@@ -61,10 +82,13 @@ export function App() {
     ],
   );
 
+  const roundOutcomeBridgeRef = useRef<
+    (outcome: 'cat_win' | 'dog_win' | 'tie', twoP: boolean) => void
+  >(() => {});
+
   const {
     roundState,
     souvenirs,
-    worldProgress,
     startNewRound,
     returnHome,
     selectOrBufferCell,
@@ -73,18 +97,23 @@ export function App() {
   } = useRoundController({
     sceneRef,
     config: roundConfig,
-    checkpointLedger,
+    onRoundOutcome: (outcome, twoP) => roundOutcomeBridgeRef.current(outcome, twoP),
     onAnnouncement: setLiveAnnouncement,
   });
 
-  // Publish immutable anti-cheat checkpoint ledger snapshot on window.__CLAWS_CHECKPOINTS__
-  const progressRef = useRef(worldProgress);
+  const adventure = useIslandAdventure({
+    timeOfDay: settings.timeOfDay,
+    catWins: roundState.scoreStats.catWins,
+    onSetTimeOfDay: (tod) => updateSettings({ timeOfDay: tod }),
+    onSpawnEmote: spawnEmote,
+    onAnnouncement: setLiveAnnouncement,
+  });
+
   useEffect(() => {
-    progressRef.current = worldProgress;
-  }, [worldProgress]);
-  useEffect(() => {
-    publishCheckpointsToWindow(() => checkpointLedger.getSnapshot(progressRef.current));
-  }, [checkpointLedger]);
+    roundOutcomeBridgeRef.current = adventure.recordBoardOutcome;
+  }, [adventure.recordBoardOutcome]);
+
+  const gamepadHandlers = useFpGamepadHandlers(sceneRef);
 
   // Opt-in Audio Captions Pill (#98)
   useEffect(() => {
@@ -94,20 +123,16 @@ export function App() {
     }
     soundEffects.setCaptionListener((text) => {
       setAudioCaption(text);
-      if (captionTimerRef.current !== null) {
-        window.clearTimeout(captionTimerRef.current);
-      }
+      if (captionTimerRef.current !== null) window.clearTimeout(captionTimerRef.current);
       captionTimerRef.current = window.setTimeout(() => setAudioCaption(null), 2100);
     });
     return () => {
       soundEffects.setCaptionListener(null);
-      if (captionTimerRef.current !== null) {
-        window.clearTimeout(captionTimerRef.current);
-      }
+      if (captionTimerRef.current !== null) window.clearTimeout(captionTimerRef.current);
     };
   }, [settings.audioCaptions]);
 
-  // Optional Live Cove Clock (#81): 6-minute gentle sky progression (120s per phase)
+  // Optional Live Cove Clock (#81): gentle Sunny -> Sunset -> Starlight drift
   useEffect(() => {
     if (!settings.liveCoveClock || menuScreen !== 'none') return;
     const id = window.setInterval(() => cycleSky(), 120_000);
@@ -120,68 +145,91 @@ export function App() {
     onSpawnBurst: spawnBurst,
   });
 
-  const isInBoardMode = menuScreen !== 'title' && returnTarget !== 'title';
-  const sceneMode: 'menu' | 'board' =
+  const isInPlaySession = menuScreen !== 'title' && returnTarget !== 'title';
+  const sceneMode: 'menu' | 'board' | 'fp' =
     menuScreen === 'title' || (menuScreen !== 'none' && returnTarget === 'title')
       ? 'menu'
-      : 'board';
-  const isPaused = sceneMode === 'board' && menuScreen !== 'none';
+      : playViewMode;
+  const isPaused = sceneMode !== 'menu' && menuScreen !== 'none';
+
+  const handleToggleFpMode = useCallback(() => {
+    soundEffects.unlock();
+    setPhotoMode(false);
+    setPlayViewMode((prev) => {
+      if (prev === 'board') {
+        adventure.discoverFreeRoam();
+        soundEffects.playCatMeow();
+        setLiveAnnouncement('Entered First-Person Cat Exploration mode.');
+        return 'fp';
+      }
+      setLiveAnnouncement('Returned to the Sand Tic-Tac-Toe Board.');
+      return 'board';
+    });
+  }, [adventure]);
 
   const handlePlay = useCallback(() => {
     soundEffects.unlock();
     setReturnTarget('pause');
     setMenuScreen('none');
+    setPlayViewMode('board');
+    setPhotoMode(false);
     startNewRound(true);
   }, [startNewRound]);
 
-  const handleResume = useCallback(() => {
-    soundEffects.unlock();
-    setMenuScreen('none');
-  }, []);
-
   const handleReturnTitle = useCallback(() => {
     returnHome();
+    setPlayViewMode('board');
+    setPhotoMode(false);
     setReturnTarget('title');
     setMenuScreen('title');
   }, [returnHome]);
 
-  const handleNavigateMenu = useCallback((next: MenuScreen) => {
-    setMenuScreen(next);
-  }, []);
+  const handleInteractNpc = useCallback(
+    (npcId: NpcId) => {
+      if (npcId === 'buster') {
+        soundEffects.playDogBark();
+        setPlayViewMode('board');
+        spawnEmote('🐶', { label: 'Back to the Sand Board with Buster!', xPct: 50, yPct: 42 });
+        return;
+      }
+      const realm = Object.values(REALM_DEFINITIONS).find((r) => r.npcId === npcId);
+      soundEffects.playCatMeow();
+      spawnEmote('💬', {
+        label: realm ? `${realm.npcName} · ${realm.minigameName} (Phase 4)` : `Greeted ${npcId}`,
+        xPct: 50,
+        yPct: 40,
+      });
+    },
+    [spawnEmote],
+  );
 
-  const handleBackFromSubmenu = useCallback(() => {
-    setMenuScreen(returnTarget);
-  }, [returnTarget]);
+  const handlePhotoCapture = useCallback(() => {
+    const res = sceneRef.current?.capturePhotoModeShot() ?? {
+      matchedQuests: [],
+      canvasDataUrl: null,
+    };
+    adventure.handleCompletePhotoQuests(res.matchedQuests);
+    return res;
+  }, [adventure]);
 
-  const handleHoverTap = useCallback(() => {
-    sceneRef.current?.triggerMenuHoverTap();
-  }, []);
+  const activeOverlay = resolveActiveOverlay(menuScreen, photoMode);
 
-  const handleExplorePrompt = useCallback(() => {
-    soundEffects.playCatMeow();
-    spawnEmote('🐾', { label: 'Island Free-Roam arriving in Phase 3!', xPct: 50, yPct: 72 });
-    setLiveAnnouncement('First-Person Cat Island Exploration unlocks in Phase 3.');
-  }, [spawnEmote]);
-
-  // Single ref-stable global keyboard handler (strictly guarded by isEditableEventTarget)
   useBeachGameControls(
     {
-      mode: sceneMode === 'menu' ? 'menu' : 'board',
-      activeOverlay: menuScreenToOverlay(menuScreen),
+      mode: sceneMode,
+      activeOverlay,
       hasActiveSouvenir: roundState.phase === 'souvenir_waiting',
       isTideWashing: roundState.phase === 'tide_washing',
       isStarlight: settings.timeOfDay === 'starlight',
-      hasActiveShootingStar: false,
+      hasActiveShootingStar: islandHud.hasActiveShootingStar,
       enableDevtools: __ENABLE_DEVTOOLS__,
     },
     (action) => {
       switch (action.type) {
         case 'CLOSE_OVERLAY':
-          if (action.overlay === 'pause_menu') {
-            setMenuScreen('none');
-          } else {
-            setMenuScreen(returnTarget);
-          }
+          if (action.overlay === 'photo_mode') setPhotoMode(false);
+          else if (action.overlay === 'pause_menu') setMenuScreen('none');
+          else setMenuScreen(returnTarget);
           break;
         case 'TOGGLE_PAUSE':
           setMenuScreen((prev) => (prev === 'none' ? 'pause' : 'none'));
@@ -211,12 +259,93 @@ export function App() {
           setMenuScreen('souvenirs');
           break;
         case 'TOGGLE_FP_MODE':
-          handleExplorePrompt();
+          handleToggleFpMode();
+          break;
+        case 'FP_INTERACT':
+          sceneRef.current?.triggerFpInteract();
+          break;
+        case 'FP_DROP_PROP':
+          sceneRef.current?.dropFpProp();
+          break;
+        case 'FP_TOGGLE_SKETCH_MODE':
+          sceneRef.current?.toggleFpSketchMode();
+          break;
+        case 'FP_TOGGLE_COMPASS':
+          sceneRef.current?.toggleFpCompass();
+          break;
+        case 'FP_ACTIVATE_LOW_TIDE_CHARM':
+          adventure.activateLowTideCharm();
+          break;
+        case 'TOGGLE_PHOTO_MODE':
+          setPhotoMode((v) => !v);
+          break;
+        case 'PHOTO_SHUTTER':
+          setPhotoShutterSignal((n) => n + 1);
+          break;
+        case 'WISH_SHOOTING_STAR':
+          sceneRef.current?.wishOnShootingStar();
           break;
         default:
           break;
       }
     },
+  );
+
+  const sceneCallbacks = useMemo(
+    () => ({
+      onCellClick: (idx: number) => {
+        soundEffects.unlock();
+        selectOrBufferCell(idx);
+      },
+      onSouvenirClick: () => {
+        soundEffects.unlock();
+        collectOrPreBufferSouvenir();
+      },
+      onPetCompanion: (who: 'cat' | 'dog') => {
+        soundEffects.unlock();
+        petCompanion(who);
+      },
+      onCrabClick: () => spawnEmote('🦀', { xPct: 72, yPct: 34 }),
+      onBeachBallClick: () => spawnEmote('🏖️', { xPct: 26, yPct: 38 }),
+      onToggleFpFromGamepad: handleToggleFpMode,
+      onInteractNpc: handleInteractNpc,
+      onRescueKitten: adventure.handleRescueKitten,
+      onInteractShrine: adventure.handleInteractShrine,
+      onCollectKeepsake: adventure.handleCollectKeepsake,
+      onPickupBottle: adventure.handlePickupBottle,
+      onMoundDug: adventure.handleMoundDug,
+      onBeachBallBooped: adventure.handleBeachBallBooped,
+      onSandcastleRepaired: adventure.handleSandcastleRepaired,
+      onBusterPetted: adventure.handleBusterPettedFp,
+      onBusterGiftedProp: adventure.handleBusterGiftedProp,
+      onBusterFetchComplete: adventure.handleBusterFetchComplete,
+      onCrabBooped: () =>
+        spawnEmote('🦀', { label: 'Pinchy snaps playfully!', xPct: 50, yPct: 45 }),
+      onCrabRaceResult: (won: boolean) =>
+        spawnEmote(won ? '🏆' : '🦀', {
+          label: won ? 'You outran the beach crab!' : 'Crab won the sprint! Try again!',
+          xPct: 50,
+          yPct: 40,
+        }),
+      onCampNap: adventure.handleCampNap,
+      onCampLanternToggle: adventure.handleCampLanternToggle,
+      onTrophyRackInspect: () => setMenuScreen('souvenirs'),
+      onSkillTotemToggle: adventure.handleSkillTotemToggle,
+      onCatchReefFish: adventure.handleCatchReefFish,
+      onSpotConstellation: adventure.handleSpotConstellation,
+      onShootingStarWish: () =>
+        spawnEmote('🌠', { label: 'Wish granted under Starlight!', xPct: 50, yPct: 34 }),
+      onIslandHudUpdate: setIslandHud,
+    }),
+    [
+      selectOrBufferCell,
+      collectOrPreBufferSouvenir,
+      petCompanion,
+      spawnEmote,
+      handleToggleFpMode,
+      handleInteractNpc,
+      adventure,
+    ],
   );
 
   const canInteractBoard =
@@ -232,37 +361,48 @@ export function App() {
       <BeachBoard3D
         sceneRef={sceneRef}
         mode={sceneMode}
-        paused={isPaused}
+        paused={isPaused || photoMode}
+        photoMode={photoMode}
+        lowTideOpen={adventure.isLowTideActive || settings.timeOfDay !== 'sunset'}
         settings={settings}
         board={roundState.board}
         canInteractBoard={canInteractBoard}
-        onCellClick={(idx) => {
-          soundEffects.unlock();
-          selectOrBufferCell(idx);
-        }}
-        onSouvenirClick={() => {
-          soundEffects.unlock();
-          collectOrPreBufferSouvenir();
-        }}
-        onPetCompanion={(who) => {
-          soundEffects.unlock();
-          petCompanion(who);
-        }}
-        onCrabClick={() => spawnEmote('🦀', { xPct: 72, yPct: 34 })}
-        onBeachBallClick={() => spawnEmote('🏖️', { xPct: 26, yPct: 38 })}
+        worldProgress={adventure.worldProgress}
+        rpgState={adventure.rpgState}
+        souvenirs={souvenirs}
+        callbacks={sceneCallbacks}
       />
 
       <MinimalGameHud
-        visible={isInBoardMode && menuScreen === 'none'}
+        visible={isInPlaySession && menuScreen === 'none' && !photoMode}
+        viewMode={playViewMode}
         roundState={roundState}
-        round1Completed={worldProgress.round1Completed}
+        worldProgress={adventure.worldProgress}
+        islandHud={islandHud}
         showKeyHints={settings.showKeyHints}
         audioCaption={settings.audioCaptions ? audioCaption : null}
+        gamepadHandlers={gamepadHandlers}
         onOpenPause={() => setMenuScreen('pause')}
+        onOpenJournal={() => setMenuScreen('souvenirs')}
         onHint={requestHint}
         onNewRound={() => startNewRound(false)}
         onCollectSouvenir={collectOrPreBufferSouvenir}
-        onExplore={handleExplorePrompt}
+        onToggleFpMode={handleToggleFpMode}
+        onTriggerInteract={() => sceneRef.current?.triggerFpInteract()}
+        onOpenPhotoMode={() => setPhotoMode(true)}
+        onToggleCompass={() => sceneRef.current?.toggleFpCompass()}
+        onToggleSketch={() => sceneRef.current?.toggleFpSketchMode()}
+        onCycleSky={cycleSky}
+        onActivateLowTide={() => adventure.activateLowTideCharm()}
+        onWishShootingStar={() => sceneRef.current?.wishOnShootingStar()}
+      />
+
+      <PhotoModeOverlay
+        visible={photoMode && sceneMode === 'fp' && menuScreen === 'none'}
+        shutterSignal={photoShutterSignal}
+        completedPhotoQuests={adventure.rpgState.completedPhotoQuests}
+        onCaptureShot={handlePhotoCapture}
+        onClose={() => setPhotoMode(false)}
       />
 
       <MoodEmoteOverlay emotes={emotes} />
@@ -274,16 +414,18 @@ export function App() {
         souvenirs={souvenirs}
         isFullscreen={isFullscreen}
         onPlay={handlePlay}
-        onResume={handleResume}
+        onResume={() => {
+          soundEffects.unlock();
+          setMenuScreen('none');
+        }}
         onReturnTitle={handleReturnTitle}
-        onNavigate={handleNavigateMenu}
-        onBackFromSubmenu={handleBackFromSubmenu}
+        onNavigate={setMenuScreen}
+        onBackFromSubmenu={() => setMenuScreen(returnTarget)}
         onUpdateSettings={updateSettings}
         onToggleFullscreen={toggleFullscreen}
-        onHoverTap={handleHoverTap}
+        onHoverTap={() => sceneRef.current?.triggerMenuHoverTap()}
       />
 
-      {/* Screen-reader polite status announcer */}
       <div className="sr-only" role="status" aria-live="polite">
         {liveAnnouncement}
       </div>
