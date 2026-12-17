@@ -398,6 +398,7 @@ export class IslandRuntimeController {
       this.shrine.update(dt, elapsedTime);
       this.worldKittens.update(elapsedTime);
       this.rpgStations.update(elapsedTime);
+      this.landmarks.cast.update(elapsedTime);
     }
 
     // Update Cat-Sense before FP update so FOV narrows seamlessly

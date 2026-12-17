@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GeometryBatchCollector } from '../shared/geometryBatcher';
+import { buildIslandCast, type IslandCastHandle } from './islandCastBuilder';
 import type { PalmPlacement } from './palmTreeMeshBuilder';
 
 export const ISLAND_PALM_PLACEMENTS: readonly PalmPlacement[] = [
@@ -19,6 +20,7 @@ export interface IslandLandmarksHandle {
   pierGroup: THREE.Group;
   volleyballCourtGroup: THREE.Group;
   tidePoolRockCoveGroup: THREE.Group;
+  cast: IslandCastHandle;
 }
 
 /**
@@ -169,5 +171,8 @@ export function buildIslandLandmarks(): IslandLandmarksHandle {
   rockCol.build(tidePoolRockCoveGroup, { namePrefix: 'tide_cove_rocks' });
   group.add(tidePoolRockCoveGroup);
 
-  return { group, pierGroup, volleyballCourtGroup, tidePoolRockCoveGroup };
+  const cast = buildIslandCast();
+  group.add(cast.group);
+
+  return { group, pierGroup, volleyballCourtGroup, tidePoolRockCoveGroup, cast };
 }
