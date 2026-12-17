@@ -44,14 +44,14 @@ export function buildBeachSceneryMeshes(): THREE.Group {
   });
 
   // Chunky stylized basalt coastal rock clusters framing left & right cove edges
+  // (keeping x in [4.6, 8.2] clear so SandMenuStage3D at x=6.2 has an unobstructed shoreline!)
   const rockDefs: Array<[number, number, number, number, number, number, boolean]> = [
     [-4.8, 0.35, -2.5, 1.3, 0.85, 1.05, false],
     [-5.6, 0.22, -1.7, 0.85, 0.55, 0.78, true],
     [-3.9, 0.16, -2.85, 0.58, 0.4, 0.52, false],
-    [4.4, 0.32, -2.6, 1.25, 0.76, 0.95, false],
-    [5.2, 0.2, -1.9, 0.74, 0.48, 0.7, true],
+    [3.55, 0.28, -2.75, 0.95, 0.62, 0.78, false],
     [-8.6, 0.55, -2.2, 1.9, 1.25, 1.5, false],
-    [9.4, 0.48, -2.4, 1.75, 1.1, 1.35, true],
+    [9.6, 0.48, -2.4, 1.75, 1.1, 1.35, true],
     [-2.8, 0.12, 3.6, 0.55, 0.34, 0.48, false],
     [3.4, 0.14, 3.2, 0.62, 0.38, 0.5, true],
   ];

@@ -227,14 +227,18 @@ export function buildCoveSandcastle(position: [number, number, number]): CoveSan
 export function buildStarfishMesh(color = '#f97316', scale = 1.0): THREE.Group {
   const collector = new GeometryBatchCollector();
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.72 });
-  collector.add(new THREE.SphereGeometry(0.065 * scale, 8, 6), mat, { scale: [1, 0.42, 1] });
+  collector.add(new THREE.SphereGeometry(0.055 * scale, 8, 6), mat, {
+    position: [0, 0.016 * scale, 0],
+    scale: [1, 0.38, 1],
+  });
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2;
-    collector.add(new THREE.ConeGeometry(0.042 * scale, 0.14 * scale, 6), mat, {
-      position: [Math.cos(a) * 0.07 * scale, 0.012 * scale, Math.sin(a) * 0.07 * scale],
-      rotation: [Math.PI / 2, -a + Math.PI / 2, 0],
-      scale: [1, 1, 0.52],
-    });
+    const armGeo = new THREE.ConeGeometry(0.036 * scale, 0.135 * scale, 6);
+    armGeo.rotateX(Math.PI / 2);
+    armGeo.scale(1, 0.44, 1);
+    armGeo.translate(0, 0.016 * scale, 0.068 * scale);
+    armGeo.rotateY(a);
+    collector.add(armGeo, mat);
   }
   return collector.build(undefined, { namePrefix: 'starfish' });
 }

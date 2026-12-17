@@ -146,7 +146,7 @@ export function solveTwoBoneIK(
 
   upper.quaternion.copy(_targetQuat);
   lower.position.set(0, upperLen, 0);
-  lower.rotation.set(-elbowBend, 0, 0);
+  lower.rotation.set(elbowBend, 0, 0);
 
   _ikResult.stretchRatio = stretchRatio;
   _ikResult.reachedDistance = clampedDist;

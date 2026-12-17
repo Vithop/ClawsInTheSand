@@ -21,9 +21,9 @@ export function createSandTexture(): THREE.CanvasTexture {
 
   if (ctx) {
     const grad = ctx.createLinearGradient(0, 0, size, size);
-    grad.addColorStop(0, '#f8e0ab');
-    grad.addColorStop(0.5, '#eed096');
-    grad.addColorStop(1, '#e7c688');
+    grad.addColorStop(0, '#f0cc88');
+    grad.addColorStop(0.5, '#e6be78');
+    grad.addColorStop(1, '#ddb066');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
 
