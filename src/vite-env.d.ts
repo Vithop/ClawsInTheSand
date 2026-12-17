@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
 
-declare const __ENABLE_DEVTOOLS__: boolean;
+declare global {
+  const __ENABLE_DEVTOOLS__: boolean;
+}
 
 export {};
