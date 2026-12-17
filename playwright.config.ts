@@ -9,7 +9,7 @@ export default defineConfig({
   reporter: 'list',
   timeout: 60_000,
   use: {
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL: 'http://127.0.0.1:4179',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
@@ -36,9 +36,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npx vite preview --host 127.0.0.1 --port 4173 --strictPort',
-    url: 'http://127.0.0.1:4173',
-    reuseExistingServer: !process.env.CI,
+    command: 'npx vite preview --host 127.0.0.1 --port 4179 --strictPort',
+    url: 'http://127.0.0.1:4179',
+    reuseExistingServer: false,
     timeout: 30_000,
   },
 });
