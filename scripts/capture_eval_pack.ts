@@ -18,6 +18,7 @@ type CaptureMode =
   | 'fpGrandSandcastle'
   | 'fpScratch'
   | 'npcDialogue'
+  | 'mgShellShuffle'
   | 'mgConchMelody'
   | 'mgConnect4'
   | 'mgVolleyball';
@@ -96,6 +97,17 @@ async function navigateForMode(
     await pressInteract(page);
     await page.waitForSelector('[data-testid="npc-dialogue-modal"]', { timeout: 5_000 });
     await page.waitForTimeout(250);
+    return;
+  }
+  if (mode === 'mgShellShuffle') {
+    await walkTo(page, 0, 1.8);
+    const prompt = await walkTo(page, 5.0, 1.8, 'Pinchy');
+    if (!prompt?.includes('Pinchy')) throw new Error(`Missed Pinchy: ${prompt}`);
+    await pressInteract(page);
+    await page.waitForSelector('[data-testid="npc-play-minigame-btn"]', { timeout: 5_000 });
+    await page.click('[data-testid="npc-play-minigame-btn"]');
+    await page.waitForSelector('[data-testid="minigame-station-hud"]', { timeout: 5_000 });
+    await page.waitForTimeout(850);
     return;
   }
   if (mode === 'mgConnect4') {
@@ -182,7 +194,10 @@ async function captureShot(
   await context.close();
 
   const reportedMode: EvalShotResult['mode'] =
-    mode === 'mgConchMelody' || mode === 'mgConnect4' || mode === 'mgVolleyball'
+    mode === 'mgShellShuffle' ||
+    mode === 'mgConchMelody' ||
+    mode === 'mgConnect4' ||
+    mode === 'mgVolleyball'
       ? 'minigame'
       : mode === 'fpGrandSandcastle' || mode === 'fpScratch' || mode === 'npcDialogue'
         ? 'firstPersonCat'
@@ -311,6 +326,7 @@ async function main(): Promise<void> {
     ['fp_grand_sandcastle_starlight', 'starlight', 'fpGrandSandcastle'],
     ['fp_grand_sandcastle_sunny', 'sunny', 'fpGrandSandcastle'],
     ['npc_dialogue_sunny', 'sunny', 'npcDialogue'],
+    ['mg_shell_shuffle_sunny', 'sunny', 'mgShellShuffle'],
     ['mg_conch_melody_sunny', 'sunny', 'mgConchMelody'],
     ['mg_connect4_sunny', 'sunny', 'mgConnect4'],
     ['mg_volleyball_sunny', 'sunny', 'mgVolleyball'],

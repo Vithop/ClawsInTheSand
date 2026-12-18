@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { ATMOSPHERE_PRESETS } from '../../threeJSAssets/environment/atmospherePresets';
+import { populateBeachProps, updateBeachProps } from '../../threeJSAssets/environment/beachProps';
+import {
+  BOARD_CAMERA_NEUTRAL_LOOK_AT,
+  BOARD_CAMERA_NEUTRAL_POS,
+} from '../scene/boardOrbitController';
 import { resolveResponsiveCameraTarget } from '../scene/islandInteractionManager';
 import { BeachVolleyball3D } from './beachVolleyball3D';
 import { ConchMelody3D } from './conchMelody3D';
@@ -224,5 +230,72 @@ describe('Mini-game 3D camera framing & craft guarantees', () => {
     );
     expect(sidelineLeft.x).toBeGreaterThan(-0.96);
     expect(sidelineRight.x).toBeLessThan(0.96);
+  });
+
+  it('frames Sunset sun, Starlight moon, and offshore Octopus cleanly inside neutral Board camera', () => {
+    const scene = new THREE.Scene();
+    const props = populateBeachProps(scene);
+    const boardCam = {
+      position: BOARD_CAMERA_NEUTRAL_POS,
+      lookAt: BOARD_CAMERA_NEUTRAL_LOOK_AT,
+      fov: 54,
+    };
+
+    updateBeachProps(props, 0, 1, 0);
+    expect(props.sunDiscMesh.visible).toBe(true);
+    const sunTop = projectPoint(
+      boardCam,
+      props.sunDiscMesh.position.clone().add(new THREE.Vector3(0, 1.05, 0))
+    );
+    expect(sunTop.y).toBeLessThan(0.99);
+    expect(sunTop.x).toBeGreaterThan(-0.95);
+
+    updateBeachProps(props, 0, 0, 1);
+    expect(props.moonMesh.visible).toBe(true);
+    const moonTop = projectPoint(
+      boardCam,
+      props.moonMesh.position.clone().add(new THREE.Vector3(0, 0.9, 0))
+    );
+    expect(moonTop.y).toBeLessThan(0.99);
+    expect(moonTop.x).toBeLessThan(0.95);
+
+    const octopusProj = projectPoint(boardCam, props.octopus.position);
+    expect(octopusProj.x).toBeGreaterThan(-0.9);
+    expect(ATMOSPHERE_PRESETS.starlight.celestialDir.y).toBeGreaterThan(0);
+  });
+
+  it('attenuates ShellShuffle3D table shadows on lift and activates Volleyball Match-Point halo at 4 points', () => {
+    const scene = new THREE.Scene();
+    const shuffle = new ShellShuffle3D(
+      scene,
+      new THREE.Vector3(7.1, 0, 1.8),
+      () => {},
+      () => {}
+    );
+    shuffle.start();
+    const shadows = (shuffle as unknown as { shellShadows: THREE.Mesh[] }).shellShadows;
+    expect(shadows).toHaveLength(3);
+    const restingScale = shadows[0].scale.x;
+    shuffle.update(0.3, 0.3);
+    expect(shadows[0].scale.x).toBeLessThan(restingScale);
+    shuffle.dispose();
+
+    const volley = new BeachVolleyball3D(
+      scene,
+      new THREE.Vector3(-11.5, 0, -0.6),
+      new THREE.Group(),
+      new THREE.Group(),
+      () => 0,
+      () => {},
+      () => {}
+    );
+    volley.start();
+    volley.update(0.016, 0.1);
+    const vfx = (volley as unknown as { vfx: { matchPointGlow: THREE.Mesh } }).vfx;
+    expect(vfx.matchPointGlow.visible).toBe(false);
+    (volley as unknown as { playerScore: number }).playerScore = 4;
+    volley.update(0.016, 0.2);
+    expect(vfx.matchPointGlow.visible).toBe(true);
+    volley.dispose();
   });
 });

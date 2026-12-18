@@ -7,6 +7,7 @@ import {
 } from '../../threeJSAssets/characters/taboon/taboonVolleyballAvatar';
 import { type CameraGlideTarget } from '../scene/islandInteractionManager';
 import { type MinigameController, type MinigameHudState } from './minigameTypes';
+import { VolleyballVfxController } from './volleyballVfx';
 
 const HALF_COURT_X = 2.08;
 const PLAYER_Z = 2.22;
@@ -24,9 +25,7 @@ export class BeachVolleyball3D implements MinigameController {
   public readonly realmId = 'surf' as const;
   private readonly group = new THREE.Group();
   private readonly ball: THREE.Group;
-  private readonly ballShadow: THREE.Mesh;
-  private readonly impactRing: THREE.Mesh;
-  private readonly impactRingMat: THREE.MeshBasicMaterial;
+  private readonly vfx: VolleyballVfxController;
   private readonly taboon: TaboonVolleyballAvatar;
   private readonly origin: THREE.Vector3;
   private readonly sealGroup: THREE.Group;
@@ -46,9 +45,6 @@ export class BeachVolleyball3D implements MinigameController {
   private catVelX = 0;
   private cpuX = 0;
   private swatTimer = 0;
-  private impactRingTimer = 0;
-  private impactRingPower = false;
-  private ballPopTimer = 0;
   private servePauseTimer = 0;
   private pendingServeDir: 1 | -1 = 1;
 
@@ -90,38 +86,11 @@ export class BeachVolleyball3D implements MinigameController {
     this.onNotify = onNotify;
     this.group.position.copy(this.origin);
 
-    // Colorful beach volleyball + crisp ground shadow ring so Pong trajectory is effortless to read
+    // Colorful beach volleyball + crisp ground VFX controller
     this.ball = buildBeachBallMesh();
     this.ball.scale.setScalar(0.86);
     this.group.add(this.ball);
-
-    const shadowGeo = new THREE.CircleGeometry(0.24, 18);
-    shadowGeo.rotateX(-Math.PI / 2);
-    this.ballShadow = new THREE.Mesh(
-      shadowGeo,
-      new THREE.MeshBasicMaterial({
-        color: 0x3b2313,
-        transparent: true,
-        opacity: 0.36,
-        depthWrite: false,
-      })
-    );
-    this.ballShadow.position.y = 0.025;
-    this.group.add(this.ballShadow);
-
-    const impactGeo = new THREE.RingGeometry(0.32, 0.52, 24);
-    impactGeo.rotateX(-Math.PI / 2);
-    this.impactRingMat = new THREE.MeshBasicMaterial({
-      color: 0xea580c,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    this.impactRing = new THREE.Mesh(impactGeo, this.impactRingMat);
-    this.impactRing.position.y = 0.045;
-    this.impactRing.visible = false;
-    this.group.add(this.impactRing);
+    this.vfx = new VolleyballVfxController(this.group);
 
     // Real 3D Taboon Cat avatar (replaces flat yellow cylinder!)
     this.taboon = buildTaboonVolleyballAvatar();
@@ -168,7 +137,7 @@ export class BeachVolleyball3D implements MinigameController {
 
   public start(): void {
     this.group.visible = true;
-    window.addEventListener('keyup', this.onWindowKeyUp);
+    if (typeof window !== 'undefined') window.addEventListener('keyup', this.onWindowKeyUp);
     this.playerScore = 0;
     this.cpuScore = 0;
     this.status = 'playing';
@@ -176,11 +145,9 @@ export class BeachVolleyball3D implements MinigameController {
     this.catVelX = 0;
     this.cpuX = 0;
     this.swatTimer = 0;
-    this.impactRingTimer = 0;
-    this.ballPopTimer = 0;
     this.rallyCount = 0;
     this.bestRally = 0;
-    this.impactRing.visible = false;
+    this.vfx.reset(this.ball);
     this.heldKeys.clear();
     this.taboon.setKittenCount(this.getCarriedKittenCount());
     this.queueServe(1, 'Ready! Return Sammy & Pip’s serve inside the white ropes!');
@@ -197,17 +164,7 @@ export class BeachVolleyball3D implements MinigameController {
     this.ballVx = 0;
     this.ballVz = 0;
     this.ball.position.set(this.ballX, 0.85, this.ballZ);
-    this.ballShadow.position.set(this.ballX, 0.025, this.ballZ);
-  }
-
-  private triggerImpactRing(x: number, z: number, power: boolean): void {
-    this.impactRingPower = power;
-    this.impactRingTimer = 0.34;
-    this.impactRingMat.color.setHex(power ? 0xea580c : 0x0284c7);
-    this.impactRingMat.opacity = power ? 0.94 : 0.76;
-    this.impactRing.position.set(x, 0.045, z);
-    this.impactRing.scale.setScalar(1);
-    this.impactRing.visible = true;
+    this.vfx.setBallShadow(this.ballX, this.ballZ);
   }
 
   private launchServe(towardZ: 1 | -1): void {
@@ -220,8 +177,8 @@ export class BeachVolleyball3D implements MinigameController {
     // Keep serve angles well inside the sidelines so every serve is fair & playable
     this.ballVx = (Math.random() - 0.5) * 1.35;
     this.ballVz = towardZ * 3.15;
-    this.ballPopTimer = 0.2;
-    this.triggerImpactRing(this.ballX, this.ballZ, false);
+    this.vfx.triggerBallPop(0.2);
+    this.vfx.triggerImpactRing(this.ballX, this.ballZ, false);
     this.statusNote = 'Move [A/D] or [←/→] · Angle shots like Pong — don’t hit past the ropes!';
     soundManager.playBallBounce();
     this.onNotify();
@@ -230,7 +187,7 @@ export class BeachVolleyball3D implements MinigameController {
   private triggerSpike(): void {
     if (this.status !== 'playing') return;
     this.swatTimer = 0.28;
-    this.triggerImpactRing(this.catX, PLAYER_Z, true);
+    this.vfx.triggerImpactRing(this.catX, PLAYER_Z, true);
     soundManager.playPawScrape(true);
   }
 
@@ -313,29 +270,7 @@ export class BeachVolleyball3D implements MinigameController {
     this.swatTimer = Math.max(0, this.swatTimer - dt);
     const swatProgress = this.swatTimer > 0 ? 1 - this.swatTimer / 0.28 : 0;
     this.taboon.updateAnimation(totalTime, this.catVelX, swatProgress);
-
-    if (this.impactRingTimer > 0) {
-      this.impactRingTimer = Math.max(0, this.impactRingTimer - dt);
-      const t = 1 - this.impactRingTimer / 0.34;
-      const maxScale = this.impactRingPower ? 2.4 : 1.65;
-      this.impactRing.scale.setScalar(1 + t * (maxScale - 1));
-      this.impactRingMat.opacity = (this.impactRingPower ? 0.92 : 0.72) * (1 - t);
-      if (this.impactRingTimer <= 0) {
-        this.impactRing.visible = false;
-      }
-    }
-
-    if (this.ballPopTimer > 0) {
-      this.ballPopTimer = Math.max(0, this.ballPopTimer - dt);
-      const pop = this.ballPopTimer / 0.2;
-      this.ball.scale.set(
-        0.86 * (1 + pop * 0.22),
-        0.86 * (1 - pop * 0.18),
-        0.86 * (1 + pop * 0.22)
-      );
-    } else {
-      this.ball.scale.setScalar(0.86);
-    }
+    this.vfx.update(dt, this.ball);
 
     // 2. Animate Sammy the Seal & Pip the Mouse sliding smoothly along the far court side
     const desiredCpuX =
@@ -349,7 +284,15 @@ export class BeachVolleyball3D implements MinigameController {
     this.sealGroup.position.set(this.origin.x + this.cpuX - 0.48, 0, this.origin.z + CPU_Z);
     this.mouseGroup.position.set(this.origin.x + this.cpuX + 0.48, 0, this.origin.z + CPU_Z + 0.15);
 
-    if (this.status !== 'playing') return;
+    if (this.status !== 'playing') {
+      this.vfx.setMatchPointActive(false, totalTime);
+      return;
+    }
+
+    this.vfx.setMatchPointActive(
+      this.playerScore >= this.targetScore - 1 || this.cpuScore >= this.targetScore - 1,
+      totalTime
+    );
 
     // 3. Clean serve pause between points
     if (this.servePauseTimer > 0) {
@@ -372,9 +315,8 @@ export class BeachVolleyball3D implements MinigameController {
     this.ball.position.set(this.ballX, arcY, this.ballZ);
     this.ball.rotation.x += this.ballVz * dt * 2.2;
     this.ball.rotation.z -= this.ballVx * dt * 2.2;
-    this.ballShadow.position.set(this.ballX, 0.025, this.ballZ);
     const shadowScale = THREE.MathUtils.lerp(1.15, 0.55, (arcY - 0.42) / 1.5);
-    this.ballShadow.scale.setScalar(shadowScale);
+    this.vfx.setBallShadow(this.ballX, this.ballZ, shadowScale);
 
     // 5. Out-of-bounds rope sidelines (hitting the side wall = Out of Bounds!)
     if (Math.abs(this.ballX) > HALF_COURT_X) {
@@ -409,8 +351,8 @@ export class BeachVolleyball3D implements MinigameController {
           : this.rallyCount >= 3
             ? `🔥 ${this.rallyCount}-hit Rally!${cheerNote}`
             : 'Nice volley! Aim past Sammy & Pip without hitting the ropes!';
-        this.ballPopTimer = 0.22;
-        this.triggerImpactRing(this.ballX, PLAYER_Z, isSpike);
+        this.vfx.triggerBallPop(0.22);
+        this.vfx.triggerImpactRing(this.ballX, PLAYER_Z, isSpike);
         soundManager.playBallBounce();
         this.onNotify();
         return;
@@ -437,8 +379,8 @@ export class BeachVolleyball3D implements MinigameController {
         const aimVx = (cpuOffset / CPU_HIT_HALF_WIDTH) * 2.1 + (Math.random() - 0.5) * 1.45;
         this.ballVx = aimVx;
         this.ballVz = 3.25 * this.rallySpeedBoost;
-        this.ballPopTimer = 0.2;
-        this.triggerImpactRing(this.ballX, CPU_Z, false);
+        this.vfx.triggerBallPop(0.2);
+        this.vfx.triggerImpactRing(this.ballX, CPU_Z, false);
         soundManager.playBallBounce();
         return;
       }
@@ -452,7 +394,7 @@ export class BeachVolleyball3D implements MinigameController {
 
   public dispose(): void {
     this.group.visible = false;
-    window.removeEventListener('keyup', this.onWindowKeyUp);
+    if (typeof window !== 'undefined') window.removeEventListener('keyup', this.onWindowKeyUp);
     this.heldKeys.clear();
     this.sealGroup.position.copy(this.sealRestPos);
     this.mouseGroup.position.copy(this.mouseRestPos);

@@ -71,15 +71,28 @@ export function populateBeachProps(scene: THREE.Scene): BeachPropsHandle {
   scene.add(castle);
 
   // Horizon Sunset Sun Disc, Starlight Moon, and Twinkling Starfield
+  // Positioned cleanly in upper coastal sky visible unclipped in both Board & FP cameras
   const sunDiscMat = new THREE.MeshBasicMaterial({
     color: 0xfdba74,
     transparent: true,
     opacity: 0,
     fog: false,
   });
-  const sunDiscMesh = new THREE.Mesh(new THREE.CircleGeometry(2.6, 32), sunDiscMat);
-  sunDiscMesh.position.set(-4.5, 4.2, -32);
+  const sunDiscMesh = new THREE.Mesh(new THREE.CircleGeometry(1.05, 32), sunDiscMat);
+  sunDiscMesh.position.set(-5.2, 1.2, -32);
   sunDiscMesh.visible = false;
+  const sunGlow = new THREE.Mesh(
+    new THREE.CircleGeometry(1.75, 32),
+    new THREE.MeshBasicMaterial({
+      color: 0xfef08a,
+      transparent: true,
+      opacity: 0.24,
+      depthWrite: false,
+      fog: false,
+    })
+  );
+  sunGlow.position.z = -0.05;
+  sunDiscMesh.add(sunGlow);
   scene.add(sunDiscMesh);
 
   const moonMat = new THREE.MeshBasicMaterial({
@@ -88,9 +101,21 @@ export function populateBeachProps(scene: THREE.Scene): BeachPropsHandle {
     opacity: 0,
     fog: false,
   });
-  const moonMesh = new THREE.Mesh(new THREE.CircleGeometry(1.5, 28), moonMat);
-  moonMesh.position.set(5.2, 6.2, -31);
+  const moonMesh = new THREE.Mesh(new THREE.CircleGeometry(0.9, 28), moonMat);
+  moonMesh.position.set(5.4, 1.38, -31);
   moonMesh.visible = false;
+  const moonHalo = new THREE.Mesh(
+    new THREE.CircleGeometry(1.52, 28),
+    new THREE.MeshBasicMaterial({
+      color: 0xbae6fd,
+      transparent: true,
+      opacity: 0.22,
+      depthWrite: false,
+      fog: false,
+    })
+  );
+  moonHalo.position.z = -0.05;
+  moonMesh.add(moonHalo);
   scene.add(moonMesh);
 
   const starsMat = new THREE.PointsMaterial({
@@ -104,16 +129,16 @@ export function populateBeachProps(scene: THREE.Scene): BeachPropsHandle {
   const stars = buildStarfieldPoints(starsMat);
   scene.add(stars);
 
-  // Octopus & Shark playing beach volleyball in the shallow surf (offset off-center
-  // so the net posts never sit directly behind Buster's head at x = 0)
-  const courtX = -3.8;
-  const courtZ = -5.2;
+  // Octopus & Shark playing beach volleyball in the shallow surf (framed unclipped
+  // inside Board left horizon and safely clear of Buster at x = 0)
+  const courtX = -3.15;
+  const courtZ = -5.6;
   const octopus = buildOctopusMesh();
-  octopus.position.set(courtX - 1.9, 0.05, courtZ);
+  octopus.position.set(courtX - 1.45, 0.05, courtZ);
   scene.add(octopus);
 
   const shark = buildSharkMesh();
-  shark.position.set(courtX + 1.9, 0.05, courtZ);
+  shark.position.set(courtX + 1.45, 0.05, courtZ);
   scene.add(shark);
 
   const volleyballNet = buildVolleyballNetMesh();
@@ -162,9 +187,9 @@ export function updateBeachProps(
   props.sandcastleFlag.rotation.y = Math.sin(totalTime * 4.5) * 0.22;
   props.updateSandcastleMoat(moatFillLevel, totalTime);
 
-  props.sunDiscMat.opacity = sunsetFactor * 0.92;
+  props.sunDiscMat.opacity = sunsetFactor * 0.94;
   props.sunDiscMesh.visible = sunsetFactor > 0.02;
-  props.sunDiscMesh.position.y = 3.2 + sunsetFactor * 1.2;
+  props.sunDiscMesh.position.y = 0.52 + sunsetFactor * 0.68;
 
   props.moonMat.opacity = starlightFactor * 0.95;
   props.moonMesh.visible = starlightFactor > 0.02;
@@ -173,13 +198,13 @@ export function updateBeachProps(
   props.starsMat.opacity = starlightFactor * 0.9 * twinkle;
 
   // Octopus vs Shark water volleyball rally (paused safely at Starlight night)
-  const courtX = -3.8;
-  const courtZ = -5.2;
+  const courtX = -3.15;
+  const courtZ = -5.6;
   const daylightPlay = THREE.MathUtils.clamp(1 - starlightFactor * 1.45, 0, 1);
 
   if (daylightPlay > 0.02) {
     const rallyT = totalTime * 1.8;
-    const activeBallX = courtX + Math.sin(rallyT) * 1.75;
+    const activeBallX = courtX + Math.sin(rallyT) * 1.35;
     const activeBallY = 0.72 + Math.abs(Math.cos(rallyT)) * 1.1;
     const restBallX = courtX + 0.55;
     const restBallY = 0.21 + Math.sin(totalTime * 1.6) * 0.03;
@@ -235,12 +260,12 @@ function addSpiralConch(scene: THREE.Scene, x: number, z: number, color: number,
 }
 
 function buildStarfieldPoints(starsMat: THREE.PointsMaterial): THREE.Points {
-  const count = 140;
+  const count = 160;
   const positions = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
     positions[i * 3] = (Math.random() - 0.5) * 44;
-    positions[i * 3 + 1] = 3.5 + Math.random() * 14;
-    positions[i * 3 + 2] = -22 - Math.random() * 14;
+    positions[i * 3 + 1] = 0.9 + Math.random() * 11;
+    positions[i * 3 + 2] = -21 - Math.random() * 14;
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));

@@ -1,24 +1,18 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-17T16:54:00.000Z",
-  "acceptedCount": 7,
+  "updatedAt": "2026-12-18T07:39:00.000Z",
+  "acceptedCount": 8,
   "rejectedCount": 0,
   "consecutiveRejections": 0,
-  "mergesSinceDeepPlaythrough": 0,
+  "mergesSinceDeepPlaythrough": 1,
   "lastDeepPlaythroughSha": "2fc2452",
   "pillars": {
-    "visual_craft": { "weight": 0.3, "banditScore": 0.578, "humanPositive": 0, "humanNegative": 0 },
+    "visual_craft": { "weight": 0.3, "banditScore": 0.726, "humanPositive": 0, "humanNegative": 0 },
     "tactile_juice": { "weight": 0.25, "banditScore": 0.578, "humanPositive": 0, "humanNegative": 0 },
     "diegetic_clarity": { "weight": 0.25, "banditScore": 0.578, "humanPositive": 0, "humanNegative": 0 },
     "gameplay_depth": { "weight": 0.2, "banditScore": 0.578, "humanPositive": 0, "humanNegative": 0 }
   },
   "recentOutcomes": [
-    {
-      "hypothesisId": "hyp_003",
-      "pillar": "tactile_juice",
-      "accepted": true,
-      "summary": "Fixed FP scratch forearm-paw wrist joint continuity, upgraded carved 3-claw & paw-print bevel decals, synced claw strike + pounce-landing scuffs & twin sand bursts, and wired Reduced Motion camera guards (unanimous swapped Judge ACCEPT: tactile_juice 4.7-4.8 vs 2.1-2.4)"
-    },
     {
       "hypothesisId": "hyp_004",
       "pillar": "visual_craft",
@@ -42,6 +36,12 @@
       "pillar": "gameplay_depth",
       "accepted": true,
       "summary": "Added FP island quest compass pill (getIslandQuestGuide), one-tap NPC story/tip/kitten quick-ask chips & strategy lore, Conch Melody 2-heart retry + single [R] Encore + musical sequence generator, Connect-4 tactical fork/threat AI & true Sand Tie draw state, Volleyball live rally streak + kitten cheers + frame-1 shock-ring, and 3/3 cadence deep playthrough verification (unanimous swapped Judge ACCEPT: +0.58 R1, +0.835 R2)"
+    },
+    {
+      "hypothesisId": "hyp_008",
+      "pillar": "visual_craft",
+      "accepted": true,
+      "summary": "Fixed top-edge clipped Sunset sun & off-screen Starlight moon/starfield with horizon halos & synced ocean reflections, brought offshore Octopus court cleanly inside Board frame across all skies, added Sunset/Starlight sand shader tinting, added dynamic Shell Shuffle table contact shadows, added Volleyball Match-Point golden court halo, and split coconut/VFX modules <= 497 LOC (unanimous swapped Judge ACCEPT: +1.03 R1, +0.87 R2)"
     }
   ],
   "activeAntiPatterns": [],

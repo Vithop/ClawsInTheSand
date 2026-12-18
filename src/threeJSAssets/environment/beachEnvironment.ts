@@ -77,6 +77,7 @@ export function createBeachEnvironment(
   const swashUniforms = {
     uTime: { value: 0 },
     uTideSurge: { value: 0 },
+    uSunsetFactor: { value: 0 },
     uStarlightFactor: { value: 0 },
   };
   const groundGeo = new THREE.PlaneGeometry(110, 44, 2, 32);
@@ -99,10 +100,11 @@ export function createBeachEnvironment(
     roughness: 0.88,
     metalness: 0.02,
   });
-  groundMat.customProgramCacheKey = () => 'beach-sand-swash-v1';
+  groundMat.customProgramCacheKey = () => 'beach-sand-swash-v2';
   groundMat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = swashUniforms.uTime;
     shader.uniforms.uTideSurge = swashUniforms.uTideSurge;
+    shader.uniforms.uSunsetFactor = swashUniforms.uSunsetFactor;
     shader.uniforms.uStarlightFactor = swashUniforms.uStarlightFactor;
 
     shader.vertexShader = shader.vertexShader
@@ -118,6 +120,7 @@ export function createBeachEnvironment(
         `#include <common>
 uniform float uTime;
 uniform float uTideSurge;
+uniform float uSunsetFactor;
 uniform float uStarlightFactor;
 varying vec3 vSwashWorldPos;
 ${SHORELINE_GLSL}
@@ -139,7 +142,9 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
   float swashZoneBand = 0.0;
   float swashCurShore = -2.42;
   computeSwashState(vSwashWorldPos, uTime, uTideSurge, swashWetMask, swashZoneBand, swashCurShore);
-  diffuseColor.rgb *= mix(1.0, 0.56, swashWetMask);
+  vec3 skySandTint = mix(vec3(1.0), vec3(1.03, 0.90, 0.79), clamp(uSunsetFactor, 0.0, 1.0));
+  skySandTint = mix(skySandTint, vec3(0.56, 0.65, 0.85), clamp(uStarlightFactor, 0.0, 1.0));
+  diffuseColor.rgb *= skySandTint * mix(1.0, 0.56, swashWetMask);
   float swashBioEdge = swashWetMask * (1.0 - smoothstep(0.0, 0.18, abs(vSwashWorldPos.z - swashCurShore))) * uStarlightFactor * 0.18;
   diffuseColor.rgb += vec3(0.08, 0.72, 0.85) * swashBioEdge;`
       )
@@ -314,9 +319,10 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
     waterUniforms.uSunsetFactor.value = currentSunsetFactor;
     waterUniforms.uStarlightFactor.value = currentStarlightFactor;
 
-    // Update synchronized wet-sand swash uniforms
+    // Update synchronized wet-sand swash & sky sand tint uniforms
     swashUniforms.uTime.value = totalTime;
     swashUniforms.uTideSurge.value = currentTideSurge;
+    swashUniforms.uSunsetFactor.value = currentSunsetFactor;
     swashUniforms.uStarlightFactor.value = currentStarlightFactor;
 
     if (ballBounceTimer > 0) {
