@@ -62,6 +62,8 @@ export class BeachVolleyball3D implements MinigameController {
   private readonly heldKeys = new Set<string>();
   private readonly onWin: () => void;
   private readonly onNotify: () => void;
+  private readonly onEmitSand?: (pos: THREE.Vector3, dir: THREE.Vector3, count: number) => void;
+  private lastRallyWasSpike = false;
 
   private readonly onWindowKeyUp = (e: KeyboardEvent) => {
     this.heldKeys.delete(e.code);
@@ -74,7 +76,8 @@ export class BeachVolleyball3D implements MinigameController {
     mouseGroup: THREE.Group,
     getCarriedKittenCount: () => number,
     onWin: () => void,
-    onNotify: () => void
+    onNotify: () => void,
+    onEmitSand?: (pos: THREE.Vector3, dir: THREE.Vector3, count: number) => void
   ) {
     this.origin = surfStationPos.clone();
     this.sealGroup = sealGroup;
@@ -84,6 +87,7 @@ export class BeachVolleyball3D implements MinigameController {
     this.getCarriedKittenCount = getCarriedKittenCount;
     this.onWin = onWin;
     this.onNotify = onNotify;
+    this.onEmitSand = onEmitSand;
     this.group.position.copy(this.origin);
 
     // Colorful beach volleyball + crisp ground VFX controller
@@ -156,14 +160,16 @@ export class BeachVolleyball3D implements MinigameController {
 
   private queueServe(towardZ: 1 | -1, note: string): void {
     this.statusNote = note;
-    this.servePauseTimer = 1.05;
+    this.servePauseTimer = 0.62;
     this.rallyCount = 0;
+    this.lastRallyWasSpike = false;
     this.pendingServeDir = towardZ;
     this.ballX = 0;
     this.ballZ = towardZ > 0 ? -1.45 : 1.45;
     this.ballVx = 0;
     this.ballVz = 0;
     this.ball.position.set(this.ballX, 0.85, this.ballZ);
+    this.vfx.hideTrails();
     this.vfx.setBallShadow(this.ballX, this.ballZ);
   }
 
@@ -188,6 +194,11 @@ export class BeachVolleyball3D implements MinigameController {
     if (this.status !== 'playing') return;
     this.swatTimer = 0.28;
     this.vfx.triggerImpactRing(this.catX, PLAYER_Z, true);
+    this.onEmitSand?.(
+      new THREE.Vector3(this.origin.x + this.catX, 0.08, this.origin.z + PLAYER_Z),
+      new THREE.Vector3(0, 0.9, -0.35),
+      6
+    );
     soundManager.playPawScrape(true);
   }
 
@@ -317,6 +328,7 @@ export class BeachVolleyball3D implements MinigameController {
     this.ball.rotation.z -= this.ballVx * dt * 2.2;
     const shadowScale = THREE.MathUtils.lerp(1.15, 0.55, (arcY - 0.42) / 1.5);
     this.vfx.setBallShadow(this.ballX, this.ballZ, shadowScale);
+    this.vfx.setBallTrail(this.ball, this.ballVx, this.ballVz, this.lastRallyWasSpike);
 
     // 5. Out-of-bounds rope sidelines (hitting the side wall = Out of Bounds!)
     if (Math.abs(this.ballX) > HALF_COURT_X) {
@@ -337,6 +349,7 @@ export class BeachVolleyball3D implements MinigameController {
         this.bestRally = Math.max(this.bestRally, this.rallyCount);
         this.rallySpeedBoost = Math.min(1.55, this.rallySpeedBoost + (isSpike ? 0.14 : 0.06));
         this.lastHitter = 'cat';
+        this.lastRallyWasSpike = isSpike;
         this.flightStartZ = this.ballZ;
         this.flightTargetZ = CPU_Z;
         // Pong angle reflection: center = straight, edge = sharper angle (careful not to hit out of bounds!)
@@ -353,6 +366,11 @@ export class BeachVolleyball3D implements MinigameController {
             : 'Nice volley! Aim past Sammy & Pip without hitting the ropes!';
         this.vfx.triggerBallPop(0.22);
         this.vfx.triggerImpactRing(this.ballX, PLAYER_Z, isSpike);
+        this.onEmitSand?.(
+          new THREE.Vector3(this.origin.x + this.ballX, 0.12, this.origin.z + PLAYER_Z),
+          new THREE.Vector3(0, 0.95, -0.4),
+          isSpike ? 8 : 5
+        );
         soundManager.playBallBounce();
         this.onNotify();
         return;
@@ -373,6 +391,7 @@ export class BeachVolleyball3D implements MinigameController {
         this.bestRally = Math.max(this.bestRally, this.rallyCount);
         this.rallySpeedBoost = Math.min(1.5, this.rallySpeedBoost + 0.05);
         this.lastHitter = 'cpu';
+        this.lastRallyWasSpike = false;
         this.flightStartZ = this.ballZ;
         this.flightTargetZ = PLAYER_Z;
         // Occasional slight over-angle error by Pip & Sammy makes out-of-bounds lively & fair

@@ -1,21 +1,25 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { type DogCharacter } from '../../threeJSAssets/characters/dog/dogCharacter';
-import { type TaboonPlayerController } from '../../threeJSAssets/characters/taboon/taboonPlayerController';
+import { DogCharacter } from '../../threeJSAssets/characters/dog/dogCharacter';
+import { TaboonPlayerController } from '../../threeJSAssets/characters/taboon/taboonPlayerController';
 import {
+  createBeachEnvironment,
   type BeachEnvironmentController,
   type TimeOfDay,
 } from '../../threeJSAssets/environment/beachEnvironment';
 import { COVE_PALM_TREES } from '../../threeJSAssets/environment/beachProps';
 import {
+  SAND_BOARD_CELL_SIZE,
   SAND_BOARD_CENTER_Z,
   SAND_BOARD_SIZE,
+  buildSandBoardMeshes,
 } from '../../threeJSAssets/environment/sandBoardMeshes';
 import {
+  DynamicSandBoardTexture,
   createSandTexture,
-  type DynamicSandBoardTexture,
 } from '../../threeJSAssets/textures/beachTextures';
 import { type FpPostureState } from '../fpMovementPhysics';
+import { createCellHoverIndicator } from './hoverIndicator';
 import { bindBeachScenePointerEvents } from './scenePointerEvents';
 import { type SouvenirType } from '../souvenirs';
 import {
@@ -24,14 +28,14 @@ import {
   type BoardOrbitController,
 } from './boardOrbitController';
 import { FirstPersonCatController, type ObstacleCollider } from './firstPersonCatController';
-import { type IslandRuntimeController } from './islandRuntimeController';
-import { type SandEffectsController, type TideWavePhase } from './sandEffectsController';
+import { IslandRuntimeController } from './islandRuntimeController';
+import { SandEffectsController, type TideWavePhase } from './sandEffectsController';
 import {
   type ClawsTelemetryHandle,
   type SceneTelemetrySnapshot,
   type SceneTelemetryTracker,
 } from './sceneTelemetry';
-import { type SouvenirSceneController } from './souvenirSceneController';
+import { SouvenirSceneController } from './souvenirSceneController';
 
 export type CameraMode = 'menu' | 'board' | 'firstPersonCat';
 
@@ -106,6 +110,42 @@ export function createBeachSceneCore(
   pmremGenerator.dispose();
 
   return { scene, camera, renderer };
+}
+
+export function initBeachSceneWorld(
+  scene: THREE.Scene,
+  camera: THREE.PerspectiveCamera,
+  isSoftwareGl: boolean,
+  onEmitSand: (pos: THREE.Vector3, dir: THREE.Vector3, count: number) => void
+) {
+  const env = createBeachEnvironment(scene, isSoftwareGl);
+  const boardTexture = new DynamicSandBoardTexture();
+  const { boardPlane, cellBoxes } = buildSandBoardMeshes(scene, boardTexture, isSoftwareGl);
+  applySandBoardBumpTexture(boardPlane);
+  scene.add(boardPlane);
+  boardTexture.drawGrid(1.0);
+
+  const hoverIndicator = createCellHoverIndicator(scene, SAND_BOARD_CELL_SIZE);
+  const catPaws = new TaboonPlayerController();
+  const dog = new DogCharacter();
+  scene.add(catPaws.group, dog.group);
+
+  const souvenirs = new SouvenirSceneController(scene);
+  const sandEffects = new SandEffectsController(scene);
+  const island = new IslandRuntimeController(scene, camera, env, isSoftwareGl, onEmitSand);
+
+  return {
+    env,
+    boardTexture,
+    boardPlane,
+    cellBoxes,
+    hoverIndicator,
+    catPaws,
+    dog,
+    souvenirs,
+    sandEffects,
+    island,
+  };
 }
 
 export function createBeachFirstPersonCat(params: {

@@ -1,13 +1,13 @@
 {
   "meta": {
-    "timestamp": "2026-12-18T07:38:01.434Z",
-    "gitSha": "44087ff",
-    "label": "hyp_008"
+    "timestamp": "2026-12-21T14:22:34.666Z",
+    "gitSha": "f71da6b",
+    "label": "hyp_009"
   },
   "regressionGates": {
     "unitTestsPassed": true,
-    "coverageStatementsPct": 94.35,
-    "coverageBranchesPct": 88.12,
+    "coverageStatementsPct": 94.71,
+    "coverageBranchesPct": 88.31,
     "consoleAndPageErrors": 0,
     "mobileMaxOverflowPx": 0,
     "a11yCriticalSerious": 0,
@@ -23,19 +23,19 @@
     "hardVsBeginnerDogWinRate": 0.81,
     "threatTensionRate": 0.9975,
     "avgPlies": 7.4339,
-    "benchHardMidOpsPerSec": 14383.87,
-    "benchMediumMidOpsPerSec": 1354269.64,
-    "benchCheckGameResultOpsPerSec": 8574611.25,
-    "inputLatencyP95Ms": 17.7,
-    "timeToCanvasReadyMs": 2942,
-    "webglBoardFrameP95Ms": 156.5,
+    "benchHardMidOpsPerSec": 10187.93,
+    "benchMediumMidOpsPerSec": 1024820.95,
+    "benchCheckGameResultOpsPerSec": 7045397.68,
+    "inputLatencyP95Ms": 336,
+    "timeToCanvasReadyMs": 3681,
+    "webglBoardFrameP95Ms": 206.4,
     "webglBoardDrawCalls": 108,
     "webglBoardTriangles": 76686,
-    "webglFpFrameP95Ms": 145.4,
-    "bundleJsGzipKb": 461.69,
+    "webglFpFrameP95Ms": 259.8,
+    "bundleJsGzipKb": 464.67,
     "bundleCssGzipKb": 13.1,
     "a11yTotalViolationsAllSeverities": 0,
     "filesOver500Lines": 0,
-    "maxFileLines": 497
+    "maxFileLines": 499
   }
 }

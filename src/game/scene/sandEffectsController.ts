@@ -14,8 +14,18 @@ export type TideWavePhase = 'idle' | 'surging' | 'retreating' | 'done';
 
 const DAY_PARTICLE_COLORS = [0xdfb872, 0xc99f57, 0xfde047, 0xfb7185, 0xffedd5];
 
+interface PooledBoardRipple {
+  mesh: THREE.Mesh;
+  material: THREE.MeshBasicMaterial;
+  age: number;
+  duration: number;
+  maxScale: number;
+  active: boolean;
+}
+
 /**
- * Owns the tide-wash ocean wave mesh and the instanced 3D sand-splash particle system.
+ * Owns the tide-wash ocean wave mesh, the pooled sand impact ripples,
+ * and the instanced 3D sand-splash particle system.
  */
 export class SandEffectsController {
   public readonly waveMesh: THREE.Mesh;
@@ -26,6 +36,8 @@ export class SandEffectsController {
   private wavePhaseProgress = 0;
   private onTideDone?: () => void;
   private readonly particlePool: SandParticlePool3D;
+  private readonly ripplePool: PooledBoardRipple[] = [];
+  private rippleHead = 0;
   private particleIndex = 0;
   private readonly _emitMatrix = new THREE.Matrix4();
   private readonly _emitPos = new THREE.Vector3();
@@ -38,6 +50,35 @@ export class SandEffectsController {
     this.waveMesh = buildOceanTideWaveMesh();
     scene.add(this.waveMesh);
     this.particlePool = createParticlePool3D(scene);
+
+    const rippleGeo = new THREE.RingGeometry(0.11, 0.165, 24);
+    rippleGeo.rotateX(-Math.PI / 2);
+    for (let i = 0; i < 4; i++) {
+      const material = new THREE.MeshBasicMaterial({
+        color: 0xf97316,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(rippleGeo, material);
+      mesh.visible = false;
+      mesh.position.set(0, 0.028, 0);
+      mesh.renderOrder = 45;
+      scene.add(mesh);
+      this.ripplePool.push({
+        mesh,
+        material,
+        age: 0,
+        duration: 0.38,
+        maxScale: 1.9,
+        active: false,
+      });
+    }
+  }
+
+  public getWarmupMeshes(): THREE.Object3D[] {
+    return [this.waveMesh, this.particlePool.mesh, ...this.ripplePool.map((r) => r.mesh)];
   }
 
   public reset(env: BeachEnvironmentController): void {
@@ -48,6 +89,11 @@ export class SandEffectsController {
     this.onTideDone = undefined;
     env.setTideSurge?.(0);
 
+    for (const ripple of this.ripplePool) {
+      ripple.active = false;
+      ripple.mesh.visible = false;
+    }
+
     for (let i = 0; i < this.particlePool.particles.length; i++) {
       const p = this.particlePool.particles[i];
       p.active = false;
@@ -56,6 +102,25 @@ export class SandEffectsController {
     }
     this.particlePool.mesh.instanceMatrix.needsUpdate = true;
     this.particlePool.mesh.visible = false;
+  }
+
+  public triggerBoardRipple(
+    pos: THREE.Vector3,
+    colorHex = 0xf97316,
+    maxScale = 1.95,
+    duration = 0.36
+  ): void {
+    const slot = this.ripplePool[this.rippleHead % this.ripplePool.length];
+    this.rippleHead = (this.rippleHead + 1) % this.ripplePool.length;
+    slot.active = true;
+    slot.age = 0;
+    slot.duration = duration;
+    slot.maxScale = maxScale;
+    slot.material.color.setHex(colorHex);
+    slot.material.opacity = 0.88;
+    slot.mesh.position.set(pos.x, 0.028, pos.z);
+    slot.mesh.scale.setScalar(0.75);
+    slot.mesh.visible = true;
   }
 
   public emitParticles(
@@ -137,6 +202,19 @@ export class SandEffectsController {
     boardTexture: DynamicSandBoardTexture
   ): void {
     updateParticlePool3D(this.particlePool, dt);
+
+    for (const ripple of this.ripplePool) {
+      if (!ripple.active) continue;
+      ripple.age += dt;
+      const progress = Math.min(1, ripple.age / Math.max(ripple.duration, 0.01));
+      const eased = 1 - Math.pow(1 - progress, 2);
+      ripple.mesh.scale.setScalar(0.75 + eased * (ripple.maxScale - 0.75));
+      ripple.material.opacity = 0.88 * (1 - progress);
+      if (progress >= 1) {
+        ripple.active = false;
+        ripple.mesh.visible = false;
+      }
+    }
 
     if (!this.waveActive) return;
     const isSurge = this.wavePhase === 'surging';

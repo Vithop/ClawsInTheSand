@@ -22,6 +22,7 @@ export interface MinigameController {
   handleKeyDown: (e: KeyboardEvent) => void;
   handleAction: (actionId: string) => void;
   handlePointerClick: (raycaster: THREE.Raycaster) => void;
+  handlePointerMove?: (raycaster: THREE.Raycaster) => void;
   update: (dt: number, totalTime: number) => void;
   dispose: () => void;
 }

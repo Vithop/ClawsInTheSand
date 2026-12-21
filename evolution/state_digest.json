@@ -1,24 +1,18 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-18T07:39:00.000Z",
-  "acceptedCount": 8,
+  "updatedAt": "2026-12-21T14:25:00.000Z",
+  "acceptedCount": 9,
   "rejectedCount": 0,
   "consecutiveRejections": 0,
-  "mergesSinceDeepPlaythrough": 1,
+  "mergesSinceDeepPlaythrough": 2,
   "lastDeepPlaythroughSha": "2fc2452",
   "pillars": {
     "visual_craft": { "weight": 0.3, "banditScore": 0.726, "humanPositive": 0, "humanNegative": 0 },
-    "tactile_juice": { "weight": 0.25, "banditScore": 0.578, "humanPositive": 0, "humanNegative": 0 },
+    "tactile_juice": { "weight": 0.25, "banditScore": 0.726, "humanPositive": 0, "humanNegative": 0 },
     "diegetic_clarity": { "weight": 0.25, "banditScore": 0.578, "humanPositive": 0, "humanNegative": 0 },
     "gameplay_depth": { "weight": 0.2, "banditScore": 0.578, "humanPositive": 0, "humanNegative": 0 }
   },
   "recentOutcomes": [
-    {
-      "hypothesisId": "hyp_004",
-      "pillar": "visual_craft",
-      "accepted": true,
-      "summary": "Completed 3/3 cadence deep playthrough via new playerPos telemetry & scripts/deep_playthrough.ts; fixed Conch Melody recessed aperture + Squawk headroom, Connect-4 crossbar/HUD clearance, and Volleyball Taboon/button clearance (unanimous swapped Judge ACCEPT: +1.90 R1, +1.40 R2)"
-    },
     {
       "hypothesisId": "hyp_005",
       "pillar": "tactile_juice",
@@ -41,7 +35,13 @@
       "hypothesisId": "hyp_008",
       "pillar": "visual_craft",
       "accepted": true,
-      "summary": "Fixed top-edge clipped Sunset sun & off-screen Starlight moon/starfield with horizon halos & synced ocean reflections, brought offshore Octopus court cleanly inside Board frame across all skies, added Sunset/Starlight sand shader tinting, added dynamic Shell Shuffle table contact shadows, added Volleyball Match-Point golden court halo, and split coconut/VFX modules <= 497 LOC (unanimous swapped Judge ACCEPT: +1.03 R1, +0.87 R2)"
+      "summary": "Fixed top-edge clipped Sunset sun & off-screen Starlight moon/starfield with horizon halos & synced ocean reflections, brought offshore Octopus court cleanly inside frame across all skies, added Sunset/Starlight sand shader tinting, added dynamic Shell Shuffle table contact shadows, added Volleyball Match-Point golden court halo, and split coconut/VFX modules <= 497 LOC (unanimous swapped Judge ACCEPT: +1.03 R1, +0.87 R2)"
+    },
+    {
+      "hypothesisId": "hyp_009",
+      "pillar": "tactile_juice",
+      "accepted": true,
+      "summary": "Added deterministic GPU warmup (0-leak 234===234 round1/round3/remount geometries), instant board cell-press ripples & corner-bracket hover snap pops, Conch sonic chime rings & glide-synced rhythm, Shell Shuffle reveal tilt + settle squash/tap rings, Connect-4 pointer hover + target slot glow + rack thud, and Volleyball motion trails, separate spike/bounce shock-rings & pooled sand splashes (unanimous swapped Judge ACCEPT: +0.55 R1, +0.44 R2)"
     }
   ],
   "activeAntiPatterns": [],

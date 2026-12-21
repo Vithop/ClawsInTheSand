@@ -1,15 +1,15 @@
 {
-  "runId": "run_008",
+  "runId": "run_009",
   "status": "COMPLETED",
   "currentStage": "RATCHET",
-  "activeHypothesisId": "hyp_008",
-  "startedAt": "2026-12-18T07:00:24.749Z",
-  "updatedAt": "2026-12-18T07:38:22.948Z",
+  "activeHypothesisId": "hyp_009",
+  "startedAt": "2026-12-21T13:52:25.403Z",
+  "updatedAt": "2026-12-21T14:22:57.353Z",
   "budget": {
-    "elapsedMinutes": 38,
+    "elapsedMinutes": 33,
     "softWindowMinutes": 60,
     "hardCutoffMinutes": 120,
-    "dailyUsagePct": 5,
+    "dailyUsagePct": 8,
     "metaToolingPivotTriggered": false,
     "metaToolingReason": null
   },
@@ -19,32 +19,32 @@
       "role": "Observer / Eval Pack",
       "model": "none",
       "state": "done",
-      "currentTask": "Captured 17-shot hyp_008_before baseline pack including mg_shell_shuffle_sunny",
-      "updatedAt": "2026-12-18T07:05:57.795Z"
+      "currentTask": "Inspected hyp_008 baseline pack (17 shots) and playtest dump 2026-12-03T03-18-56_zs6h (no unread notes)",
+      "updatedAt": "2026-12-21T13:54:01.658Z"
     },
     {
       "id": "critic",
       "role": "Critic Director",
       "model": "pro",
       "state": "done",
-      "currentTask": "Locked hyp_008 (visual_craft): unclipped horizon Sunset Sun & Starlight Moon+halo, in-frame offshore Octopus court, cool silver moonlit & warm golden sunset sand shader grading, and dynamic Shell Shuffle coconut drop shadows",
-      "updatedAt": "2026-12-18T07:01:45.112Z"
+      "currentTask": "Locked hyp_009 (tactile_juice): deterministic GPU warmup + board instant cell-press rings/hover corners, Conch sonic chime ripples, Shell Shuffle reveal tilt/settle squash/tap ring, Connect-4 pointer hover + target slot glow + rack thud, Volleyball speed trails & sand bursts.",
+      "updatedAt": "2026-12-21T13:54:20.714Z"
     },
     {
       "id": "builder",
       "role": "Builder",
       "model": "pro",
       "state": "done",
-      "currentTask": "Implemented hyp_008 visual_craft improvements across celestials, offshore court framing, sky-graded sand shader, Shell Shuffle drop shadows, and Volleyball match-point halo",
-      "updatedAt": "2026-12-18T07:08:20.428Z"
+      "currentTask": "Implemented hyp_009 tactile juice & deterministic GPU warmup across board VFX, Conch, Shell Shuffle, Connect-4, and Volleyball",
+      "updatedAt": "2026-12-21T13:57:22.477Z"
     },
     {
       "id": "verifier",
       "role": "Deterministic Verifier",
       "model": "none",
       "state": "done",
-      "currentTask": "All Tier A gates passed (109/109 unit tests, 7/7 E2E, prod-bundle clean, 17/17 eval-pack with 0 console errors & 0px overflow, beach_sunny 111<=113 draws)",
-      "updatedAt": "2026-12-18T07:19:15.294Z"
+      "currentTask": "All Tier A gates passed (22/22 unit files 113/113 tests, 7/7 E2E, 0 leaks, 108 board draws, prod-bundle clean, 17/17 eval-pack 0 errors & 0px overflow)",
+      "updatedAt": "2026-12-21T14:21:07.730Z"
     },
     {
       "id": "explorer",
@@ -58,8 +58,8 @@
       "role": "Blind Multimodal Judge",
       "model": "flash",
       "state": "done",
-      "currentTask": "Blind Multimodal Judge unanimous ACCEPT (+1.03 R1, +0.87 R2, 0 regressions)",
-      "updatedAt": "2026-12-18T07:38:22.944Z"
+      "currentTask": "Blind Multimodal Judge unanimous ACCEPT (+0.55 R1, +0.44 R2, 0 regressions > 0.1)",
+      "updatedAt": "2026-12-21T14:22:57.349Z"
     }
   ]
 }

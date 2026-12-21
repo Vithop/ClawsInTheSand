@@ -23,6 +23,8 @@ export function generateConchSequence(length: number, rng: () => number = Math.r
 interface BuiltConchShell {
   group: THREE.Group;
   glowMaterials: THREE.MeshStandardMaterial[];
+  chimeRing: THREE.Mesh;
+  chimeRingMat: THREE.MeshBasicMaterial;
   baseY: number;
 }
 
@@ -30,7 +32,11 @@ interface BuiltConchShell {
  * Builds a sculpted 3D tropical Queen Conch shell with ascending spiral spire whorls,
  * shoulder crown nodules, and a flared glossy pearlescent aperture lip.
  */
-function buildMusicalConchMesh(colorHex: number, conchIndex: number): BuiltConchShell {
+function buildMusicalConchMesh(
+  colorHex: number,
+  conchIndex: number,
+  chimeGeo: THREE.RingGeometry
+): BuiltConchShell {
   const group = new THREE.Group();
   group.name = `MusicalConch_${conchIndex}`;
   group.userData.conchIndex = conchIndex;
@@ -138,13 +144,24 @@ function buildMusicalConchMesh(colorHex: number, conchIndex: number): BuiltConch
   // Gentle coastal tilt so the flared glossy opening & spiral spire read clearly from the pier camera
   group.rotation.set(-0.22, -0.35, 0.18);
 
-  return { group, glowMaterials: [shellMat, lipMat], baseY: 0.16 };
+  const chimeRingMat = new THREE.MeshBasicMaterial({
+    color: colorHex,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const chimeRing = new THREE.Mesh(chimeGeo, chimeRingMat);
+  chimeRing.position.set((conchIndex - 1.5) * 0.56, 0.032, 0.02);
+  chimeRing.visible = false;
+
+  return { group, glowMaterials: [shellMat, lipMat], chimeRing, chimeRingMat, baseY: 0.16 };
 }
 
 /**
  * Sky Realm Mini-Game (Captain Squawk): 3D Conch Shell Melody.
- * 4 sculpted spiral conch shells on the driftwood pier with generous round pauses
- * and glowing audio-visual melody playback.
+ * 4 sculpted spiral conch shells on the driftwood pier with generous round pauses,
+ * glowing audio-visual sonic chime ripples, and hover responsiveness.
  */
 export class ConchMelody3D implements MinigameController {
   public readonly realmId = 'sky' as const;
@@ -163,6 +180,8 @@ export class ConchMelody3D implements MinigameController {
   private inputIdx = 0;
   private playbackTimer = 0;
   private roundPauseTimer = 0;
+  private wrongShudderTimer = 0;
+  private hoveredConchIdx: number | null = null;
   private glowTimers = [0, 0, 0, 0];
   private phase: 'playing_seq' | 'listening' | 'round_clear' | 'won' | 'lost' = 'playing_seq';
 
@@ -180,10 +199,14 @@ export class ConchMelody3D implements MinigameController {
     this.onNotify = onNotify;
     this.group.position.copy(this.origin);
 
+    const chimeGeo = new THREE.RingGeometry(0.16, 0.255, 24);
+    chimeGeo.rotateX(-Math.PI / 2);
+
     for (let i = 0; i < 4; i++) {
-      const built = buildMusicalConchMesh(CONCH_COLORS[i], i);
+      const built = buildMusicalConchMesh(CONCH_COLORS[i], i, chimeGeo);
       built.group.position.set((i - 1.5) * 0.56, built.baseY, 0);
       this.conches.push(built);
+      this.group.add(built.chimeRing);
       this.group.add(built.group);
     }
 
@@ -242,6 +265,9 @@ export class ConchMelody3D implements MinigameController {
     this.round = 1;
     this.hearts = this.maxHearts;
     this.roundPauseTimer = 0;
+    this.wrongShudderTimer = 0;
+    this.hoveredConchIdx = null;
+    this.glowTimers = [0, 0, 0, 0];
     this.startRound();
   }
 
@@ -252,8 +278,8 @@ export class ConchMelody3D implements MinigameController {
     this.inputIdx = 0;
     this.encoreUsed = false;
     this.wrongNoteRetry = false;
-    // Generous lead-in pause before playing the first conch note
-    this.playbackTimer = 0.95;
+    // Sync initial lead-in pause cleanly to the 0.55s camera glide arrival
+    this.playbackTimer = 0.56;
     this.phase = 'playing_seq';
     this.onNotify();
   }
@@ -271,6 +297,12 @@ export class ConchMelody3D implements MinigameController {
 
   private pulseConch(idx: number): void {
     this.glowTimers[idx] = 0.44;
+    const conch = this.conches[idx];
+    if (conch) {
+      conch.chimeRing.visible = true;
+      conch.chimeRing.scale.setScalar(1);
+      conch.chimeRingMat.opacity = 0.92;
+    }
     soundManager.playConchNote(idx);
   }
 
@@ -293,12 +325,14 @@ export class ConchMelody3D implements MinigameController {
     } else if (this.hearts > 1) {
       this.hearts--;
       this.wrongNoteRetry = true;
+      this.wrongShudderTimer = 0.36;
       this.playbackIdx = 0;
       this.inputIdx = 0;
       this.playbackTimer = 0.72;
       this.phase = 'playing_seq';
     } else {
       this.hearts = 0;
+      this.wrongShudderTimer = 0.36;
       this.phase = 'lost';
     }
     this.onNotify();
@@ -322,6 +356,17 @@ export class ConchMelody3D implements MinigameController {
     }
   }
 
+  public handlePointerMove(raycaster: THREE.Raycaster): void {
+    if (this.phase !== 'listening') {
+      this.hoveredConchIdx = null;
+      return;
+    }
+    const roots = this.conches.map((c) => c.group);
+    const hits = raycaster.intersectObjects(roots, true);
+    const idx = hits.length > 0 ? hits[0].object.userData.conchIndex : null;
+    this.hoveredConchIdx = typeof idx === 'number' ? idx : null;
+  }
+
   public handlePointerClick(raycaster: THREE.Raycaster): void {
     if (this.phase !== 'listening') return;
     const roots = this.conches.map((c) => c.group);
@@ -333,17 +378,38 @@ export class ConchMelody3D implements MinigameController {
     }
   }
 
-  public update(dt: number): void {
+  public update(dt: number, totalTime = 0): void {
     if (!this.group.visible) return;
+    if (this.wrongShudderTimer > 0) {
+      this.wrongShudderTimer = Math.max(0, this.wrongShudderTimer - dt);
+    }
+    const shudderZ =
+      this.wrongShudderTimer > 0
+        ? Math.sin((this.wrongShudderTimer / 0.36) * Math.PI * 5) * 0.12
+        : 0;
+
     for (let i = 0; i < 4; i++) {
       this.glowTimers[i] = Math.max(0, this.glowTimers[i] - dt);
       const active = this.glowTimers[i] / 0.44;
+      const elapsed = 1 - active;
       const pulse = Math.sin(active * Math.PI);
       const conch = this.conches[i];
-      conch.group.position.y = conch.baseY + pulse * 0.1;
-      conch.group.scale.setScalar(1 + pulse * 0.12);
+      const isHovered = this.phase === 'listening' && this.hoveredConchIdx === i;
+      const idleBob = Math.sin(totalTime * 2.2 + i * 0.9) * 0.01;
+      conch.group.position.y = conch.baseY + idleBob + pulse * 0.11 + (isHovered ? 0.035 : 0);
+      conch.group.scale.setScalar(1 + pulse * 0.13 + (isHovered ? 0.06 : 0));
+      conch.group.rotation.z =
+        0.18 + Math.sin(active * Math.PI * 2) * 0.14 * (active > 0 ? 1 : 0) + shudderZ;
       for (const mat of conch.glowMaterials) {
-        mat.emissiveIntensity = 0.15 + pulse * 1.15;
+        mat.emissiveIntensity = 0.15 + pulse * 1.2 + (isHovered ? 0.25 : 0);
+      }
+
+      if (active > 0) {
+        conch.chimeRing.visible = true;
+        conch.chimeRing.scale.setScalar(1 + elapsed * 1.55);
+        conch.chimeRingMat.opacity = 0.95 * active;
+      } else {
+        conch.chimeRing.visible = false;
       }
     }
 
@@ -373,5 +439,9 @@ export class ConchMelody3D implements MinigameController {
 
   public dispose(): void {
     this.group.visible = false;
+    this.hoveredConchIdx = null;
+    for (const c of this.conches) {
+      c.chimeRing.visible = false;
+    }
   }
 }

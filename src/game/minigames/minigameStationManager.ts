@@ -20,7 +20,8 @@ export class MinigameStationManager {
   constructor(
     scene: THREE.Scene,
     landmarks: IslandLandmarksHandle,
-    getCarriedKittenCount: () => number = () => 0
+    getCarriedKittenCount: () => number = () => 0,
+    onEmitSand?: (pos: THREE.Vector3, dir: THREE.Vector3, count: number) => void
   ) {
     const notify = () => {
       this.onHudChange?.(this.activeStation ? this.activeStation.getHudState() : null);
@@ -39,10 +40,17 @@ export class MinigameStationManager {
         landmarks.mouseGroup,
         getCarriedKittenCount,
         makeWin('surf'),
-        notify
+        notify,
+        onEmitSand
       ),
       sky: new ConchMelody3D(scene, landmarks.skyStationPos, makeWin('sky'), notify),
-      deep: new Connect4Game3D(scene, landmarks.deepStationPos, makeWin('deep'), notify),
+      deep: new Connect4Game3D(
+        scene,
+        landmarks.deepStationPos,
+        makeWin('deep'),
+        notify,
+        onEmitSand
+      ),
     };
   }
 
@@ -102,6 +110,10 @@ export class MinigameStationManager {
 
   public handlePointerClick(raycaster: THREE.Raycaster): void {
     this.activeStation?.handlePointerClick(raycaster);
+  }
+
+  public handlePointerMove(raycaster: THREE.Raycaster): void {
+    this.activeStation?.handlePointerMove?.(raycaster);
   }
 
   public update(dt: number, totalTime: number): void {

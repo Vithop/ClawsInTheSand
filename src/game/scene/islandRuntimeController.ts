@@ -42,8 +42,11 @@ export class IslandRuntimeController {
   ) {
     this.landmarks = buildIslandLandmarks(scene);
     this.shrine = buildBeachShrineAndKittens(scene, this.landmarks.shrineAnchor, camera);
-    this.minigames = new MinigameStationManager(scene, this.landmarks, () =>
-      this.shrine.getCarriedKittenCount()
+    this.minigames = new MinigameStationManager(
+      scene,
+      this.landmarks,
+      () => this.shrine.getCarriedKittenCount(),
+      onEmitSand
     );
     this.landmarks.interactables.push(...this.shrine.kittenInteractables);
     this.sandMenu = new SandMenuStage3D(scene, camera, env, isSoftwareGl, onEmitSand);

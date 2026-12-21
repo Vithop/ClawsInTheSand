@@ -235,11 +235,17 @@ export default function App() {
         sceneRef.current?.handleMinigameClick(e.clientX, e.clientY);
       }
     };
+    const onPointerMove = (e: PointerEvent) => {
+      if (isEditableEventTarget(e.target)) return;
+      sceneRef.current?.handleMinigamePointerMove(e.clientX, e.clientY);
+    };
     window.addEventListener('keydown', onKey);
     window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove);
     return () => {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
     };
   }, [activeMinigameHud, isDebugModalOpen]);
 

@@ -21,17 +21,21 @@ function createGroundRingMarker(
 }
 
 /**
- * Owns lightweight ground markers and squash/pulse VFX for 3D Beach Volleyball Pong:
- * ball drop shadow, coral/cyan impact shock-ring, golden match-point court glow, and ball squash.
+ * Owns lightweight ground markers, motion trails, and squash/pulse VFX for 3D Beach Volleyball Pong:
+ * ball drop shadow, coral/cyan impact shock-ring, golden match-point court glow, velocity trails, and ball squash.
  */
 export class VolleyballVfxController {
   private readonly ballShadow: THREE.Mesh;
-  private readonly impactRing: THREE.Mesh;
-  private readonly impactRingMat: THREE.MeshBasicMaterial;
+  private readonly bounceRing: THREE.Mesh;
+  private readonly bounceRingMat: THREE.MeshBasicMaterial;
+  private readonly spikeRing: THREE.Mesh;
+  private readonly spikeRingMat: THREE.MeshBasicMaterial;
   private readonly matchPointGlow: THREE.Mesh;
   private readonly matchPointGlowMat: THREE.MeshBasicMaterial;
-  private impactRingTimer = 0;
-  private impactRingPower = false;
+  private readonly trailMeshes: THREE.Mesh[] = [];
+  private readonly trailMats: THREE.MeshBasicMaterial[] = [];
+  private bounceRingTimer = 0;
+  private spikeRingTimer = 0;
   private ballPopTimer = 0;
 
   constructor(parentGroup: THREE.Group) {
@@ -44,16 +48,18 @@ export class VolleyballVfxController {
     ).mesh;
     parentGroup.add(this.ballShadow);
 
-    const impactMarker = createGroundRingMarker(
-      new THREE.RingGeometry(0.32, 0.52, 24),
-      0xea580c,
-      0,
-      0.045
-    );
-    this.impactRingMat = impactMarker.mat;
-    this.impactRing = impactMarker.mesh;
-    this.impactRing.visible = false;
-    parentGroup.add(this.impactRing);
+    const ringGeo = new THREE.RingGeometry(0.32, 0.52, 24);
+    const bounceMarker = createGroundRingMarker(ringGeo, 0x0284c7, 0, 0.045);
+    this.bounceRingMat = bounceMarker.mat;
+    this.bounceRing = bounceMarker.mesh;
+    this.bounceRing.visible = false;
+    parentGroup.add(this.bounceRing);
+
+    const spikeMarker = createGroundRingMarker(ringGeo, 0xea580c, 0, 0.048);
+    this.spikeRingMat = spikeMarker.mat;
+    this.spikeRing = spikeMarker.mesh;
+    this.spikeRing.visible = false;
+    parentGroup.add(this.spikeRing);
 
     const mpMarker = createGroundRingMarker(
       new THREE.RingGeometry(1.05, 1.24, 32),
@@ -65,14 +71,62 @@ export class VolleyballVfxController {
     this.matchPointGlow = mpMarker.mesh;
     this.matchPointGlow.visible = false;
     parentGroup.add(this.matchPointGlow);
+
+    const trailGeo = new THREE.SphereGeometry(0.18, 10, 8);
+    for (let i = 0; i < 2; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0xfef08a,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+      });
+      const ghost = new THREE.Mesh(trailGeo, mat);
+      ghost.visible = false;
+      this.trailMeshes.push(ghost);
+      this.trailMats.push(mat);
+      parentGroup.add(ghost);
+    }
   }
 
   public reset(ball: THREE.Object3D): void {
-    this.impactRingTimer = 0;
+    this.bounceRingTimer = 0;
+    this.spikeRingTimer = 0;
     this.ballPopTimer = 0;
-    this.impactRing.visible = false;
+    this.bounceRing.visible = false;
+    this.spikeRing.visible = false;
     this.matchPointGlow.visible = false;
+    this.hideTrails();
     ball.scale.setScalar(0.86);
+  }
+
+  public hideTrails(): void {
+    for (const ghost of this.trailMeshes) {
+      ghost.visible = false;
+    }
+  }
+
+  public setBallTrail(ball: THREE.Object3D, vx: number, vz: number, isPowerSpike: boolean): void {
+    const speed = Math.hypot(vx, vz);
+    if (speed < 0.8) {
+      this.hideTrails();
+      return;
+    }
+    const dirX = vx / speed;
+    const dirZ = vz / speed;
+    for (let i = 0; i < this.trailMeshes.length; i++) {
+      const ghost = this.trailMeshes[i];
+      const mat = this.trailMats[i];
+      const stepDist = (i + 1) * (isPowerSpike ? 0.28 : 0.2);
+      ghost.position.set(
+        ball.position.x - dirX * stepDist,
+        Math.max(0.28, ball.position.y - (i + 1) * 0.04),
+        ball.position.z - dirZ * stepDist
+      );
+      ghost.scale.setScalar(0.72 - i * 0.2);
+      mat.color.setHex(isPowerSpike ? 0xfb923c : 0xfef08a);
+      mat.opacity = (isPowerSpike ? 0.42 : 0.26) * (1 - i * 0.42);
+      ghost.visible = true;
+    }
   }
 
   public setBallShadow(x: number, z: number, heightScale = 1): void {
@@ -81,13 +135,21 @@ export class VolleyballVfxController {
   }
 
   public triggerImpactRing(x: number, z: number, power: boolean): void {
-    this.impactRingPower = power;
-    this.impactRingTimer = 0.34;
-    this.impactRingMat.color.setHex(power ? 0xea580c : 0x0284c7);
-    this.impactRingMat.opacity = power ? 0.94 : 0.76;
-    this.impactRing.position.set(x, 0.045, z);
-    this.impactRing.scale.setScalar(1);
-    this.impactRing.visible = true;
+    if (power) {
+      this.spikeRingTimer = 0.34;
+      this.spikeRingMat.color.setHex(0xea580c);
+      this.spikeRingMat.opacity = 0.94;
+      this.spikeRing.position.set(x, 0.048, z);
+      this.spikeRing.scale.setScalar(1);
+      this.spikeRing.visible = true;
+    } else {
+      this.bounceRingTimer = 0.34;
+      this.bounceRingMat.color.setHex(0x0284c7);
+      this.bounceRingMat.opacity = 0.78;
+      this.bounceRing.position.set(x, 0.045, z);
+      this.bounceRing.scale.setScalar(1);
+      this.bounceRing.visible = true;
+    }
   }
 
   public triggerBallPop(duration = 0.2): void {
@@ -103,15 +165,20 @@ export class VolleyballVfxController {
   }
 
   public update(dt: number, ball: THREE.Object3D): void {
-    if (this.impactRingTimer > 0) {
-      this.impactRingTimer = Math.max(0, this.impactRingTimer - dt);
-      const t = 1 - this.impactRingTimer / 0.34;
-      const maxScale = this.impactRingPower ? 2.4 : 1.65;
-      this.impactRing.scale.setScalar(1 + t * (maxScale - 1));
-      this.impactRingMat.opacity = (this.impactRingPower ? 0.92 : 0.72) * (1 - t);
-      if (this.impactRingTimer <= 0) {
-        this.impactRing.visible = false;
-      }
+    if (this.spikeRingTimer > 0) {
+      this.spikeRingTimer = Math.max(0, this.spikeRingTimer - dt);
+      const t = 1 - this.spikeRingTimer / 0.34;
+      this.spikeRing.scale.setScalar(1 + t * 1.4);
+      this.spikeRingMat.opacity = 0.92 * (1 - t);
+      if (this.spikeRingTimer <= 0) this.spikeRing.visible = false;
+    }
+
+    if (this.bounceRingTimer > 0) {
+      this.bounceRingTimer = Math.max(0, this.bounceRingTimer - dt);
+      const t = 1 - this.bounceRingTimer / 0.34;
+      this.bounceRing.scale.setScalar(1 + t * 0.65);
+      this.bounceRingMat.opacity = 0.72 * (1 - t);
+      if (this.bounceRingTimer <= 0) this.bounceRing.visible = false;
     }
 
     if (this.ballPopTimer > 0) {
