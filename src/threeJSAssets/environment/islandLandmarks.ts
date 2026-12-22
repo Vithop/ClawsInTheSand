@@ -4,6 +4,7 @@ import { buildMouseMesh } from '../characters/mouse/mouseMeshBuilder';
 import { buildSeagullMesh } from '../characters/seagull/seagullMeshBuilder';
 import { buildSealMesh } from '../characters/seal/sealMeshBuilder';
 import { buildTurtleMesh } from '../characters/turtle/turtleCharacter';
+import { GeometryBatchCollector, freezeStaticTransform } from '../shared/geometryBatcher';
 import { buildMajesticSandcastle } from './majesticSandcastleBuilder';
 import { buildPalmTreeMesh } from './palmTreeMeshBuilder';
 import { buildShellShufflePavilion } from './shellShufflePavilion';
@@ -76,110 +77,146 @@ export function getIslandSurfaceHeight(x: number, z: number): number {
 
 function buildDriftwoodPier(): THREE.Group {
   const group = new THREE.Group();
+  const batch = new GeometryBatchCollector();
   const woodMat = new THREE.MeshStandardMaterial({ color: 0x8b6239, roughness: 0.9 });
   const rampMat = new THREE.MeshStandardMaterial({ color: 0x9c7246, roughness: 0.92 });
   const postMat = new THREE.MeshStandardMaterial({ color: 0x6c4a28, roughness: 0.95 });
 
+  const beamGeo = new THREE.BoxGeometry(0.16, 0.14, 4.15);
   for (const sx of [-0.72, 0.72]) {
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 4.15), postMat);
-    beam.position.set(sx, 0.26, -1.78);
-    group.add(beam);
+    batch.add(beamGeo, postMat, 'PierPosts', { position: [sx, 0.26, -1.78] }, false);
   }
+  beamGeo.dispose();
 
+  const plankGeo = new THREE.BoxGeometry(2.2, 0.1, 0.48);
   for (let i = 0; i < 8; i++) {
-    const plank = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.1, 0.48), woodMat);
-    plank.position.set(0, 0.36, 0.16 - i * 0.56);
-    plank.rotation.y = (i % 2 === 0 ? 1 : -1) * 0.012;
-    group.add(plank);
+    batch.add(
+      plankGeo,
+      woodMat,
+      'PierDeck',
+      {
+        position: [0, 0.36, 0.16 - i * 0.56],
+        rotation: [0, (i % 2 === 0 ? 1 : -1) * 0.012, 0],
+      },
+      false
+    );
   }
+  plankGeo.dispose();
 
   // Sloped landward wooden entrance ramp so Taboon walks smoothly onto the dock
   const rampLength = 1.56;
   const rampRise = 0.39;
   const rampPitch = Math.atan2(rampRise, rampLength);
+  const rampBeamGeo = new THREE.BoxGeometry(0.14, 0.1, rampLength + 0.1);
   for (const sx of [-0.68, 0.68]) {
-    const rampBeam = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, rampLength + 0.1), postMat);
-    rampBeam.position.set(sx, rampRise * 0.44, 0.42 + rampLength * 0.5);
-    rampBeam.rotation.x = rampPitch;
-    group.add(rampBeam);
+    batch.add(
+      rampBeamGeo,
+      postMat,
+      'PierPosts',
+      { position: [sx, rampRise * 0.44, 0.42 + rampLength * 0.5], rotation: [rampPitch, 0, 0] },
+      false
+    );
   }
+  rampBeamGeo.dispose();
+
+  const stepGeo = new THREE.BoxGeometry(2.05, 0.08, 0.31);
   for (let i = 0; i < 5; i++) {
     const t = (i + 0.5) / 5;
     const rz = 0.42 + t * rampLength;
     const ry = (1 - t) * rampRise + 0.02;
-    const step = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.08, 0.31), rampMat);
-    step.position.set(0, ry, rz);
-    step.rotation.x = rampPitch;
-    group.add(step);
+    batch.add(
+      stepGeo,
+      rampMat,
+      'PierRamp',
+      { position: [0, ry, rz], rotation: [rampPitch, 0, 0] },
+      false
+    );
   }
+  stepGeo.dispose();
 
+  const postGeo = new THREE.CylinderGeometry(0.11, 0.13, 1.1, 10);
+  const bollardGeo = new THREE.CylinderGeometry(0.09, 0.11, 0.55, 8);
   for (const px of [-0.92, 0.92]) {
     for (const pz of [-0.15, -1.85, -3.55]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 1.1, 10), postMat);
-      post.position.set(px, 0.35, pz);
-      group.add(post);
+      batch.add(postGeo, postMat, 'PierPosts', { position: [px, 0.35, pz] }, false);
     }
-    const bollard = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.55, 8), postMat);
-    bollard.position.set(px * 1.1, 0.25, 1.88);
-    group.add(bollard);
+    batch.add(bollardGeo, postMat, 'PierPosts', { position: [px * 1.1, 0.25, 1.88] }, false);
   }
+  postGeo.dispose();
+  bollardGeo.dispose();
+
+  batch.flushInto(group);
   return group;
 }
 
 function buildBeachVolleyballCourtNet(): THREE.Group {
   const group = new THREE.Group();
+  const batch = new GeometryBatchCollector();
   const poleMat = new THREE.MeshStandardMaterial({ color: 0x7c5432, roughness: 0.9 });
   const tapeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55 });
   const cordMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.72 });
   const ropeMat = new THREE.MeshStandardMaterial({ color: 0xfef9c3, roughness: 0.85 });
 
   // Bamboo-driftwood poles spanning the full 4.3m Pong volleyball court width
+  const poleGeo = new THREE.CylinderGeometry(0.055, 0.072, 1.55, 10);
   for (const px of [-2.18, 2.18]) {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.072, 1.55, 10), poleMat);
-    pole.position.set(px, 0.77, 0);
-    group.add(pole);
+    batch.add(poleGeo, poleMat, 'CourtNetPoles', { position: [px, 0.77, 0] }, false);
   }
+  poleGeo.dispose();
 
   // Clean horizontal & vertical net mesh cords (no diagonal wireframe triangulation)
-  const topTape = new THREE.Mesh(new THREE.BoxGeometry(4.36, 0.05, 0.03), tapeMat);
-  topTape.position.set(0, 1.44, 0);
-  const botTape = new THREE.Mesh(new THREE.BoxGeometry(4.36, 0.035, 0.025), tapeMat);
-  botTape.position.set(0, 0.88, 0);
-  group.add(topTape, botTape);
+  batch.add(new THREE.BoxGeometry(4.36, 0.05, 0.03), tapeMat, 'CourtNetTape', {
+    position: [0, 1.44, 0],
+  });
+  batch.add(new THREE.BoxGeometry(4.36, 0.035, 0.025), tapeMat, 'CourtNetTape', {
+    position: [0, 0.88, 0],
+  });
 
   const hGeo = new THREE.CylinderGeometry(0.006, 0.006, 4.32, 6);
   hGeo.rotateZ(Math.PI / 2);
   for (let r = 1; r < 5; r++) {
-    const cord = new THREE.Mesh(hGeo, cordMat);
-    cord.position.set(0, THREE.MathUtils.lerp(0.88, 1.44, r / 5), 0);
-    group.add(cord);
+    batch.add(
+      hGeo,
+      cordMat,
+      'CourtNetCords',
+      { position: [0, THREE.MathUtils.lerp(0.88, 1.44, r / 5), 0] },
+      false
+    );
   }
+  hGeo.dispose();
+
   const vGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.56, 6);
   for (let c = 1; c < 18; c++) {
-    const cord = new THREE.Mesh(vGeo, cordMat);
-    cord.position.set(THREE.MathUtils.lerp(-2.12, 2.12, c / 18), 1.16, 0);
-    group.add(cord);
+    batch.add(
+      vGeo,
+      cordMat,
+      'CourtNetCords',
+      { position: [THREE.MathUtils.lerp(-2.12, 2.12, c / 18), 1.16, 0] },
+      false
+    );
   }
+  vGeo.dispose();
 
   // Crisp sand rope boundary lines marking the out-of-bounds Pong sidelines & baselines
   const sideGeo = new THREE.BoxGeometry(0.06, 0.025, 5.1);
   for (const sx of [-2.12, 2.12]) {
-    const line = new THREE.Mesh(sideGeo, ropeMat);
-    line.position.set(sx, 0.015, 0);
-    group.add(line);
+    batch.add(sideGeo, ropeMat, 'CourtRopes', { position: [sx, 0.015, 0] }, false);
   }
+  sideGeo.dispose();
+
   const baseGeo = new THREE.BoxGeometry(4.3, 0.025, 0.06);
   for (const bz of [-2.55, 2.55]) {
-    const line = new THREE.Mesh(baseGeo, ropeMat);
-    line.position.set(0, 0.015, bz);
-    group.add(line);
+    batch.add(baseGeo, ropeMat, 'CourtRopes', { position: [0, 0.015, bz] }, false);
   }
+  baseGeo.dispose();
 
+  batch.flushInto(group);
   return group;
 }
 
 function buildTidePoolRocks(): THREE.Group {
   const group = new THREE.Group();
+  const batch = new GeometryBatchCollector();
   const rockMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.92 });
   const mossyRockMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.88 });
   const poolMat = new THREE.MeshStandardMaterial({
@@ -198,22 +235,34 @@ function buildTidePoolRocks(): THREE.Group {
   const backArcAngles = [-0.16, -0.62, -1.08, -1.57, -2.06, -2.52, -2.98];
   backArcAngles.forEach((angle, i) => {
     const radius = 0.44 + (i % 3) * 0.15;
-    const rock = new THREE.Mesh(
+    batch.add(
       new THREE.DodecahedronGeometry(radius, 0),
-      i % 2 === 0 ? rockMat : mossyRockMat
+      i % 2 === 0 ? rockMat : mossyRockMat,
+      i % 2 === 0 ? 'TidePoolRocks' : 'TidePoolMossyRocks',
+      {
+        position: [Math.cos(angle) * 2.15, 0.24, Math.sin(angle) * 2.05],
+        scale: [1.05, 0.68, 0.95],
+        rotation: [0, i * 0.9, 0],
+      }
     );
-    rock.position.set(Math.cos(angle) * 2.15, 0.24, Math.sin(angle) * 2.05);
-    rock.scale.set(1.05, 0.68, 0.95);
-    rock.rotation.y = i * 0.9;
-    group.add(rock);
   });
 
+  const pebbleGeo = new THREE.DodecahedronGeometry(0.24, 0);
   for (const side of [-1, 1]) {
-    const pebble = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), mossyRockMat);
-    pebble.position.set(side * 2.15, 0.1, 0.45);
-    pebble.scale.set(1.2, 0.48, 0.9);
-    group.add(pebble);
+    batch.add(
+      pebbleGeo,
+      mossyRockMat,
+      'TidePoolMossyRocks',
+      {
+        position: [side * 2.15, 0.1, 0.45],
+        scale: [1.2, 0.48, 0.9],
+      },
+      false
+    );
   }
+  pebbleGeo.dispose();
+
+  batch.flushInto(group);
   return group;
 }
 
@@ -251,6 +300,7 @@ export function buildIslandLandmarks(scene: THREE.Scene): IslandLandmarksHandle 
   const volleyballCourt = buildBeachVolleyballCourtNet();
   volleyballCourt.position.set(surfStationPos.x, 0, surfStationPos.z);
   root.add(volleyballCourt);
+  freezeStaticTransform(volleyballCourt);
 
   const sealGroup = buildSealMesh();
   sealGroup.position.set(surfStationPos.x - 1.0, 0, surfStationPos.z - 1.45);
@@ -268,6 +318,7 @@ export function buildIslandLandmarks(scene: THREE.Scene): IslandLandmarksHandle 
   const pier = buildDriftwoodPier();
   pier.position.copy(skyStationPos);
   root.add(pier);
+  freezeStaticTransform(pier);
 
   const squawkGroup = buildSeagullMesh({ perched: true, pirateHat: true });
   squawkGroup.position.set(skyStationPos.x + 0.92, 0.9, skyStationPos.z - 0.15);
@@ -279,6 +330,7 @@ export function buildIslandLandmarks(scene: THREE.Scene): IslandLandmarksHandle 
   const tidePool = buildTidePoolRocks();
   tidePool.position.copy(deepStationPos);
   root.add(tidePool);
+  freezeStaticTransform(tidePool);
 
   const barnacleAnchor = new THREE.Group();
   barnacleAnchor.position.set(deepStationPos.x - 1.75, 0, deepStationPos.z + 2.25);
@@ -306,6 +358,7 @@ export function buildIslandLandmarks(scene: THREE.Scene): IslandLandmarksHandle 
     palm.position.set(px, 0, pz);
     palm.scale.setScalar(scale);
     root.add(palm);
+    freezeStaticTransform(palm);
   }
 
   scene.add(root);

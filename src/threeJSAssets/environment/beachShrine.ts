@@ -3,7 +3,7 @@ import {
   buildKittenSouvenirGroup,
   type KittenRigController,
 } from '../characters/kitten/kittenSouvenirBuilder';
-import { GeometryBatchCollector } from '../shared/geometryBatcher';
+import { GeometryBatchCollector, freezeStaticTransform } from '../shared/geometryBatcher';
 import { buildStarfishMesh } from './beachSceneryMeshes';
 import {
   ALL_KITTENS,
@@ -129,13 +129,17 @@ function buildSculptedTempleShrine(shrineAnchor: THREE.Group): void {
     });
   }
 
-  batch.flushInto(shrineAnchor);
+  const staticMeshes = batch.flushInto(shrineAnchor);
 
   const altarStar = buildStarfishMesh(0xf472b6);
   altarStar.scale.setScalar(1.45);
   altarStar.rotation.set(Math.PI / 2, Math.PI, 0);
   altarStar.position.set(0, 0.6, 1.44);
   shrineAnchor.add(altarStar);
+
+  shrineAnchor.updateMatrixWorld(true);
+  for (const mesh of staticMeshes) freezeStaticTransform(mesh);
+  freezeStaticTransform(altarStar);
 }
 
 /**
@@ -151,14 +155,14 @@ export function buildBeachShrineAndKittens(
   buildSculptedTempleShrine(shrineAnchor);
 
   const basinMat = new THREE.MeshStandardMaterial({ color: 0x9c7648, roughness: 0.8 });
+  const basinBatch = new GeometryBatchCollector();
+  const basinGeo = new THREE.CylinderGeometry(0.13, 0.1, 0.07, 8);
   const runeMeshes: Record<RealmId, THREE.Mesh> = {} as Record<RealmId, THREE.Mesh>;
   ALL_REALMS.forEach((realm, idx) => {
     const angle = ((idx - 2) / 4) * Math.PI * 0.88;
     const rx = Math.sin(angle) * 0.56;
     const rz = 0.85 + Math.cos(angle) * 0.44;
-    const basin = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.07, 8), basinMat);
-    basin.position.set(rx, 0.96, rz);
-    shrineAnchor.add(basin);
+    basinBatch.add(basinGeo, basinMat, 'ShrineRuneBasins', { position: [rx, 0.96, rz] }, false);
 
     const mat = new THREE.MeshStandardMaterial({
       color: 0x334155,
@@ -172,6 +176,10 @@ export function buildBeachShrineAndKittens(
     shrineAnchor.add(gem);
     runeMeshes[realm] = gem;
   });
+  basinGeo.dispose();
+  const basinMeshes = basinBatch.flushInto(shrineAnchor);
+  shrineAnchor.updateMatrixWorld(true);
+  for (const mesh of basinMeshes) freezeStaticTransform(mesh);
 
   // Sunken Pirate Hoard Chest + Royal Cat Crown (rises on 5/5 Coronation)
   const hoardGroup = new THREE.Group();

@@ -120,3 +120,16 @@ export class GeometryBatchCollector {
     return meshes;
   }
 }
+
+/**
+ * Computes world transforms once and disables per-frame matrix recomputation for
+ * stationary 3D subtrees so Three.js skips `compose()` / `updateMatrixWorld()` on them.
+ * Call only after the object and all of its ancestors are at their final world transforms.
+ */
+export function freezeStaticTransform(root: THREE.Object3D): void {
+  root.updateMatrixWorld(true);
+  root.traverse((obj) => {
+    obj.matrixAutoUpdate = false;
+    obj.matrixWorldAutoUpdate = false;
+  });
+}

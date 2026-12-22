@@ -7,6 +7,7 @@ import {
 } from '../../game/interactionGuards';
 import { buildCrabMesh } from '../characters/crab/crabMeshBuilder';
 import { buildSeagullMesh } from '../characters/seagull/seagullMeshBuilder';
+import { freezeStaticTransform } from '../shared/geometryBatcher';
 import { populateBeachProps, updateBeachProps, type BeachPropsHandle } from './beachProps';
 import { SHORELINE_GLSL, createStylizedWaterMaterial, type WaterUniforms } from './waterShader';
 
@@ -29,6 +30,7 @@ export interface RollingWaveItem {
 export interface BeachEnvironmentController {
   sunLight: THREE.DirectionalLight;
   hemiLight: THREE.HemisphereLight;
+  sandBumpMap: THREE.Texture;
   oceanMat: THREE.ShaderMaterial | THREE.MeshStandardMaterial;
   rollingWaveMeshes: RollingWaveItem[];
   crabGroup: THREE.Group;
@@ -169,17 +171,19 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
   ground.position.set(0, 0, 16.5);
   ground.receiveShadow = !isSoftwareGl;
   scene.add(ground);
+  freezeStaticTransform(ground);
 
-  // 3. Subdivided Stylized Ocean Mesh (140x84 HW / 72x40 SW)
+  // 3. Subdivided Stylized Ocean Mesh (96x56 HW / 72x40 SW)
   const foamNoiseMap = createFoamNoiseTexture(256);
-  const segX = isSoftwareGl ? 72 : 140;
-  const segZ = isSoftwareGl ? 40 : 84;
+  const segX = isSoftwareGl ? 72 : 96;
+  const segZ = isSoftwareGl ? 40 : 56;
   const oceanGeo = new THREE.PlaneGeometry(140, 62, segX, segZ);
   const oceanMat = createStylizedWaterMaterial(foamNoiseMap, isSoftwareGl);
   const ocean = new THREE.Mesh(oceanGeo, oceanMat);
   ocean.rotation.x = -Math.PI / 2;
   ocean.position.set(0, 0.015, -31.8);
   scene.add(ocean);
+  freezeStaticTransform(ocean);
 
   const rollingWaveMeshes: RollingWaveItem[] = [];
 
@@ -205,13 +209,17 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
     { x: 0, z: -0.2, radius: 0.92 }, // Sand Tic-Tac-Toe board
   ];
 
-  // 6. Circling Coastal Seagulls in the Sky
+  // 6. Circling Coastal Seagulls in the Sky (cache wing refs to avoid per-frame tree searches)
   const seagullGroups = [buildSeagullMesh(), buildSeagullMesh()];
   seagullGroups[0].position.set(-3.5, 4.2, -10);
   seagullGroups[1].position.set(4.0, 4.8, -13);
-  seagullGroups.forEach((g) => {
+  const seagullWings = seagullGroups.map((g) => {
     g.scale.setScalar(0.85);
     scene.add(g);
+    return {
+      left: g.getObjectByName('Wing_Left'),
+      right: g.getObjectByName('Wing_Right'),
+    };
   });
 
   let targetMode: TimeOfDay = 'sunny';
@@ -391,23 +399,24 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
     crabGroup.rotation.y = -0.35 + Math.cos(totalTime * 1.4) * 0.15;
 
     // Gliding coastal seagulls with smooth wingbeats
-    seagullGroups.forEach((gull, idx) => {
+    for (let idx = 0; idx < seagullGroups.length; idx++) {
+      const gull = seagullGroups[idx];
+      const wings = seagullWings[idx];
       const phase = totalTime * 0.55 + idx * 2.4;
       gull.position.x = Math.cos(phase) * (5.5 + idx * 1.5);
       gull.position.z = -11 - idx * 2.5 + Math.sin(phase) * 2.2;
       gull.position.y = 4.2 + idx * 0.5 + Math.sin(totalTime * 2 + idx) * 0.18;
       gull.rotation.y = -phase;
       const flap = Math.sin(totalTime * 4.8 + idx * 1.9) * 0.24;
-      const leftWing = gull.getObjectByName('Wing_Left');
-      const rightWing = gull.getObjectByName('Wing_Right');
-      if (leftWing) leftWing.rotation.z = flap;
-      if (rightWing) rightWing.rotation.z = -flap;
-    });
+      if (wings.left) wings.left.rotation.z = flap;
+      if (wings.right) wings.right.rotation.z = -flap;
+    }
   };
 
   return {
     sunLight,
     hemiLight,
+    sandBumpMap: bumpMap,
     oceanMat,
     rollingWaveMeshes,
     crabGroup,

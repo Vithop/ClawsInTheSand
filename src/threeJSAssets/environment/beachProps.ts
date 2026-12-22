@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildOctopusMesh } from '../characters/octopus/octopusMeshBuilder';
 import { buildSharkMesh } from '../characters/shark/sharkMeshBuilder';
+import { freezeStaticTransform } from '../shared/geometryBatcher';
 import {
   buildBeachBallMesh,
   buildPalmTreeMesh,
@@ -117,6 +118,7 @@ export function populateBeachProps(scene: THREE.Scene): BeachPropsHandle {
   const stars = buildStarfieldPoints(starsMat);
   stars.visible = false;
   scene.add(stars);
+  freezeStaticTransform(stars);
 
   // Octopus & Shark playing beach volleyball in the shallow surf (framed unclipped
   // inside Board left horizon and safely clear of Buster at x = 0)
@@ -135,6 +137,7 @@ export function populateBeachProps(scene: THREE.Scene): BeachPropsHandle {
   const volleyballNet = buildVolleyballNetMesh();
   volleyballNet.position.set(courtX, 0, courtZ);
   scene.add(volleyballNet);
+  freezeStaticTransform(volleyballNet);
 
   const volleyball = buildBeachBallMesh();
   volleyball.scale.setScalar(0.78);
@@ -236,6 +239,7 @@ function addPalmTree(scene: THREE.Scene, x: number, z: number) {
   const tree = buildPalmTreeMesh(x > 0 ? 1 : -1);
   tree.position.set(x, 0, z);
   scene.add(tree);
+  freezeStaticTransform(tree);
 }
 
 function addStarfish(scene: THREE.Scene, x: number, z: number, color: number, rotY: number) {
@@ -243,6 +247,7 @@ function addStarfish(scene: THREE.Scene, x: number, z: number, color: number, ro
   star.position.set(x, 0.02, z);
   star.rotation.y = rotY;
   scene.add(star);
+  freezeStaticTransform(star);
 }
 
 function addSpiralConch(scene: THREE.Scene, x: number, z: number, color: number, rotY: number) {
@@ -250,6 +255,7 @@ function addSpiralConch(scene: THREE.Scene, x: number, z: number, color: number,
   conch.position.set(x, 0.032, z);
   conch.rotation.y = rotY;
   scene.add(conch);
+  freezeStaticTransform(conch);
 }
 
 function buildCelestialGlowGeometry(
