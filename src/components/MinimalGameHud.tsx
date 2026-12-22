@@ -3,6 +3,7 @@ import { type Player } from '../game/ticTacToe';
 import { type GameOutcome } from '../game/roundStateMachine';
 import { type CameraMode } from '../game/scene/beachScene3D';
 import { type FpPostureState } from '../game/fpMovementPhysics';
+import { useFpPosture } from '../game/fpPostureStore';
 import { FEEDBACK_URL, getIslandQuestGuide, type WorldProgressState } from '../game/worldProgress';
 import { type FpGamepadHandlers } from '../hooks/useFpGamepadHandlers';
 import { DevClearStateButton } from './DevClearStateButton';
@@ -72,6 +73,63 @@ const DEFAULT_FP_GAMEPAD: FpGamepadHandlers = {
 };
 const NOOP = () => {};
 
+const FpPosturePill: React.FC<{ override?: FpPostureState | null }> = React.memo(({ override }) => {
+  const fpPosture = useFpPosture(override);
+  if (!fpPosture || (fpPosture.mode !== 'charging' && !fpPosture.isCrouched)) return null;
+  return (
+    <div
+      data-testid="fp-posture-pill"
+      className="flex items-center gap-2.5 rounded-full bg-amber-950/94 text-amber-100 border border-amber-400/65 px-3.5 py-1 text-xs font-bold shadow-lg"
+    >
+      {fpPosture.mode === 'charging' ? (
+        <>
+          <span>
+            {fpPosture.pounceChargePct >= 100
+              ? '🐾 Ready! Release [Space] to Pounce'
+              : '🐾 Coiling Pounce'}
+          </span>
+          <div
+            className="h-2 w-20 overflow-hidden rounded-full bg-amber-900/90 border border-amber-400/40"
+            role="progressbar"
+            aria-label="Pounce charge"
+            aria-valuenow={fpPosture.pounceChargePct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-amber-300 to-orange-400 transition-[width] duration-75"
+              style={{ width: `${fpPosture.pounceChargePct}%` }}
+            />
+          </div>
+        </>
+      ) : (
+        <span>🐾 Stalking [C] · Hold [Space] to Pounce</span>
+      )}
+    </div>
+  );
+});
+
+const SubscribedMobileGamepad: React.FC<{
+  override?: FpPostureState | null;
+  interactionPrompt: string | null;
+  fpGamepad: FpGamepadHandlers;
+  onInteract: () => void;
+}> = React.memo(({ override, interactionPrompt, fpGamepad, onInteract }) => {
+  const fpPosture = useFpPosture(override);
+  return (
+    <MobileExplorationGamepad
+      isCrouched={fpPosture?.isCrouched ?? false}
+      fpPosture={fpPosture}
+      interactionPrompt={interactionPrompt}
+      onMoveChange={fpGamepad.onMoveChange}
+      onJumpChange={fpGamepad.onJumpChange}
+      onToggleCrouch={fpGamepad.onToggleCrouch}
+      onScratch={fpGamepad.onScratch}
+      onInteract={onInteract}
+    />
+  );
+});
+
 /**
  * Unobstructed minimal HUD:
  * - Single sculpted seashell ESC Menu badge in the top-left corner.
@@ -92,7 +150,7 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
   reducedMotion = false,
   worldProgress,
   interactionPrompt,
-  fpPosture = null,
+  fpPosture,
   bannerNotice,
   activeMinigameId,
   hasModalOpen = false,
@@ -146,7 +204,7 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
         {showBoardStrip && (
           <div
             data-testid="board-score-strip"
-            className="pointer-events-auto flex items-center gap-2 sm:gap-3 rounded-full bg-amber-50/88 backdrop-blur-xs border border-amber-300/80 px-3.5 py-1 shadow-sm text-xs sm:text-sm font-bold text-amber-950"
+            className="pointer-events-auto flex items-center gap-2 sm:gap-3 rounded-full bg-amber-50/95 border border-amber-300/80 px-3.5 py-1 shadow-sm text-xs sm:text-sm font-bold text-amber-950"
           >
             <span>
               {gameOutcome !== 'playing'
@@ -249,41 +307,9 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
 
       {/* Bottom Row: Stalk/Pounce Pill, Contextual [E] Prompt, FP Controls Hint, Non-overlapping Action Pills, Mobile Notice */}
       <div className="mt-auto flex flex-col items-center gap-2">
-        {!photoMode &&
-          cameraMode === 'firstPersonCat' &&
-          !activeMinigameId &&
-          fpPosture &&
-          (fpPosture.mode === 'charging' || fpPosture.isCrouched) && (
-            <div
-              data-testid="fp-posture-pill"
-              className="flex items-center gap-2.5 rounded-full bg-amber-950/88 text-amber-100 border border-amber-400/65 px-3.5 py-1 text-xs font-bold shadow-lg backdrop-blur-xs"
-            >
-              {fpPosture.mode === 'charging' ? (
-                <>
-                  <span>
-                    {fpPosture.pounceChargePct >= 100
-                      ? '🐾 Ready! Release [Space] to Pounce'
-                      : '🐾 Coiling Pounce'}
-                  </span>
-                  <div
-                    className="h-2 w-20 overflow-hidden rounded-full bg-amber-900/90 border border-amber-400/40"
-                    role="progressbar"
-                    aria-label="Pounce charge"
-                    aria-valuenow={fpPosture.pounceChargePct}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                  >
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-amber-300 to-orange-400 transition-[width] duration-75"
-                      style={{ width: `${fpPosture.pounceChargePct}%` }}
-                    />
-                  </div>
-                </>
-              ) : (
-                <span>🐾 Stalking [C] · Hold [Space] to Pounce</span>
-              )}
-            </div>
-          )}
+        {!photoMode && cameraMode === 'firstPersonCat' && !activeMinigameId && (
+          <FpPosturePill override={fpPosture} />
+        )}
 
         {!photoMode &&
           cameraMode === 'firstPersonCat' &&
@@ -301,7 +327,7 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
           cameraMode === 'firstPersonCat' &&
           !activeMinigameId &&
           !showMobileGamepad && (
-            <div className="px-4 py-1 rounded-full bg-slate-900/80 text-amber-200 border border-amber-400/40 text-xs font-semibold shadow-lg backdrop-blur-sm text-center">
+            <div className="px-4 py-1 rounded-full bg-slate-900/92 text-amber-200 border border-amber-400/40 text-xs font-semibold shadow-lg text-center">
               WASD Move • Space Jump • C Stalk • Click Scratch • E Interact
             </div>
           )}
@@ -349,14 +375,10 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
       </div>
 
       {showMobileGamepad && (
-        <MobileExplorationGamepad
-          isCrouched={fpPosture?.isCrouched ?? false}
-          fpPosture={fpPosture}
+        <SubscribedMobileGamepad
+          override={fpPosture}
           interactionPrompt={interactionPrompt}
-          onMoveChange={fpGamepad.onMoveChange}
-          onJumpChange={fpGamepad.onJumpChange}
-          onToggleCrouch={fpGamepad.onToggleCrouch}
-          onScratch={fpGamepad.onScratch}
+          fpGamepad={fpGamepad}
           onInteract={onFpInteract}
         />
       )}
@@ -377,7 +399,7 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
                 type="button"
                 data-testid="hud-animal-editor-btn"
                 onClick={onOpenAnimalEditor}
-                className="flex items-center gap-1 rounded-full bg-slate-900/85 hover:bg-slate-800 text-amber-300 border border-amber-400/40 px-3 py-1.5 text-xs font-bold shadow-lg backdrop-blur-md cursor-pointer"
+                className="flex items-center gap-1 rounded-full bg-slate-900/92 hover:bg-slate-800 text-amber-300 border border-amber-400/40 px-3 py-1.5 text-xs font-bold shadow-lg cursor-pointer"
               >
                 <span aria-hidden="true">🛠️</span>
                 <span>3D Asset Studio</span>
@@ -390,7 +412,7 @@ export const MinimalGameHud: React.FC<MinimalGameHudProps> = ({
                 aria-label="Capture Playtest Debug Dump [Shift+D]"
                 title="Capture Debug Dump + Screenshot [Shift+D / F9]"
                 onClick={onOpenDebugDump}
-                className="flex items-center gap-1 rounded-full bg-amber-50/90 hover:bg-white text-amber-950 border border-amber-400/70 px-3 py-1.5 text-xs font-bold shadow-lg backdrop-blur-md cursor-pointer"
+                className="flex items-center gap-1 rounded-full bg-amber-50/95 hover:bg-white text-amber-950 border border-amber-400/70 px-3 py-1.5 text-xs font-bold shadow-lg cursor-pointer"
               >
                 <span aria-hidden="true">🐞</span>
                 <span>Dump</span>

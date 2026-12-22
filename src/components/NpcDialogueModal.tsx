@@ -61,6 +61,7 @@ export const NpcDialogueModal: React.FC<NpcDialogueModalProps> = ({
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
+    npcAiManager.warmup();
     const unsub = npcAiManager.subscribeStatus(setAiStatus);
     // Defer focus to next animation frame so the triggering [E] key event
     // never types a stray 'e' character into the chat input.

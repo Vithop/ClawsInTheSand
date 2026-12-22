@@ -7,7 +7,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { TIME_MODE_NOTICES, KEY_HINTS_NOTICES } from './game/bannerCopy';
 import { isEditableEventTarget } from './game/keyboardActions';
 import { soundManager } from './audio/soundEffects';
-import { type FpPostureState } from './game/fpMovementPhysics';
+import { publishFpPosture } from './game/fpPostureStore';
 import { BeachScene3D, type CameraMode } from './game/scene/beachScene3D';
 import { type TimeOfDay } from './threeJSAssets/environment/beachEnvironment';
 import { AppDevToolsOverlay, type DevToolsControlBridge } from './components/AppDevToolsOverlay';
@@ -63,7 +63,6 @@ export default function App() {
 
   const [photoMode, setPhotoMode] = useState(false);
   const [cameraMode, setCameraMode] = useState<CameraMode>('board');
-  const [fpPosture, setFpPosture] = useState<FpPostureState | null>(null);
   const [isPauseMenuOpen, setIsPauseMenuOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isControlsOpen, setIsControlsOpen] = useState(false);
@@ -380,7 +379,7 @@ export default function App() {
         onNextRound={() => startNewRound(false)}
         onPetCharacter={handlePetCharacter}
         onNearestInteractableChange={setNearestInteractable}
-        onFpPostureChange={setFpPosture}
+        onFpPostureChange={publishFpPosture}
         onMinigameHudChange={setActiveMinigameHud}
         onWinRealm={handleWinRealm}
         sceneRef={sceneRef}
@@ -401,7 +400,6 @@ export default function App() {
             reducedMotion={reducedMotion}
             worldProgress={worldProgress}
             interactionPrompt={nearestInteractable?.label ?? null}
-            fpPosture={fpPosture}
             bannerNotice={bannerNotice}
             activeMinigameId={activeMinigameHud?.realmId ?? null}
             hasModalOpen={hasModalOpen}

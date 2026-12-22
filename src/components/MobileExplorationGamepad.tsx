@@ -156,10 +156,10 @@ export const MobileExplorationGamepad: React.FC<MobileExplorationGamepadProps> =
           onPointerMove={handleStickPointerMove}
           onPointerUp={handleStickPointerEnd}
           onPointerCancel={handleStickPointerEnd}
-          className={`relative flex h-28 w-28 items-center justify-center rounded-full border-2 shadow-xl backdrop-blur-xs touch-none transition-colors ${
+          className={`relative flex h-28 w-28 items-center justify-center rounded-full border-2 shadow-xl touch-none transition-colors ${
             isStickActive
-              ? 'border-amber-300 bg-amber-950/65'
-              : 'border-amber-300/65 bg-amber-950/45'
+              ? 'border-amber-300 bg-amber-950/75'
+              : 'border-amber-300/65 bg-amber-950/58'
           }`}
         >
           {/* Directional sand pips */}

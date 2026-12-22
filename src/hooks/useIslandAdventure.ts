@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, type MutableRefObject } from 'react';
 import { soundManager } from '../audio/soundEffects';
-import { npcAiManager } from '../game/ai/npcAiManager';
 import { type MinigameHudState } from '../game/minigames/minigameTypes';
 import { type BeachScene3D, type CameraMode } from '../game/scene/beachScene3D';
 import { type IslandInteractable } from '../threeJSAssets/environment/islandLandmarks';
@@ -95,7 +94,6 @@ export function useIslandAdventure({
     onLeaveBoard?.();
     setCameraMode('firstPersonCat');
     setWorldProgress((prev) => markFreeRoamDiscovered(prev));
-    npcAiManager.warmup();
   }, [onLeaveBoard, setCameraMode]);
 
   const toggleCameraMode = useCallback(() => {
@@ -103,7 +101,6 @@ export function useIslandAdventure({
       if (prev !== 'board') return prev;
       onLeaveBoard?.();
       setWorldProgress((wp) => markFreeRoamDiscovered(wp));
-      npcAiManager.warmup();
       return 'firstPersonCat';
     });
   }, [onLeaveBoard, setCameraMode]);

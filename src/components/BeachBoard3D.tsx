@@ -46,302 +46,304 @@ interface BeachBoard3DProps {
   sceneRef: React.MutableRefObject<BeachScene3D | null>;
 }
 
-export const BeachBoard3D: React.FC<BeachBoard3DProps> = ({
-  board,
-  isInteractive,
-  isMatchOver: _isMatchOver = false,
-  showKeyHints = false,
-  winningLine: _winningLine,
-  hintCell = null,
-  souvenir,
-  souvenirCollected: _souvenirCollected,
-  timeOfDay = 'sunny',
-  reducedMotion = false,
-  cameraMode = 'board',
-  onToggleCameraMode: _onToggleCameraMode,
-  onCellClick,
-  onCollectSouvenir,
-  onNextRound: _onNextRound,
-  onPetCharacter,
-  onNearestInteractableChange,
-  onFpPostureChange,
-  onMinigameHudChange,
-  onWinRealm,
-  sceneRef,
-}) => {
-  const mountRef = useRef<HTMLDivElement | null>(null);
-  const badgeRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const [sceneInstance, setSceneInstance] = useState<BeachScene3D | null>(null);
-  const [webglLost, setWebglLost] = useState(false);
-  const [showAnimInspector, setShowAnimInspector] = useState(false);
-  const onCellClickRef = useRef(onCellClick);
-  const onCollectSouvenirRef = useRef(onCollectSouvenir);
-  const onPetCharacterRef = useRef(onPetCharacter);
-  const onNearestInteractableRef = useRef(onNearestInteractableChange);
-  const onFpPostureChangeRef = useRef(onFpPostureChange);
-  const onMinigameHudRef = useRef(onMinigameHudChange);
-  const onWinRealmRef = useRef(onWinRealm);
-
-  useEffect(() => {
-    onCellClickRef.current = onCellClick;
-    onCollectSouvenirRef.current = onCollectSouvenir;
-    onPetCharacterRef.current = onPetCharacter;
-    onNearestInteractableRef.current = onNearestInteractableChange;
-    onFpPostureChangeRef.current = onFpPostureChange;
-    onMinigameHudRef.current = onMinigameHudChange;
-    onWinRealmRef.current = onWinRealm;
-  }, [
+export const BeachBoard3D: React.FC<BeachBoard3DProps> = React.memo(
+  ({
+    board,
+    isInteractive,
+    isMatchOver: _isMatchOver = false,
+    showKeyHints = false,
+    winningLine: _winningLine,
+    hintCell = null,
+    souvenir,
+    souvenirCollected: _souvenirCollected,
+    timeOfDay = 'sunny',
+    reducedMotion = false,
+    cameraMode = 'board',
+    onToggleCameraMode: _onToggleCameraMode,
     onCellClick,
     onCollectSouvenir,
+    onNextRound: _onNextRound,
     onPetCharacter,
     onNearestInteractableChange,
     onFpPostureChange,
     onMinigameHudChange,
     onWinRealm,
-  ]);
+    sceneRef,
+  }) => {
+    const mountRef = useRef<HTMLDivElement | null>(null);
+    const badgeRefs = useRef<Array<HTMLButtonElement | null>>([]);
+    const [sceneInstance, setSceneInstance] = useState<BeachScene3D | null>(null);
+    const [webglLost, setWebglLost] = useState(false);
+    const [showAnimInspector, setShowAnimInspector] = useState(false);
+    const onCellClickRef = useRef(onCellClick);
+    const onCollectSouvenirRef = useRef(onCollectSouvenir);
+    const onPetCharacterRef = useRef(onPetCharacter);
+    const onNearestInteractableRef = useRef(onNearestInteractableChange);
+    const onFpPostureChangeRef = useRef(onFpPostureChange);
+    const onMinigameHudRef = useRef(onMinigameHudChange);
+    const onWinRealmRef = useRef(onWinRealm);
 
-  useEffect(() => {
-    if (!mountRef.current) return;
-    const container = mountRef.current;
+    useEffect(() => {
+      onCellClickRef.current = onCellClick;
+      onCollectSouvenirRef.current = onCollectSouvenir;
+      onPetCharacterRef.current = onPetCharacter;
+      onNearestInteractableRef.current = onNearestInteractableChange;
+      onFpPostureChangeRef.current = onFpPostureChange;
+      onMinigameHudRef.current = onMinigameHudChange;
+      onWinRealmRef.current = onWinRealm;
+    }, [
+      onCellClick,
+      onCollectSouvenir,
+      onPetCharacter,
+      onNearestInteractableChange,
+      onFpPostureChange,
+      onMinigameHudChange,
+      onWinRealm,
+    ]);
 
-    const scene3D = new BeachScene3D(container);
-    sceneRef.current = scene3D;
-    setSceneInstance(scene3D);
+    useEffect(() => {
+      if (!mountRef.current) return;
+      const container = mountRef.current;
 
-    scene3D.onCellSelect((cellIndex) => {
-      onCellClickRef.current(cellIndex);
-    });
+      const scene3D = new BeachScene3D(container);
+      sceneRef.current = scene3D;
+      setSceneInstance(scene3D);
 
-    scene3D.onSouvenirSelect((type) => {
-      onCollectSouvenirRef.current(type);
-    });
+      scene3D.onCellSelect((cellIndex) => {
+        onCellClickRef.current(cellIndex);
+      });
 
-    scene3D.onCharacterPet((who) => {
-      onPetCharacterRef.current?.(who);
-    });
+      scene3D.onSouvenirSelect((type) => {
+        onCollectSouvenirRef.current(type);
+      });
 
-    scene3D.onNearestInteractableChange((target) => {
-      onNearestInteractableRef.current?.(target);
-    });
+      scene3D.onCharacterPet((who) => {
+        onPetCharacterRef.current?.(who);
+      });
 
-    scene3D.onFpPostureChange((posture) => {
-      onFpPostureChangeRef.current?.(posture);
-    });
+      scene3D.onNearestInteractableChange((target) => {
+        onNearestInteractableRef.current?.(target);
+      });
 
-    scene3D.setMinigameCallbacks(
-      (hud) => onMinigameHudRef.current?.(hud),
-      (realm) => onWinRealmRef.current?.(realm)
-    );
+      scene3D.onFpPostureChange((posture) => {
+        onFpPostureChangeRef.current?.(posture);
+      });
 
-    const ro = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const { width, height } = entry.contentRect;
-        if (width > 0 && height > 0) {
-          scene3D.resize(width, height);
+      scene3D.setMinigameCallbacks(
+        (hud) => onMinigameHudRef.current?.(hud),
+        (realm) => onWinRealmRef.current?.(realm)
+      );
+
+      const ro = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const { width, height } = entry.contentRect;
+          if (width > 0 && height > 0) {
+            scene3D.resize(width, height);
+          }
         }
+      });
+      ro.observe(container);
+
+      const canvas = container.querySelector('canvas');
+      const handleContextLost = (e: Event) => {
+        e.preventDefault();
+        setWebglLost(true);
+      };
+      const handleContextRestored = () => {
+        setWebglLost(false);
+      };
+      canvas?.addEventListener('webglcontextlost', handleContextLost);
+      canvas?.addEventListener('webglcontextrestored', handleContextRestored);
+
+      return () => {
+        canvas?.removeEventListener('webglcontextlost', handleContextLost);
+        canvas?.removeEventListener('webglcontextrestored', handleContextRestored);
+        ro.disconnect();
+        setSceneInstance(null);
+        scene3D.destroy();
+        sceneRef.current = null;
+      };
+    }, [sceneRef]);
+
+    useEffect(() => {
+      if (sceneRef.current) {
+        sceneRef.current.isInteractive = isInteractive;
       }
-    });
-    ro.observe(container);
+    }, [isInteractive, sceneRef]);
 
-    const canvas = container.querySelector('canvas');
-    const handleContextLost = (e: Event) => {
-      e.preventDefault();
-      setWebglLost(true);
-    };
-    const handleContextRestored = () => {
-      setWebglLost(false);
-    };
-    canvas?.addEventListener('webglcontextlost', handleContextLost);
-    canvas?.addEventListener('webglcontextrestored', handleContextRestored);
+    useEffect(() => {
+      if (sceneRef.current) {
+        sceneRef.current.setCameraMode(cameraMode);
+      }
+    }, [cameraMode, sceneRef]);
 
-    return () => {
-      canvas?.removeEventListener('webglcontextlost', handleContextLost);
-      canvas?.removeEventListener('webglcontextrestored', handleContextRestored);
-      ro.disconnect();
-      setSceneInstance(null);
-      scene3D.destroy();
-      sceneRef.current = null;
-    };
-  }, [sceneRef]);
+    useEffect(() => {
+      if (sceneRef.current) {
+        sceneRef.current.setBoardState(board);
+        const { hasThreat } = getBoardThreatState(board);
+        sceneRef.current.dog.setBoardThreat(hasThreat);
+      }
+    }, [board, sceneRef]);
 
-  useEffect(() => {
-    if (sceneRef.current) {
-      sceneRef.current.isInteractive = isInteractive;
-    }
-  }, [isInteractive, sceneRef]);
+    useEffect(() => {
+      if (sceneRef.current) {
+        sceneRef.current.setTimeOfDay(timeOfDay);
+      }
+    }, [timeOfDay, sceneRef]);
 
-  useEffect(() => {
-    if (sceneRef.current) {
-      sceneRef.current.setCameraMode(cameraMode);
-    }
-  }, [cameraMode, sceneRef]);
+    useEffect(() => {
+      if (sceneRef.current) {
+        sceneRef.current.setReducedMotion(reducedMotion);
+      }
+    }, [reducedMotion, sceneRef]);
 
-  useEffect(() => {
-    if (sceneRef.current) {
-      sceneRef.current.setBoardState(board);
-      const { hasThreat } = getBoardThreatState(board);
-      sceneRef.current.dog.setBoardThreat(hasThreat);
-    }
-  }, [board, sceneRef]);
+    useEffect(() => {
+      if (cameraMode !== 'board') return;
+      let raf = 0;
+      const pt = { x: 0, y: 0 };
+      const lastX = new Float32Array(9).fill(Number.NaN);
+      const lastY = new Float32Array(9).fill(Number.NaN);
 
-  useEffect(() => {
-    if (sceneRef.current) {
-      sceneRef.current.setTimeOfDay(timeOfDay);
-    }
-  }, [timeOfDay, sceneRef]);
-
-  useEffect(() => {
-    if (sceneRef.current) {
-      sceneRef.current.setReducedMotion(reducedMotion);
-    }
-  }, [reducedMotion, sceneRef]);
-
-  useEffect(() => {
-    if (cameraMode !== 'board') return;
-    let raf = 0;
-    const pt = { x: 0, y: 0 };
-    const lastX = new Float32Array(9).fill(Number.NaN);
-    const lastY = new Float32Array(9).fill(Number.NaN);
-
-    const tick = () => {
-      const scene = sceneRef.current;
-      if (scene) {
-        for (let i = 0; i < 9; i++) {
-          const el = badgeRefs.current[i];
-          if (!el) continue;
-          if (scene.getCellScreenPosition(i, pt)) {
-            const dx = Math.abs(pt.x - lastX[i]);
-            const dy = Math.abs(pt.y - lastY[i]);
-            if (Number.isNaN(lastX[i]) || dx >= 0.5 || dy >= 0.5) {
-              lastX[i] = pt.x;
-              lastY[i] = pt.y;
-              el.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      const tick = () => {
+        const scene = sceneRef.current;
+        if (scene) {
+          for (let i = 0; i < 9; i++) {
+            const el = badgeRefs.current[i];
+            if (!el) continue;
+            if (scene.getCellScreenPosition(i, pt)) {
+              const dx = Math.abs(pt.x - lastX[i]);
+              const dy = Math.abs(pt.y - lastY[i]);
+              if (Number.isNaN(lastX[i]) || dx >= 0.5 || dy >= 0.5) {
+                lastX[i] = pt.x;
+                lastY[i] = pt.y;
+                el.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+              }
             }
           }
         }
-      }
+        raf = requestAnimationFrame(tick);
+      };
       raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [cameraMode, sceneRef]);
+      return () => cancelAnimationFrame(raf);
+    }, [cameraMode, sceneRef]);
 
-  return (
-    <div className="fixed inset-0 w-full h-full overflow-hidden select-none bg-sky-300 z-0">
-      <div ref={mountRef} className="w-full h-full cursor-pointer" />
+    return (
+      <div className="fixed inset-0 w-full h-full overflow-hidden select-none bg-sky-300 z-0">
+        <div ref={mountRef} className="w-full h-full cursor-pointer" />
 
-      {/* Accessible Button Overlay for keyboard / screen-reader accessibility */}
-      {cameraMode === 'board' && (
-        <div
-          className="absolute inset-0 pointer-events-none z-10"
-          aria-label="3D Sand Tic-Tac-Toe Board"
-        >
-          {board.map((cellValue, idx) => {
-            const row = Math.floor(idx / 3) + 1;
-            const col = (idx % 3) + 1;
-            const isHintCell = hintCell === idx && cellValue === null && isInteractive;
-            const showBadge =
-              (showKeyHints && isInteractive && cellValue === null && !souvenir) || isHintCell;
-            const label = cellValue
-              ? `Cell ${idx + 1}, Row ${row}, Column ${col}: ${cellValue === 'cat' ? 'Cat scratch' : 'Dog paw'}`
-              : `Cell ${idx + 1}, Row ${row}, Column ${col}: Empty`;
+        {/* Accessible Button Overlay for keyboard / screen-reader accessibility */}
+        {cameraMode === 'board' && (
+          <div
+            className="absolute inset-0 pointer-events-none z-10"
+            aria-label="3D Sand Tic-Tac-Toe Board"
+          >
+            {board.map((cellValue, idx) => {
+              const row = Math.floor(idx / 3) + 1;
+              const col = (idx % 3) + 1;
+              const isHintCell = hintCell === idx && cellValue === null && isInteractive;
+              const showBadge =
+                (showKeyHints && isInteractive && cellValue === null && !souvenir) || isHintCell;
+              const label = cellValue
+                ? `Cell ${idx + 1}, Row ${row}, Column ${col}: ${cellValue === 'cat' ? 'Cat scratch' : 'Dog paw'}`
+                : `Cell ${idx + 1}, Row ${row}, Column ${col}: Empty`;
 
-            const handleCellKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
-              let nextIdx: number | null = null;
-              if (e.key === 'ArrowRight') nextIdx = (idx + 1) % 9;
-              else if (e.key === 'ArrowLeft') nextIdx = (idx + 8) % 9;
-              else if (e.key === 'ArrowDown') nextIdx = (idx + 3) % 9;
-              else if (e.key === 'ArrowUp') nextIdx = (idx + 6) % 9;
-              if (nextIdx !== null) {
-                e.preventDefault();
-                badgeRefs.current[nextIdx]?.focus();
-              }
-            };
+              const handleCellKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+                let nextIdx: number | null = null;
+                if (e.key === 'ArrowRight') nextIdx = (idx + 1) % 9;
+                else if (e.key === 'ArrowLeft') nextIdx = (idx + 8) % 9;
+                else if (e.key === 'ArrowDown') nextIdx = (idx + 3) % 9;
+                else if (e.key === 'ArrowUp') nextIdx = (idx + 6) % 9;
+                if (nextIdx !== null) {
+                  e.preventDefault();
+                  badgeRefs.current[nextIdx]?.focus();
+                }
+              };
 
-            return (
-              <button
-                key={idx}
-                ref={(el) => {
-                  badgeRefs.current[idx] = el;
-                }}
-                type="button"
-                data-testid={`cell-${idx}`}
-                tabIndex={isInteractive && cellValue === null ? 0 : -1}
-                aria-label={label}
-                disabled={!isInteractive || cellValue !== null}
-                onClick={() => isInteractive && cellValue === null && onCellClick(idx)}
-                onKeyDown={handleCellKeyDown}
-                style={{ position: 'absolute', left: 0, top: 0, willChange: 'transform' }}
-                className={`pointer-events-none focus:pointer-events-auto rounded-full transition-opacity cursor-pointer flex items-center justify-center font-black text-amber-950 touch-manipulation focus-visible:ring-4 focus-visible:ring-amber-400 focus-visible:outline-none ${
-                  isHintCell
-                    ? 'opacity-100 ring-4 ring-cyan-300 shadow-[0_0_20px_rgba(34,211,238,0.9)] animate-pulse'
-                    : showBadge
-                      ? 'opacity-100'
-                      : 'opacity-0 focus:opacity-100'
-                }`}
-              >
-                <span
-                  className={`text-sm sm:text-base font-black border px-3 py-1 rounded-full shadow-md ${
+              return (
+                <button
+                  key={idx}
+                  ref={(el) => {
+                    badgeRefs.current[idx] = el;
+                  }}
+                  type="button"
+                  data-testid={`cell-${idx}`}
+                  tabIndex={isInteractive && cellValue === null ? 0 : -1}
+                  aria-label={label}
+                  disabled={!isInteractive || cellValue !== null}
+                  onClick={() => isInteractive && cellValue === null && onCellClick(idx)}
+                  onKeyDown={handleCellKeyDown}
+                  style={{ position: 'absolute', left: 0, top: 0, willChange: 'transform' }}
+                  className={`pointer-events-none focus:pointer-events-auto rounded-full transition-opacity cursor-pointer flex items-center justify-center font-black text-amber-950 touch-manipulation focus-visible:ring-4 focus-visible:ring-amber-400 focus-visible:outline-none ${
                     isHintCell
-                      ? 'bg-cyan-400 text-slate-950 border-cyan-100'
-                      : 'bg-white/95 text-amber-950 border-amber-300'
+                      ? 'opacity-100 ring-4 ring-cyan-300 shadow-[0_0_20px_rgba(34,211,238,0.9)] animate-pulse'
+                      : showBadge
+                        ? 'opacity-100'
+                        : 'opacity-0 focus:opacity-100'
                   }`}
                 >
-                  {idx + 1}
-                </span>
+                  <span
+                    className={`text-sm sm:text-base font-black border px-3 py-1 rounded-full shadow-md ${
+                      isHintCell
+                        ? 'bg-cyan-400 text-slate-950 border-cyan-100'
+                        : 'bg-white/95 text-amber-950 border-amber-300'
+                    }`}
+                  >
+                    {idx + 1}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {webglLost && (
+          <div
+            role="alert"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-md p-6"
+          >
+            <div className="max-w-sm w-full bg-amber-50 border-2 border-amber-400 rounded-2xl p-6 text-center shadow-2xl">
+              <h2 className="text-lg font-extrabold text-amber-950 mb-2">3D Graphics Paused</h2>
+              <p className="text-sm text-amber-900 mb-4">
+                Your browser paused the 3D beach view (WebGL context lost). Reload to restore the
+                beach!
+              </p>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="px-5 py-2.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-md cursor-pointer touch-manipulation"
+              >
+                Reload Beach
               </button>
-            );
-          })}
-        </div>
-      )}
-
-      {webglLost && (
-        <div
-          role="alert"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-md p-6"
-        >
-          <div className="max-w-sm w-full bg-amber-50 border-2 border-amber-400 rounded-2xl p-6 text-center shadow-2xl">
-            <h2 className="text-lg font-extrabold text-amber-950 mb-2">3D Graphics Paused</h2>
-            <p className="text-sm text-amber-900 mb-4">
-              Your browser paused the 3D beach view (WebGL context lost). Reload to restore the
-              beach!
-            </p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="px-5 py-2.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-md cursor-pointer touch-manipulation"
-            >
-              Reload Beach
-            </button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Dev-only Animation Inspector Toggle & Panel (hidden on narrow mobile to avoid HUD overlap) */}
-      {__ENABLE_DEVTOOLS__ && LazyAnimationInspector && cameraMode !== 'menu' && (
-        <>
-          <div className="hidden md:block fixed bottom-14 right-4 z-30 pointer-events-auto">
-            <button
-              type="button"
-              data-testid="toggle-anim-inspector"
-              onClick={() => setShowAnimInspector((v) => !v)}
-              className="px-3.5 py-2 rounded-full bg-slate-900/85 hover:bg-slate-800 border border-cyan-400/40 text-cyan-200 text-xs font-bold shadow-lg backdrop-blur-md transition cursor-pointer"
-            >
-              {showAnimInspector ? 'Close Rig Tool' : 'Rig Inspector'}
-            </button>
-          </div>
-          {showAnimInspector && sceneInstance && (
-            <Suspense fallback={null}>
-              <LazyAnimationInspector
-                catPaws={sceneInstance.catPaws}
-                dog={sceneInstance.dog}
-                devMode={true}
-                defaultOpen={true}
-              />
-            </Suspense>
-          )}
-        </>
-      )}
-    </div>
-  );
-};
+        {/* Dev-only Animation Inspector Toggle & Panel (hidden on narrow mobile to avoid HUD overlap) */}
+        {__ENABLE_DEVTOOLS__ && LazyAnimationInspector && cameraMode !== 'menu' && (
+          <>
+            <div className="hidden md:block fixed bottom-14 right-4 z-30 pointer-events-auto">
+              <button
+                type="button"
+                data-testid="toggle-anim-inspector"
+                onClick={() => setShowAnimInspector((v) => !v)}
+                className="px-3.5 py-2 rounded-full bg-slate-900/92 hover:bg-slate-800 border border-cyan-400/40 text-cyan-200 text-xs font-bold shadow-lg transition cursor-pointer"
+              >
+                {showAnimInspector ? 'Close Rig Tool' : 'Rig Inspector'}
+              </button>
+            </div>
+            {showAnimInspector && sceneInstance && (
+              <Suspense fallback={null}>
+                <LazyAnimationInspector
+                  catPaws={sceneInstance.catPaws}
+                  dog={sceneInstance.dog}
+                  devMode={true}
+                  defaultOpen={true}
+                />
+              </Suspense>
+            )}
+          </>
+        )}
+      </div>
+    );
+  }
+);

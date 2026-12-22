@@ -96,6 +96,65 @@
   animation: pet-jiggle 0.32s ease-out forwards;
 }
 
+@keyframes kittenStretchBob {
+  0%,
+  100% {
+    transform: translateY(0) scaleX(1) scaleY(1);
+  }
+  45% {
+    transform: translateY(1px) scaleX(1.07) scaleY(0.94);
+  }
+}
+
+@keyframes kittenSleepBreathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-1.2px) scale(1.03, 1.05);
+  }
+}
+
+@keyframes kittenReachBat {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  35% {
+    transform: translateY(-2.4px) rotate(-4deg);
+  }
+  70% {
+    transform: translateY(-1.2px) rotate(4deg);
+  }
+}
+
+@keyframes kittenCleanRock {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  35% {
+    transform: rotate(-6deg) translateY(-0.5px);
+  }
+  65% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes kittenShrimpWiggle {
+  0%,
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  40% {
+    transform: rotate(6deg) translateY(-1px);
+  }
+  75% {
+    transform: rotate(-5deg) translateY(0.5px);
+  }
+}
+
 /* Diegetic 3D-Lit Stick-in-Sand Typography */
 .font-sand-title {
   font-family: 'Architects Daughter', 'Patrick Hand', 'Comic Sans MS', cursive;

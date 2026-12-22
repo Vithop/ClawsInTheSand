@@ -65,10 +65,10 @@ export const DevClearStateButton: React.FC<DevClearStateButtonProps> = ({
       }
       title="Clear all localStorage & sessionStorage keys and reload fresh (Dev only)"
       onClick={handleClick}
-      className={`flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold shadow-lg backdrop-blur-md cursor-pointer transition-colors ${
+      className={`flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold shadow-lg cursor-pointer transition-colors ${
         confirming
           ? 'bg-rose-600 hover:bg-rose-500 text-white border-rose-200'
-          : 'bg-rose-950/85 hover:bg-rose-900 text-rose-200 border-rose-400/50'
+          : 'bg-rose-950/92 hover:bg-rose-900 text-rose-200 border-rose-400/50'
       }`}
     >
       <span aria-hidden="true">🧹</span>
