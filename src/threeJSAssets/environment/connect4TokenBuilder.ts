@@ -69,3 +69,84 @@ export function buildConnect4TokenMesh(player: 'cat' | 'turtle'): THREE.Group {
 
   return token;
 }
+
+export interface Connect4TargetOverlay {
+  ring: THREE.Mesh;
+  ringMat: THREE.MeshBasicMaterial;
+  centerDot: THREE.Mesh;
+  dropGuide: THREE.Mesh;
+  dropGuideMat: THREE.MeshBasicMaterial;
+  setVisible: (visible: boolean) => void;
+  updateTransform: (x: number, targetY: number, pulse?: number) => void;
+}
+
+/**
+ * Builds the diegetic landing-slot indicator for 3D Connect-4: a pulsing ring,
+ * crisp center crosshair dot, and vertical column drop beam from top beam to row.
+ */
+export function buildConnect4TargetOverlay(parent: THREE.Group): Connect4TargetOverlay {
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: 0xf59e0b,
+    transparent: true,
+    opacity: 0.62,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.105, 0.15, 24), ringMat);
+  ring.position.set(0, 0.29, 0.06);
+  ring.visible = false;
+  parent.add(ring);
+
+  const centerDotMat = new THREE.MeshBasicMaterial({
+    color: 0xfef08a,
+    transparent: true,
+    opacity: 0.92,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const centerDot = new THREE.Mesh(new THREE.CircleGeometry(0.036, 14), centerDotMat);
+  centerDot.position.set(0, 0.29, 0.065);
+  centerDot.visible = false;
+  parent.add(centerDot);
+
+  const dropGuideMat = new THREE.MeshBasicMaterial({
+    color: 0xfbbf24,
+    transparent: true,
+    opacity: 0.2,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const dropGuide = new THREE.Mesh(new THREE.PlaneGeometry(0.072, 1), dropGuideMat);
+  dropGuide.position.set(0, 1.15, 0.055);
+  dropGuide.visible = false;
+  parent.add(dropGuide);
+
+  return {
+    ring,
+    ringMat,
+    centerDot,
+    dropGuide,
+    dropGuideMat,
+    setVisible(visible: boolean) {
+      ring.visible = visible;
+      centerDot.visible = visible;
+      dropGuide.visible = visible;
+    },
+    updateTransform(x: number, targetY: number, pulse = 0.5) {
+      ring.position.set(x, targetY, 0.06);
+      ring.scale.setScalar(0.95 + pulse * 0.16);
+      ringMat.opacity = 0.52 + pulse * 0.38;
+
+      centerDot.position.set(x, targetY, 0.065);
+      centerDot.scale.setScalar(0.9 + pulse * 0.22);
+      centerDotMat.opacity = 0.72 + pulse * 0.26;
+
+      const beamTop = 2.02;
+      const beamBottom = Math.min(beamTop - 0.08, targetY + 0.125);
+      const beamHeight = Math.max(0.08, beamTop - beamBottom);
+      dropGuide.position.set(x, beamBottom + beamHeight * 0.5, 0.055);
+      dropGuide.scale.set(1, beamHeight, 1);
+      dropGuideMat.opacity = 0.16 + pulse * 0.12;
+    },
+  };
+}

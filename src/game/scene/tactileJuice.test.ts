@@ -1,13 +1,14 @@
 // @vitest-environment happy-dom
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { populateBeachProps, updateBeachProps } from '../../threeJSAssets/environment/beachProps';
 import { BeachVolleyball3D } from '../minigames/beachVolleyball3D';
 import { ConchMelody3D } from '../minigames/conchMelody3D';
 import { Connect4Game3D } from '../minigames/connect4Game3D';
 import { ShellShuffle3D } from '../minigames/shellShuffle3D';
 import { createCellHoverIndicator } from './hoverIndicator';
 import { SandEffectsController } from './sandEffectsController';
-import { warmupPooledSceneEffects } from './sceneLoopHelpers';
+import { warmupPooledSceneEffects, withPooledWarmupRender } from './sceneLoopHelpers';
 
 vi.mock('../../threeJSAssets/characters/taboon/taboonVolleyballAvatar', () => ({
   buildTaboonVolleyballAvatar: () => ({
@@ -49,9 +50,10 @@ describe('hyp_009 tactile juice & deterministic GPU warmup', () => {
       }),
     } as unknown as THREE.WebGLRenderer;
 
+    withPooledWarmupRender(meshes, () => fakeRenderer.render(scene, camera));
     warmupPooledSceneEffects(fakeRenderer, scene, camera, meshes);
 
-    expect(fakeRenderer.render).toHaveBeenCalledTimes(1);
+    expect(fakeRenderer.render).toHaveBeenCalledTimes(2);
     expect(rendered.every((r) => r.visible && r.scaleX === 0.0001)).toBe(true);
     for (const m of meshes) {
       expect(m.visible).toBe(false);
@@ -200,5 +202,67 @@ describe('hyp_009 tactile juice & deterministic GPU warmup', () => {
     });
     expect(trailSpheres.length).toBe(2);
     volley.dispose();
+  });
+
+  it('adds Connect-4 drop-guide Clarity, Conch dock post clearance, and Starlight single-draw celestials', () => {
+    const c4Scene = new THREE.Scene();
+    const connect4 = new Connect4Game3D(
+      c4Scene,
+      new THREE.Vector3(17.5, 0, 2),
+      () => {},
+      () => {}
+    );
+    connect4.start();
+    connect4.update(0.02, 0.2);
+
+    const visibleCircles: THREE.Mesh[] = [];
+    const visibleGuides: THREE.Mesh[] = [];
+    c4Scene.traverse((obj) => {
+      if (obj instanceof THREE.Mesh && obj.visible) {
+        if (obj.geometry.type === 'CircleGeometry') visibleCircles.push(obj);
+        if (obj.geometry.type === 'PlaneGeometry') visibleGuides.push(obj);
+      }
+    });
+    expect(visibleCircles.length).toBe(1);
+    expect(visibleGuides.length).toBe(1);
+    const initialGuideHeight = visibleGuides[0].scale.y;
+    expect(initialGuideHeight).toBeGreaterThan(1.4);
+
+    // Drop in col 3 -> switch to turtle then force cat turn simulation by starting col 3 again won't work until turtle plays
+    connect4.handleKeyDown(new KeyboardEvent('keydown', { key: '4', code: '4' }));
+    for (let i = 0; i < 40; i++) connect4.update(0.02, 0.2 + i * 0.02);
+    connect4.handleKeyDown(new KeyboardEvent('keydown', { key: '4', code: '4' }));
+    connect4.update(0.4, 1.4);
+    expect(visibleGuides[0].scale.y).toBeLessThan(initialGuideHeight);
+    connect4.dispose();
+
+    const conchScene = new THREE.Scene();
+    const skyPos = new THREE.Vector3(-14, 0, 5.5);
+    const conch = new ConchMelody3D(
+      conchScene,
+      skyPos,
+      () => {},
+      () => {}
+    );
+    conch.start();
+    const root = conchScene.children[0] as THREE.Group;
+    const conchXs = root.children
+      .filter((c) => c instanceof THREE.Group)
+      .map((g) => g.position.x)
+      .sort((a, b) => a - b);
+    expect(conchXs.length).toBe(4);
+    expect(conchXs[0]).toBeGreaterThan(-0.86);
+    expect(conchXs[3]).toBeLessThan(0.62);
+    conch.dispose();
+
+    const beachScene = new THREE.Scene();
+    const props = populateBeachProps(beachScene);
+    expect(props.sunDiscMesh.children.length).toBe(0);
+    expect(props.moonMesh.children.length).toBe(0);
+
+    updateBeachProps(props, 0, 0, 0);
+    expect(props.stars.visible).toBe(false);
+    updateBeachProps(props, 0, 0, 1);
+    expect(props.stars.visible).toBe(true);
   });
 });

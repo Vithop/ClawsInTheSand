@@ -1,25 +1,34 @@
 import * as THREE from 'three';
 import { soundManager } from '../../audio/soundEffects';
-import { buildBeachBallMesh } from '../../threeJSAssets/environment/beachSceneryMeshes';
+import { type MouseRigController } from '../../threeJSAssets/characters/mouse/mouseMeshBuilder';
+import { type SealRigController } from '../../threeJSAssets/characters/seal/sealMeshBuilder';
 import {
   buildTaboonVolleyballAvatar,
   type TaboonVolleyballAvatar,
 } from '../../threeJSAssets/characters/taboon/taboonVolleyballAvatar';
+import { buildBeachBallMesh } from '../../threeJSAssets/environment/beachSceneryMeshes';
 import { type CameraGlideTarget } from '../scene/islandInteractionManager';
 import { type MinigameController, type MinigameHudState } from './minigameTypes';
+import {
+  VOLLEY_CAT_HIT_HALF_WIDTH,
+  VOLLEY_CPU_HIT_HALF_WIDTH,
+  VOLLEY_CPU_REACTION_BASE_SEC,
+  VOLLEY_CPU_REACTION_SPIKE_SEC,
+  VOLLEY_CPU_Z,
+  VOLLEY_HALF_COURT_X,
+  VOLLEY_PLAYER_MOVE_SPEED,
+  VOLLEY_PLAYER_Z,
+  computeCpuReturnVelocity,
+  computePlayerVolleyVelocity,
+  formatKittenCheerSuffix,
+  stepCpuVolleyballChase,
+} from './volleyballFairness';
 import { VolleyballVfxController } from './volleyballVfx';
-
-const HALF_COURT_X = 2.08;
-const PLAYER_Z = 2.22;
-const CPU_Z = -2.22;
-const CAT_HIT_HALF_WIDTH = 0.68;
-const CPU_HIT_HALF_WIDTH = 0.62;
-const PLAYER_MOVE_SPEED = 5.4;
 
 /**
  * Surf Realm Mini-Game (Sammy the Seal & Pip the Mouse): Pong-Style 3D Beach Volleyball.
- * Play as 3D Taboon the Cat with smooth continuous controls, crisp Pong return angles,
- * parabolic arc + sand shadow ring, and out-of-bounds rope sidelines!
+ * Fair CPU reaction latency & lateral speed, corner-clamped directional aiming,
+ * articulated beach volleyball poses for Taboon/Sammy/Pip, and crisp ground VFX.
  */
 export class BeachVolleyball3D implements MinigameController {
   public readonly realmId = 'surf' as const;
@@ -44,7 +53,13 @@ export class BeachVolleyball3D implements MinigameController {
   private catX = 0;
   private catVelX = 0;
   private cpuX = 0;
+  private cpuVelX = 0;
+  private cpuTargetX = 0;
+  private cpuReactionTimer = 0;
+  private cpuReturnTimer = 0;
+  private cpuHitter: 'seal' | 'mouse' = 'seal';
   private swatTimer = 0;
+  private playerBumpTimer = 0;
   private servePauseTimer = 0;
   private pendingServeDir: 1 | -1 = 1;
 
@@ -53,7 +68,7 @@ export class BeachVolleyball3D implements MinigameController {
   private ballVx = 0;
   private ballVz = 3.2;
   private flightStartZ = -1.6;
-  private flightTargetZ = PLAYER_Z;
+  private flightTargetZ = VOLLEY_PLAYER_Z;
   private lastHitter: 'cat' | 'cpu' = 'cpu';
   private rallySpeedBoost = 1.0;
   private rallyCount = 0;
@@ -90,15 +105,13 @@ export class BeachVolleyball3D implements MinigameController {
     this.onEmitSand = onEmitSand;
     this.group.position.copy(this.origin);
 
-    // Colorful beach volleyball + crisp ground VFX controller
     this.ball = buildBeachBallMesh();
     this.ball.scale.setScalar(0.86);
     this.group.add(this.ball);
     this.vfx = new VolleyballVfxController(this.group);
 
-    // Real 3D Taboon Cat avatar (replaces flat yellow cylinder!)
     this.taboon = buildTaboonVolleyballAvatar();
-    this.taboon.group.position.set(0, 0, PLAYER_Z);
+    this.taboon.group.position.set(0, 0, VOLLEY_PLAYER_Z);
     this.taboon.group.scale.setScalar(0.72);
     this.group.add(this.taboon.group);
 
@@ -149,7 +162,12 @@ export class BeachVolleyball3D implements MinigameController {
     this.catX = 0;
     this.catVelX = 0;
     this.cpuX = 0;
+    this.cpuVelX = 0;
+    this.cpuTargetX = 0;
+    this.cpuReactionTimer = 0;
+    this.cpuReturnTimer = 0;
     this.swatTimer = 0;
+    this.playerBumpTimer = 0;
     this.rallyCount = 0;
     this.bestRally = 0;
     this.vfx.reset(this.ball);
@@ -164,6 +182,8 @@ export class BeachVolleyball3D implements MinigameController {
     this.servePauseTimer = 0.62;
     this.rallyCount = 0;
     this.lastRallyWasSpike = false;
+    this.cpuReactionTimer = 0;
+    this.cpuTargetX = 0;
     this.pendingServeDir = towardZ;
     this.ballX = 0;
     this.ballZ = towardZ > 0 ? -1.45 : 1.45;
@@ -180,26 +200,27 @@ export class BeachVolleyball3D implements MinigameController {
     this.ballX = (Math.random() - 0.5) * 1.1;
     this.ballZ = towardZ > 0 ? -1.65 : 1.65;
     this.flightStartZ = this.ballZ;
-    this.flightTargetZ = towardZ > 0 ? PLAYER_Z : CPU_Z;
-    // Keep serve angles well inside the sidelines so every serve is fair & playable
+    this.flightTargetZ = towardZ > 0 ? VOLLEY_PLAYER_Z : VOLLEY_CPU_Z;
     this.ballVx = (Math.random() - 0.5) * 1.35;
     this.ballVz = towardZ * 3.15;
+    if (towardZ > 0) {
+      this.cpuHitter = this.ballX <= this.cpuX ? 'seal' : 'mouse';
+      this.cpuReturnTimer = 0.34;
+    } else {
+      this.cpuReactionTimer = VOLLEY_CPU_REACTION_BASE_SEC;
+    }
     this.vfx.triggerBallPop(0.2);
     this.vfx.triggerImpactRing(this.ballX, this.ballZ, false);
-    this.statusNote = 'Move [A/D] or [←/→] · Angle shots like Pong — don’t hit past the ropes!';
+    this.statusNote = 'Move [A/D] or [←/→] · Aim toward open corners — beat Sammy & Pip!';
     soundManager.playBallBounce();
     this.onNotify();
   }
 
   private triggerSpike(): void {
     if (this.status !== 'playing') return;
-    this.swatTimer = 0.28;
-    this.vfx.triggerImpactRing(this.catX, PLAYER_Z, true);
-    this.onEmitSand?.(
-      new THREE.Vector3(this.origin.x + this.catX, 0.08, this.origin.z + PLAYER_Z),
-      new THREE.Vector3(0, 0.9, -0.35),
-      6
-    );
+    this.swatTimer = 0.3;
+    this.vfx.triggerImpactRing(this.catX, VOLLEY_PLAYER_Z, true);
+    this.emitCourtSand(this.catX, VOLLEY_PLAYER_Z, -0.35, 6);
     soundManager.playPawScrape(true);
   }
 
@@ -218,17 +239,12 @@ export class BeachVolleyball3D implements MinigameController {
   }
 
   public handleAction(actionId: string): void {
-    if (actionId === 'left') {
+    if (actionId === 'left' || actionId === 'right') {
+      const deltaX = actionId === 'left' ? -0.62 : 0.62;
       this.catX = THREE.MathUtils.clamp(
-        this.catX - 0.62,
-        -HALF_COURT_X + 0.32,
-        HALF_COURT_X - 0.32
-      );
-    } else if (actionId === 'right') {
-      this.catX = THREE.MathUtils.clamp(
-        this.catX + 0.62,
-        -HALF_COURT_X + 0.32,
-        HALF_COURT_X - 0.32
+        this.catX + deltaX,
+        -VOLLEY_HALF_COURT_X + 0.32,
+        VOLLEY_HALF_COURT_X - 0.32
       );
     } else if (actionId === 'swat') {
       this.triggerSpike();
@@ -265,36 +281,69 @@ export class BeachVolleyball3D implements MinigameController {
   public update(dt: number, totalTime: number): void {
     if (!this.group.visible) return;
 
-    // 1. Continuous responsive Taboon movement
+    // 1. Continuous responsive Taboon movement + articulated volleyball poses
     let inputX = 0;
     if (this.heldKeys.has('KeyA') || this.heldKeys.has('ArrowLeft')) inputX -= 1;
     if (this.heldKeys.has('KeyD') || this.heldKeys.has('ArrowRight')) inputX += 1;
 
-    const targetVel = inputX * PLAYER_MOVE_SPEED;
+    const targetVel = inputX * VOLLEY_PLAYER_MOVE_SPEED;
     this.catVelX = THREE.MathUtils.lerp(this.catVelX, targetVel, Math.min(1, dt * 16));
     this.catX = THREE.MathUtils.clamp(
       this.catX + this.catVelX * dt,
-      -HALF_COURT_X + 0.34,
-      HALF_COURT_X - 0.34
+      -VOLLEY_HALF_COURT_X + 0.34,
+      VOLLEY_HALF_COURT_X - 0.34
     );
-    this.taboon.group.position.set(this.catX, 0, PLAYER_Z);
+    this.taboon.group.position.set(this.catX, 0, VOLLEY_PLAYER_Z);
 
     this.swatTimer = Math.max(0, this.swatTimer - dt);
-    const swatProgress = this.swatTimer > 0 ? 1 - this.swatTimer / 0.28 : 0;
-    this.taboon.updateAnimation(totalTime, this.catVelX, swatProgress);
+    this.playerBumpTimer = Math.max(0, this.playerBumpTimer - dt);
+    const swatProgress = this.swatTimer > 0 ? 1 - this.swatTimer / 0.3 : 0;
+    const bumpProgress = this.playerBumpTimer > 0 ? 1 - this.playerBumpTimer / 0.28 : 0;
+    this.taboon.updateAnimation(
+      totalTime,
+      this.catVelX,
+      swatProgress,
+      bumpProgress,
+      this.servePauseTimer <= 0 && this.ballVz > 0
+    );
     this.vfx.update(dt, this.ball);
 
-    // 2. Animate Sammy the Seal & Pip the Mouse sliding smoothly along the far court side
-    const desiredCpuX =
-      this.ballVz < 0
-        ? THREE.MathUtils.clamp(this.ballX, -HALF_COURT_X + 0.45, HALF_COURT_X - 0.45)
-        : 0;
-    const cpuMaxStep = 2.85 * dt;
-    const cpuDelta = THREE.MathUtils.clamp(desiredCpuX - this.cpuX, -cpuMaxStep, cpuMaxStep);
-    this.cpuX += cpuDelta;
+    // 2. Fair speed-capped Sammy & Pip chase with reaction delay & articulated poses
+    const chase = stepCpuVolleyballChase({
+      cpuX: this.cpuX,
+      ballX: this.ballX,
+      ballVx: this.ballVx,
+      ballVz: this.ballVz,
+      reactionTimer: this.cpuReactionTimer,
+      targetX: this.cpuTargetX,
+      dt,
+    });
+    this.cpuX = chase.cpuX;
+    this.cpuVelX = chase.velX;
+    this.cpuReactionTimer = chase.reactionTimer;
+    this.cpuTargetX = chase.targetX;
+    this.cpuReturnTimer = Math.max(0, this.cpuReturnTimer - dt);
+    const cpuReturnProgress = this.cpuReturnTimer > 0 ? 1 - this.cpuReturnTimer / 0.34 : 0;
+    const cpuDiving =
+      this.ballVz < 0 && this.cpuReactionTimer <= 0 && Math.abs(this.cpuTargetX - this.cpuX) > 0.7;
 
-    this.sealGroup.position.set(this.origin.x + this.cpuX - 0.48, 0, this.origin.z + CPU_Z);
-    this.mouseGroup.position.set(this.origin.x + this.cpuX + 0.48, 0, this.origin.z + CPU_Z + 0.15);
+    this.sealGroup.position.set(this.origin.x + this.cpuX - 0.48, 0, this.origin.z + VOLLEY_CPU_Z);
+    this.mouseGroup.position.set(
+      this.origin.x + this.cpuX + 0.48,
+      0,
+      this.origin.z + VOLLEY_CPU_Z + 0.15
+    );
+    const sealRig = this.sealGroup.userData.sealRig as SealRigController | undefined;
+    const mouseRig = this.mouseGroup.userData.mouseRig as MouseRigController | undefined;
+    const poseBase = { totalTime, moveVelX: this.cpuVelX, isDiving: cpuDiving };
+    sealRig?.updateVolleyballPose({
+      ...poseBase,
+      returnProgress: this.cpuHitter === 'seal' ? cpuReturnProgress : 0,
+    });
+    mouseRig?.updateVolleyballPose({
+      ...poseBase,
+      returnProgress: this.cpuHitter === 'mouse' ? cpuReturnProgress : 0,
+    });
 
     if (this.status !== 'playing') {
       this.vfx.setMatchPointActive(false, totalTime);
@@ -306,7 +355,6 @@ export class BeachVolleyball3D implements MinigameController {
       totalTime
     );
 
-    // 3. Clean serve pause between points
     if (this.servePauseTimer > 0) {
       this.servePauseTimer -= dt;
       this.ball.position.y = 0.85 + Math.sin(totalTime * 6) * 0.08;
@@ -316,7 +364,6 @@ export class BeachVolleyball3D implements MinigameController {
       return;
     }
 
-    // 4. Advance Pong ball trajectory + parabolic volleyball arc over net
     this.ballX += this.ballVx * dt;
     this.ballZ += this.ballVz * dt;
 
@@ -331,8 +378,7 @@ export class BeachVolleyball3D implements MinigameController {
     this.vfx.setBallShadow(this.ballX, this.ballZ, shadowScale);
     this.vfx.setBallTrail(this.ball, this.ballVx, this.ballVz, this.lastRallyWasSpike);
 
-    // 5. Out-of-bounds rope sidelines (hitting the side wall = Out of Bounds!)
-    if (Math.abs(this.ballX) > HALF_COURT_X) {
+    if (Math.abs(this.ballX) > VOLLEY_HALF_COURT_X) {
       if (this.lastHitter === 'cat') {
         this.awardPoint('cpu', 'Out of bounds! Keep shots inside the white ropes!');
       } else {
@@ -341,75 +387,97 @@ export class BeachVolleyball3D implements MinigameController {
       return;
     }
 
-    // 6. Player (Taboon) Pong paddle deflection at near baseline
-    if (this.ballVz > 0 && this.ballZ >= PLAYER_Z - 0.25 && this.ballZ <= PLAYER_Z + 0.42) {
+    // 3. Player (Taboon) return with corner-clamped aiming + bump/spike reaction
+    if (
+      this.ballVz > 0 &&
+      this.ballZ >= VOLLEY_PLAYER_Z - 0.25 &&
+      this.ballZ <= VOLLEY_PLAYER_Z + 0.42
+    ) {
       const hitOffset = this.ballX - this.catX;
-      if (Math.abs(hitOffset) <= CAT_HIT_HALF_WIDTH) {
+      if (Math.abs(hitOffset) <= VOLLEY_CAT_HIT_HALF_WIDTH) {
         const isSpike = this.swatTimer > 0;
+        if (!isSpike) this.playerBumpTimer = 0.28;
         this.rallyCount++;
         this.bestRally = Math.max(this.bestRally, this.rallyCount);
         this.rallySpeedBoost = Math.min(1.55, this.rallySpeedBoost + (isSpike ? 0.14 : 0.06));
         this.lastHitter = 'cat';
         this.lastRallyWasSpike = isSpike;
         this.flightStartZ = this.ballZ;
-        this.flightTargetZ = CPU_Z;
-        // Pong angle reflection: center = straight, edge = sharper angle (careful not to hit out of bounds!)
-        const normalizedOffset = hitOffset / CAT_HIT_HALF_WIDTH;
-        this.ballVx = normalizedOffset * (isSpike ? 3.45 : 2.75) + this.catVelX * 0.16;
-        this.ballVz = -(3.35 * this.rallySpeedBoost * (isSpike ? 1.18 : 1.0));
-        const kittens = this.getCarriedKittenCount();
-        const cheerNote =
-          kittens > 0 && (isSpike || this.rallyCount >= 3) ? ` ${kittens} kitten(s) cheer!` : '';
+        this.flightTargetZ = VOLLEY_CPU_Z;
+        this.cpuReactionTimer = isSpike
+          ? VOLLEY_CPU_REACTION_SPIKE_SEC
+          : VOLLEY_CPU_REACTION_BASE_SEC;
+
+        const nextVel = computePlayerVolleyVelocity({
+          ballX: this.ballX,
+          ballZ: this.ballZ,
+          hitOffset,
+          catVelX: this.catVelX,
+          isSpike,
+          rallySpeedBoost: this.rallySpeedBoost,
+        });
+        this.ballVx = nextVel.vx;
+        this.ballVz = nextVel.vz;
+
+        const cheerNote = formatKittenCheerSuffix(
+          this.getCarriedKittenCount(),
+          isSpike,
+          this.rallyCount
+        );
         this.statusNote = isSpike
           ? `⚡ Claw Power Spike!${cheerNote}`
           : this.rallyCount >= 3
             ? `🔥 ${this.rallyCount}-hit Rally!${cheerNote}`
-            : 'Nice volley! Aim past Sammy & Pip without hitting the ropes!';
+            : 'Nice volley! Aim past Sammy & Pip toward the open corner!';
         this.vfx.triggerBallPop(0.22);
-        this.vfx.triggerImpactRing(this.ballX, PLAYER_Z, isSpike);
-        this.onEmitSand?.(
-          new THREE.Vector3(this.origin.x + this.ballX, 0.12, this.origin.z + PLAYER_Z),
-          new THREE.Vector3(0, 0.95, -0.4),
-          isSpike ? 8 : 5
-        );
+        this.vfx.triggerImpactRing(this.ballX, VOLLEY_PLAYER_Z, isSpike);
+        this.emitCourtSand(this.ballX, VOLLEY_PLAYER_Z, -0.4, isSpike ? 8 : 5);
         soundManager.playBallBounce();
         this.onNotify();
         return;
       }
     }
 
-    // Missed past Taboon's baseline
-    if (this.ballZ > PLAYER_Z + 0.55) {
+    if (this.ballZ > VOLLEY_PLAYER_Z + 0.55) {
       this.awardPoint('cpu', 'Volley landed past Taboon! Point Seal & Mouse!');
       return;
     }
 
-    // 7. Opponent (Sammy the Seal & Pip the Mouse) Pong return at far baseline
-    if (this.ballVz < 0 && this.ballZ <= CPU_Z + 0.25 && this.ballZ >= CPU_Z - 0.42) {
+    // 4. Opponent (Sammy & Pip) return with nose-boop / hop-bump trigger
+    if (this.ballVz < 0 && this.ballZ <= VOLLEY_CPU_Z + 0.25 && this.ballZ >= VOLLEY_CPU_Z - 0.42) {
       const cpuOffset = this.ballX - this.cpuX;
-      if (Math.abs(cpuOffset) <= CPU_HIT_HALF_WIDTH) {
+      if (Math.abs(cpuOffset) <= VOLLEY_CPU_HIT_HALF_WIDTH) {
         this.rallyCount++;
         this.bestRally = Math.max(this.bestRally, this.rallyCount);
         this.rallySpeedBoost = Math.min(1.5, this.rallySpeedBoost + 0.05);
         this.lastHitter = 'cpu';
         this.lastRallyWasSpike = false;
+        this.cpuHitter = this.ballX <= this.cpuX ? 'seal' : 'mouse';
+        this.cpuReturnTimer = 0.34;
         this.flightStartZ = this.ballZ;
-        this.flightTargetZ = PLAYER_Z;
-        // Occasional slight over-angle error by Pip & Sammy makes out-of-bounds lively & fair
-        const aimVx = (cpuOffset / CPU_HIT_HALF_WIDTH) * 2.1 + (Math.random() - 0.5) * 1.45;
-        this.ballVx = aimVx;
-        this.ballVz = 3.25 * this.rallySpeedBoost;
+        this.flightTargetZ = VOLLEY_PLAYER_Z;
+        const cpuVel = computeCpuReturnVelocity(cpuOffset, this.rallySpeedBoost);
+        this.ballVx = cpuVel.vx;
+        this.ballVz = cpuVel.vz;
         this.vfx.triggerBallPop(0.2);
-        this.vfx.triggerImpactRing(this.ballX, CPU_Z, false);
+        this.vfx.triggerImpactRing(this.ballX, VOLLEY_CPU_Z, false);
+        this.emitCourtSand(this.ballX, VOLLEY_CPU_Z, 0.35, 4);
         soundManager.playBallBounce();
         return;
       }
     }
 
-    // Scored past Sammy & Pip's baseline!
-    if (this.ballZ < CPU_Z - 0.55) {
+    if (this.ballZ < VOLLEY_CPU_Z - 0.55) {
       this.awardPoint('cat', 'Clean winner past Sammy & Pip! Point Taboon!');
     }
+  }
+
+  private emitCourtSand(x: number, z: number, vzDir: number, count: number): void {
+    this.onEmitSand?.(
+      new THREE.Vector3(this.origin.x + x, 0.12, this.origin.z + z),
+      new THREE.Vector3(0, 0.9, vzDir),
+      count
+    );
   }
 
   public dispose(): void {
@@ -418,5 +486,7 @@ export class BeachVolleyball3D implements MinigameController {
     this.heldKeys.clear();
     this.sealGroup.position.copy(this.sealRestPos);
     this.mouseGroup.position.copy(this.mouseRestPos);
+    (this.sealGroup.userData.sealRig as SealRigController | undefined)?.resetPose();
+    (this.mouseGroup.userData.mouseRig as MouseRigController | undefined)?.resetPose();
   }
 }

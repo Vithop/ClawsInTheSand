@@ -29,6 +29,7 @@ export interface BeachPropsHandle {
   sunDiscMat: THREE.MeshBasicMaterial;
   moonMesh: THREE.Mesh;
   moonMat: THREE.MeshBasicMaterial;
+  stars: THREE.Points;
   starsMat: THREE.PointsMaterial;
   octopus: THREE.Group;
   shark: THREE.Group;
@@ -72,50 +73,37 @@ export function populateBeachProps(scene: THREE.Scene): BeachPropsHandle {
 
   // Horizon Sunset Sun Disc, Starlight Moon, and Twinkling Starfield
   // Positioned cleanly in upper coastal sky visible unclipped in both Board & FP cameras
+  // Single vertex-alpha radial gradient mesh per celestial body saves 1 draw call vs 2-mesh halo
   const sunDiscMat = new THREE.MeshBasicMaterial({
-    color: 0xfdba74,
+    color: 0xffffff,
+    vertexColors: true,
     transparent: true,
     opacity: 0,
+    depthWrite: false,
     fog: false,
   });
-  const sunDiscMesh = new THREE.Mesh(new THREE.CircleGeometry(1.05, 32), sunDiscMat);
+  const sunDiscMesh = new THREE.Mesh(
+    buildCelestialGlowGeometry(1.05, 1.85, 0xfdba74, 0xfef08a, 32),
+    sunDiscMat
+  );
   sunDiscMesh.position.set(-5.2, 1.2, -32);
   sunDiscMesh.visible = false;
-  const sunGlow = new THREE.Mesh(
-    new THREE.CircleGeometry(1.75, 32),
-    new THREE.MeshBasicMaterial({
-      color: 0xfef08a,
-      transparent: true,
-      opacity: 0.24,
-      depthWrite: false,
-      fog: false,
-    })
-  );
-  sunGlow.position.z = -0.05;
-  sunDiscMesh.add(sunGlow);
   scene.add(sunDiscMesh);
 
   const moonMat = new THREE.MeshBasicMaterial({
-    color: 0xe0f2fe,
+    color: 0xffffff,
+    vertexColors: true,
     transparent: true,
     opacity: 0,
+    depthWrite: false,
     fog: false,
   });
-  const moonMesh = new THREE.Mesh(new THREE.CircleGeometry(0.9, 28), moonMat);
+  const moonMesh = new THREE.Mesh(
+    buildCelestialGlowGeometry(0.9, 1.6, 0xe0f2fe, 0xbae6fd, 28),
+    moonMat
+  );
   moonMesh.position.set(5.4, 1.38, -31);
   moonMesh.visible = false;
-  const moonHalo = new THREE.Mesh(
-    new THREE.CircleGeometry(1.52, 28),
-    new THREE.MeshBasicMaterial({
-      color: 0xbae6fd,
-      transparent: true,
-      opacity: 0.22,
-      depthWrite: false,
-      fog: false,
-    })
-  );
-  moonHalo.position.z = -0.05;
-  moonMesh.add(moonHalo);
   scene.add(moonMesh);
 
   const starsMat = new THREE.PointsMaterial({
@@ -127,6 +115,7 @@ export function populateBeachProps(scene: THREE.Scene): BeachPropsHandle {
     sizeAttenuation: true,
   });
   const stars = buildStarfieldPoints(starsMat);
+  stars.visible = false;
   scene.add(stars);
 
   // Octopus & Shark playing beach volleyball in the shallow surf (framed unclipped
@@ -160,6 +149,7 @@ export function populateBeachProps(scene: THREE.Scene): BeachPropsHandle {
     sunDiscMat,
     moonMesh,
     moonMat,
+    stars,
     starsMat,
     octopus,
     shark,
@@ -197,6 +187,7 @@ export function updateBeachProps(
   props.moonMesh.visible = starlightFactor > 0.02;
 
   const twinkle = 0.8 + Math.sin(totalTime * 2.2) * 0.2;
+  props.stars.visible = starlightFactor > 0.02;
   props.starsMat.opacity = starlightFactor * 0.9 * twinkle;
 
   // Octopus vs Shark water volleyball rally (paused safely at Starlight night)
@@ -259,6 +250,69 @@ function addSpiralConch(scene: THREE.Scene, x: number, z: number, color: number,
   conch.position.set(x, 0.032, z);
   conch.rotation.y = rotY;
   scene.add(conch);
+}
+
+function buildCelestialGlowGeometry(
+  coreRadius: number,
+  outerRadius: number,
+  coreHex: number,
+  glowHex: number,
+  segments: number
+): THREE.BufferGeometry {
+  const core = new THREE.Color(coreHex);
+  const glow = new THREE.Color(glowHex);
+  const midRadius = coreRadius + (outerRadius - coreRadius) * 0.28;
+  const vertCount = 1 + segments * 3;
+  const positions = new Float32Array(vertCount * 3);
+  const colors = new Float32Array(vertCount * 4);
+
+  const setVertex = (idx: number, x: number, y: number, c: THREE.Color, a: number) => {
+    positions[idx * 3] = x;
+    positions[idx * 3 + 1] = y;
+    colors[idx * 4] = c.r;
+    colors[idx * 4 + 1] = c.g;
+    colors[idx * 4 + 2] = c.b;
+    colors[idx * 4 + 3] = a;
+  };
+
+  setVertex(0, 0, 0, core, 1.0);
+  const rings: Array<{ r: number; c: THREE.Color; a: number; base: number }> = [
+    { r: coreRadius, c: core, a: 0.96, base: 1 },
+    { r: midRadius, c: glow, a: 0.34, base: 1 + segments },
+    { r: outerRadius, c: glow, a: 0.0, base: 1 + segments * 2 },
+  ];
+
+  for (let i = 0; i < segments; i++) {
+    const theta = (i / segments) * Math.PI * 2;
+    const cos = Math.cos(theta);
+    const sin = Math.sin(theta);
+    for (const ring of rings) {
+      setVertex(ring.base + i, cos * ring.r, sin * ring.r, ring.c, ring.a);
+    }
+  }
+
+  const indices: number[] = [];
+  for (let i = 0; i < segments; i++) {
+    const next = (i + 1) % segments;
+    indices.push(0, 1 + i, 1 + next);
+
+    const inA = 1 + i;
+    const inB = 1 + next;
+    const midA = 1 + segments + i;
+    const midB = 1 + segments + next;
+    const outA = 1 + segments * 2 + i;
+    const outB = 1 + segments * 2 + next;
+
+    indices.push(inA, midA, midB, inA, midB, inB);
+    indices.push(midA, outA, outB, midA, outB, midB);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 4));
+  geo.setIndex(indices);
+  geo.computeBoundingSphere();
+  return geo;
 }
 
 function buildStarfieldPoints(starsMat: THREE.PointsMaterial): THREE.Points {

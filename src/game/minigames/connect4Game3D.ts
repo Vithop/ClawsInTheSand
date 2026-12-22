@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { soundManager } from '../../audio/soundEffects';
-import { buildConnect4TokenMesh } from '../../threeJSAssets/environment/connect4TokenBuilder';
+import {
+  buildConnect4TargetOverlay,
+  buildConnect4TokenMesh,
+  type Connect4TargetOverlay,
+} from '../../threeJSAssets/environment/connect4TokenBuilder';
 import { buildStarfishMesh } from '../../threeJSAssets/environment/beachSceneryMeshes';
 import { disposeObject3DResources } from '../../threeJSAssets/shared/resourceDisposer';
 import { type CameraGlideTarget } from '../scene/islandInteractionManager';
@@ -42,8 +46,7 @@ export class Connect4Game3D implements MinigameController {
   private readonly ripplesGroup = new THREE.Group();
   private readonly previewToken: THREE.Group;
   private readonly previewRing: THREE.Mesh;
-  private readonly targetSlotRing: THREE.Mesh;
-  private readonly targetSlotMat: THREE.MeshBasicMaterial;
+  private readonly targetOverlay: Connect4TargetOverlay;
   private readonly rippleGeo = new THREE.RingGeometry(0.11, 0.175, 22);
   private readonly colHitboxes: THREE.Mesh[] = [];
   private readonly origin: THREE.Vector3;
@@ -146,20 +149,7 @@ export class Connect4Game3D implements MinigameController {
     this.previewToken.visible = false;
     this.group.add(this.previewToken);
 
-    this.targetSlotMat = new THREE.MeshBasicMaterial({
-      color: 0xf59e0b,
-      transparent: true,
-      opacity: 0.62,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    this.targetSlotRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.105, 0.15, 24),
-      this.targetSlotMat
-    );
-    this.targetSlotRing.position.set(0, 0.29, 0.06);
-    this.targetSlotRing.visible = false;
-    this.group.add(this.targetSlotRing);
+    this.targetOverlay = buildConnect4TargetOverlay(this.group);
 
     this.group.add(this.piecesGroup);
     this.group.add(this.ripplesGroup);
@@ -247,16 +237,17 @@ export class Connect4Game3D implements MinigameController {
         this.selectedCol = fallback;
       } else {
         this.previewToken.visible = false;
-        this.targetSlotRing.visible = false;
+        this.targetOverlay.setVisible(false);
         return;
       }
     }
 
     const row = getAvailableDropRow(this.board, this.selectedCol);
-    this.previewToken.visible = active && row !== -1;
-    this.targetSlotRing.visible = active && row !== -1;
-    if (active && row !== -1) {
-      this.targetSlotRing.position.set((this.selectedCol - 3) * 0.34, 0.29 + row * 0.28, 0.06);
+    const show = active && row !== -1;
+    this.previewToken.visible = show;
+    this.targetOverlay.setVisible(show);
+    if (show) {
+      this.targetOverlay.updateTransform((this.selectedCol - 3) * 0.34, 0.29 + row * 0.28);
     }
   }
 
@@ -374,23 +365,26 @@ export class Connect4Game3D implements MinigameController {
       this.previewRing.scale.setScalar(1 + Math.sin(totalTime * 6) * 0.08);
     }
 
-    if (this.targetSlotRing.visible) {
+    if (this.targetOverlay.ring.visible) {
       const targetRow = getAvailableDropRow(this.board, this.selectedCol);
-      if (targetRow >= 0) {
-        this.targetSlotRing.position.x = THREE.MathUtils.lerp(
-          this.targetSlotRing.position.x,
-          (this.selectedCol - 3) * 0.34,
-          Math.min(1, dt * 16)
-        );
-        this.targetSlotRing.position.y = THREE.MathUtils.lerp(
-          this.targetSlotRing.position.y,
-          0.29 + targetRow * 0.28,
-          Math.min(1, dt * 16)
-        );
-      }
+      const nextX =
+        targetRow >= 0
+          ? THREE.MathUtils.lerp(
+              this.targetOverlay.ring.position.x,
+              (this.selectedCol - 3) * 0.34,
+              Math.min(1, dt * 16)
+            )
+          : this.targetOverlay.ring.position.x;
+      const nextY =
+        targetRow >= 0
+          ? THREE.MathUtils.lerp(
+              this.targetOverlay.ring.position.y,
+              0.29 + targetRow * 0.28,
+              Math.min(1, dt * 16)
+            )
+          : this.targetOverlay.ring.position.y;
       const pulse = 0.5 + 0.5 * Math.sin(totalTime * 6.5);
-      this.targetSlotRing.scale.setScalar(0.95 + pulse * 0.16);
-      this.targetSlotMat.opacity = 0.52 + pulse * 0.38;
+      this.targetOverlay.updateTransform(nextX, nextY, pulse);
     }
 
     if (Math.abs(this.rackBounceY) > 0.0005 || Math.abs(this.rackBounceVel) > 0.0005) {
@@ -476,7 +470,7 @@ export class Connect4Game3D implements MinigameController {
     this.group.visible = false;
     this.group.position.copy(this.origin);
     this.previewToken.visible = false;
-    this.targetSlotRing.visible = false;
+    this.targetOverlay.setVisible(false);
     this.clearRipples();
   }
 }

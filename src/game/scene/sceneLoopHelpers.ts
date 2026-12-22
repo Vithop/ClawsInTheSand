@@ -26,15 +26,10 @@ export function captureSceneDataUrl(
 }
 
 /**
- * Performs a one-time startup render with pooled hidden effect meshes briefly active at
+ * Executes a one-time render pass with pooled hidden effect meshes briefly active at
  * micro-scale so GPU BufferGeometry & shader uploads never occur lazily mid-match.
  */
-export function warmupPooledSceneEffects(
-  renderer: THREE.WebGLRenderer,
-  scene: THREE.Scene,
-  camera: THREE.Camera,
-  meshes: THREE.Object3D[]
-): void {
+export function withPooledWarmupRender(meshes: THREE.Object3D[], renderFn: () => void): void {
   const saved = meshes.map((obj) => ({
     obj,
     visible: obj.visible,
@@ -45,13 +40,25 @@ export function warmupPooledSceneEffects(
       item.obj.visible = true;
       item.obj.scale.setScalar(0.0001);
     }
-    renderer.render(scene, camera);
+    renderFn();
   } finally {
     for (const item of saved) {
       item.obj.visible = item.visible;
       item.obj.scale.copy(item.scale);
     }
   }
+}
+
+/**
+ * Convenience wrapper performing a standalone startup render with pooled hidden effect meshes.
+ */
+export function warmupPooledSceneEffects(
+  renderer: THREE.WebGLRenderer,
+  scene: THREE.Scene,
+  camera: THREE.Camera,
+  meshes: THREE.Object3D[]
+): void {
+  withPooledWarmupRender(meshes, () => renderer.render(scene, camera));
 }
 
 export function performCharacterPetReaction(

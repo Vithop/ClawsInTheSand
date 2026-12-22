@@ -43,7 +43,7 @@ import {
   runDogBoardMove,
   runWinningLineCelebration,
   startBeachRenderLoop,
-  warmupPooledSceneEffects,
+  withPooledWarmupRender,
 } from './sceneLoopHelpers';
 import {
   SceneTelemetryTracker,
@@ -91,6 +91,7 @@ export class BeachScene3D {
   private cleanupOrbitControls?: () => void;
   private animFrameId: number | null = null;
   private isDestroyed = false;
+  private hasWarmedUpEffects = false;
   private totalElapsedTime = 0;
   private currentTimeOfDay: TimeOfDay = 'sunny';
   private cameraMode: CameraMode = 'board';
@@ -203,10 +204,6 @@ export class BeachScene3D {
     this.telemetryHandle = registerTelemetryHandle(this.telemetry, () =>
       this.getTelemetrySnapshot()
     );
-    warmupPooledSceneEffects(this.renderer, this.scene, this.camera, [
-      ...this.sandEffects.getWarmupMeshes(),
-      this.hoverIndicator.group,
-    ]);
     this.startLoop();
   }
 
@@ -464,7 +461,15 @@ export class BeachScene3D {
           isDestroyed: () => this.isDestroyed,
           emitSandParticles: (pos, dir, count) => this.emitSandParticles(pos, dir, count),
         });
-        this.renderer.render(this.scene, this.camera);
+        if (!this.hasWarmedUpEffects) {
+          this.hasWarmedUpEffects = true;
+          withPooledWarmupRender(
+            [...this.sandEffects.getWarmupMeshes(), this.hoverIndicator.group],
+            () => this.renderer.render(this.scene, this.camera)
+          );
+        } else {
+          this.renderer.render(this.scene, this.camera);
+        }
         this.telemetry.recordFrame(rawDtMs, this.renderer, this.cameraMode, this.fpPosTmp);
       },
       (id) => (this.animFrameId = id)

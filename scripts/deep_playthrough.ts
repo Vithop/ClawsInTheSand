@@ -17,6 +17,8 @@ interface DeepPlaythroughReport {
   totalConsoleErrors: number;
   consoleErrors: string[];
   stationsVisited: string[];
+  route1IntegrityVerified: boolean;
+  route2TamperGuardTriggered: boolean;
   shots: Array<{ name: string; overflowPx: number; drawCalls: number }>;
 }
 
@@ -53,6 +55,10 @@ async function main(): Promise<void> {
   const consoleErrors: string[] = [];
   const stationsVisited: string[] = [];
   const shots: DeepPlaythroughReport['shots'] = [];
+  const ledgerChecks = {
+    route1IntegrityVerified: false,
+    route2TamperGuardTriggered: false,
+  };
 
   const openSeededPage = async (worldProgress?: Record<string, unknown>) => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
@@ -110,7 +116,14 @@ async function main(): Promise<void> {
       await page.waitForTimeout(550);
 
       // Barnacle (15.75, 4.25) south around palm (5.6, 3.6) & Grand Sandcastle (12.2, 3.5)
+      // Rescue kitten_castle (14.2, 6.8) en route so PlaythroughCheckpointLedger verifies real FP rescue
       await walkTo(page, 5.0, 7.3);
+      const kittenPrompt = await walkTo(page, 14.2, 7.3, 'Escaped Kitten');
+      if (!kittenPrompt?.includes('Escaped Kitten')) {
+        throw new Error(`Missed kitten_castle: ${kittenPrompt}`);
+      }
+      await pressInteract(page);
+      await page.waitForTimeout(250);
       await walkTo(page, 15.75, 7.3);
       const barnacle = await walkTo(page, 15.75, 4.4, 'Barnacle');
       if (!barnacle?.includes('Barnacle')) throw new Error(`Missed Barnacle: ${barnacle}`);
@@ -134,7 +147,28 @@ async function main(): Promise<void> {
       await page.waitForTimeout(300);
       await captureStationShot(page, outDir, 'deep_shrine', shots);
       stationsVisited.push('beach_shrine');
-      console.log('[deep] 4/7 Beach Shrine captured');
+      ledgerChecks.route1IntegrityVerified = await page.evaluate(() => {
+        const cp = (
+          window as unknown as {
+            __CLAWS_CHECKPOINTS__?: {
+              tamperDetected: boolean;
+              realmWins: Record<string, { verifiedInSession?: boolean; proofSource?: string }>;
+              kittensRescuedAtMs: Record<string, number>;
+            };
+          }
+        ).__CLAWS_CHECKPOINTS__;
+        return Boolean(
+          cp &&
+          cp.tamperDetected === false &&
+          cp.realmWins?.sand?.verifiedInSession === true &&
+          cp.realmWins?.sand?.proofSource === 'buster_board' &&
+          typeof cp.kittensRescuedAtMs?.kitten_castle === 'number'
+        );
+      });
+      if (!ledgerChecks.route1IntegrityVerified) {
+        throw new Error('PlaythroughCheckpointLedger failed genuine Route 1 integrity check');
+      }
+      console.log('[deep] 4/7 Beach Shrine captured (checkpoint ledger verified)');
       await ctx.close();
     }
 
@@ -193,7 +227,21 @@ async function main(): Promise<void> {
       await page.waitForTimeout(200);
       await captureStationShot(page, outDir, 'deep_coronation', shots);
       stationsVisited.push('royal_coronation');
-      console.log('[deep] 7/7 Coronation captured');
+      ledgerChecks.route2TamperGuardTriggered = await page.evaluate(() => {
+        const cp = (
+          window as unknown as {
+            __CLAWS_CHECKPOINTS__?: {
+              tamperDetected: boolean;
+              isVerifiedCompleteRun: boolean;
+            };
+          }
+        ).__CLAWS_CHECKPOINTS__;
+        return Boolean(cp && cp.tamperDetected === true && cp.isVerifiedCompleteRun === false);
+      });
+      if (!ledgerChecks.route2TamperGuardTriggered) {
+        throw new Error('PlaythroughCheckpointLedger failed to flag seeded localStorage state');
+      }
+      console.log('[deep] 7/7 Coronation captured (anti-spoof guard verified)');
       await ctx.close();
     }
   } finally {
@@ -204,10 +252,16 @@ async function main(): Promise<void> {
   const report: DeepPlaythroughReport = {
     label,
     ranAt: new Date().toISOString(),
-    passed: consoleErrors.length === 0 && stationsVisited.length === 7,
+    passed:
+      consoleErrors.length === 0 &&
+      stationsVisited.length === 7 &&
+      ledgerChecks.route1IntegrityVerified &&
+      ledgerChecks.route2TamperGuardTriggered,
     totalConsoleErrors: consoleErrors.length,
     consoleErrors,
     stationsVisited,
+    route1IntegrityVerified: ledgerChecks.route1IntegrityVerified,
+    route2TamperGuardTriggered: ledgerChecks.route2TamperGuardTriggered,
     shots,
   };
   fs.writeFileSync(path.join(outDir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);

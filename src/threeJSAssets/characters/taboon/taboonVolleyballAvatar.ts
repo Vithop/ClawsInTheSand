@@ -5,7 +5,13 @@ import { buildKittenSouvenirGroup } from '../kitten/kittenSouvenirBuilder';
 export interface TaboonVolleyballAvatar {
   group: THREE.Group;
   setKittenCount: (count: number) => void;
-  updateAnimation: (totalTime: number, moveSpeedX: number, swatProgress: number) => void;
+  updateAnimation: (
+    totalTime: number,
+    moveSpeedX: number,
+    swatProgress: number,
+    bumpProgress?: number,
+    ballApproaching?: boolean
+  ) => void;
 }
 
 /**
@@ -151,19 +157,69 @@ export function buildTaboonVolleyballAvatar(): TaboonVolleyballAvatar {
     });
   };
 
-  const updateAnimation = (totalTime: number, moveSpeedX: number, swatProgress: number) => {
-    const swatArc = Math.sin(THREE.MathUtils.clamp(swatProgress, 0, 1) * Math.PI);
-    bodyRoot.position.y =
-      swatArc * 0.28 +
-      Math.abs(Math.sin(totalTime * 6)) * Math.min(0.04, Math.abs(moveSpeedX) * 0.01);
-    bodyRoot.rotation.z = THREE.MathUtils.clamp(-moveSpeedX * 0.045, -0.22, 0.22);
-    bodyRoot.rotation.x = swatArc * -0.22;
+  const updateAnimation = (
+    totalTime: number,
+    moveSpeedX: number,
+    swatProgress: number,
+    bumpProgress = 0,
+    ballApproaching = false
+  ) => {
+    const spikeT = THREE.MathUtils.clamp(swatProgress, 0, 1);
+    const swatArc = Math.sin(spikeT * Math.PI);
+    const bumpArc = Math.sin(THREE.MathUtils.clamp(bumpProgress, 0, 1) * Math.PI);
+    const speedAbs = Math.abs(moveSpeedX);
+    const isDivingSlide = spikeT <= 0 && speedAbs > 3.6;
+    const readyCrouch = ballApproaching && spikeT <= 0 && bumpProgress <= 0 ? -0.028 : 0;
 
-    // Paws rise eagerly to volley/spike the ball
-    leftPaw.rotation.x = swatArc * 1.45;
-    rightPaw.rotation.x = swatArc * 1.65;
-    tailPivot.rotation.z = Math.sin(totalTime * 5.2) * 0.26 - moveSpeedX * 0.04;
-    headGroup.rotation.x = swatArc * 0.22;
+    // Bow-and-arrow beach volleyball spike: wind back right paw (0..0.38), whip down (0.38..1)
+    const bowDraw = spikeT > 0 ? THREE.MathUtils.clamp(spikeT / 0.38, 0, 1) : 0;
+    const spikeWhip = spikeT > 0.38 ? THREE.MathUtils.clamp((spikeT - 0.38) / 0.42, 0, 1) : 0;
+
+    bodyRoot.position.y =
+      swatArc * 0.32 +
+      bumpArc * 0.16 +
+      readyCrouch +
+      (isDivingSlide ? -0.05 : Math.abs(Math.sin(totalTime * 6)) * Math.min(0.04, speedAbs * 0.01));
+    bodyRoot.rotation.z = THREE.MathUtils.clamp(
+      -moveSpeedX * (isDivingSlide ? 0.068 : 0.045),
+      -0.3,
+      0.3
+    );
+    bodyRoot.rotation.x =
+      spikeT > 0
+        ? bowDraw * -0.26 * (1 - spikeWhip) + spikeWhip * 0.28
+        : isDivingSlide
+          ? 0.24
+          : bumpArc * -0.14;
+
+    if (spikeT > 0) {
+      leftPaw.rotation.x = 1.15 * swatArc;
+      leftPaw.rotation.z = 0.25 * swatArc;
+      rightPaw.rotation.x = bowDraw * 2.15 - spikeWhip * 1.45;
+      rightPaw.rotation.z = -0.35 * (1 - spikeWhip);
+    } else if (bumpArc > 0) {
+      leftPaw.rotation.x = bumpArc * 1.28;
+      rightPaw.rotation.x = bumpArc * 1.28;
+      leftPaw.rotation.z = -0.28 * bumpArc;
+      rightPaw.rotation.z = 0.28 * bumpArc;
+    } else if (isDivingSlide) {
+      const diveSide = Math.sign(moveSpeedX) || 1;
+      leftPaw.rotation.x = diveSide < 0 ? 1.15 : 0.4;
+      rightPaw.rotation.x = diveSide > 0 ? 1.15 : 0.4;
+      leftPaw.rotation.z = diveSide * 0.22;
+      rightPaw.rotation.z = diveSide * 0.22;
+    } else {
+      const scoop = ballApproaching ? 0.48 : 0.08 * Math.sin(totalTime * 3.5);
+      leftPaw.rotation.x = scoop;
+      rightPaw.rotation.x = scoop;
+      leftPaw.rotation.z = ballApproaching ? -0.18 : 0;
+      rightPaw.rotation.z = ballApproaching ? 0.18 : 0;
+    }
+
+    tailPivot.rotation.z =
+      Math.sin(totalTime * (isDivingSlide ? 9 : 5.2)) * 0.28 - moveSpeedX * 0.04;
+    tailPivot.rotation.x = isDivingSlide ? -0.35 : swatArc * 0.25;
+    headGroup.rotation.x = swatArc * 0.24 + (isDivingSlide ? -0.25 : 0);
   };
 
   return { group, setKittenCount, updateAnimation };

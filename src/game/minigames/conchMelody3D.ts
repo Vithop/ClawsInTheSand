@@ -152,7 +152,7 @@ function buildMusicalConchMesh(
     side: THREE.DoubleSide,
   });
   const chimeRing = new THREE.Mesh(chimeGeo, chimeRingMat);
-  chimeRing.position.set((conchIndex - 1.5) * 0.56, 0.032, 0.02);
+  chimeRing.position.set(0, 0.032, 0.02);
   chimeRing.visible = false;
 
   return { group, glowMaterials: [shellMat, lipMat], chimeRing, chimeRingMat, baseY: 0.16 };
@@ -204,7 +204,9 @@ export class ConchMelody3D implements MinigameController {
 
     for (let i = 0; i < 4; i++) {
       const built = buildMusicalConchMesh(CONCH_COLORS[i], i, chimeGeo);
-      built.group.position.set((i - 1.5) * 0.56, built.baseY, 0);
+      const conchX = -0.12 + (i - 1.5) * 0.47;
+      built.chimeRing.position.x = conchX;
+      built.group.position.set(conchX, built.baseY, 0);
       this.conches.push(built);
       this.group.add(built.chimeRing);
       this.group.add(built.group);
