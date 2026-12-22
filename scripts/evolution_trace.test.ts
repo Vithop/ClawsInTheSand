@@ -8,7 +8,7 @@ import {
   readRuntimeStatus,
   transitionLoopStage,
   updateAgentState,
-} from '../../scripts/evolution_trace';
+} from './evolution_trace';
 
 describe('evolution_trace runtime status and communication log', () => {
   it('tracks loop stages, active/inactive agents, meta-tooling pivots, and inter-agent messages', () => {

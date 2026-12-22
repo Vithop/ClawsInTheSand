@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { recordHumanFeedback, type StateDigest } from '../../scripts/evolution_feedback';
+import { recordHumanFeedback, type StateDigest } from './evolution_feedback';
 
 function setupTempEvolutionDir(): string {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'claws-evo-test-'));
