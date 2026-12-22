@@ -242,23 +242,25 @@ export function buildIslandLandmarks(scene: THREE.Scene): IslandLandmarksHandle 
   root.add(shellPavilion.group);
 
   const pinchyGroup = buildCrabMesh();
-  pinchyGroup.position.set(SHELL_PAVILION_POS.x - 2.02, 0.08, SHELL_PAVILION_POS.z + 0.95);
-  pinchyGroup.scale.setScalar(1.35);
+  pinchyGroup.position.set(SHELL_PAVILION_POS.x - 2.02, 0.055, SHELL_PAVILION_POS.z + 0.95);
+  pinchyGroup.scale.setScalar(1.0);
   pinchyGroup.rotation.y = 0.42;
   root.add(pinchyGroup);
 
-  // 2. Surf Realm (North-West Beach Court): Sammy the Seal & Pip the Beach Mouse (unique land duo!)
+  // 2. Surf Realm (North-West Beach Court): Sammy the Seal & Pip the Beach Mouse (proportional to Tibo)
   const volleyballCourt = buildBeachVolleyballCourtNet();
   volleyballCourt.position.set(surfStationPos.x, 0, surfStationPos.z);
   root.add(volleyballCourt);
 
   const sealGroup = buildSealMesh();
   sealGroup.position.set(surfStationPos.x - 1.0, 0, surfStationPos.z - 1.45);
+  sealGroup.scale.setScalar(0.82);
   sealGroup.rotation.y = 0.25;
   root.add(sealGroup);
 
   const mouseGroup = buildMouseMesh();
   mouseGroup.position.set(surfStationPos.x + 1.0, 0, surfStationPos.z - 1.35);
+  mouseGroup.scale.setScalar(0.45);
   mouseGroup.rotation.y = -0.25;
   root.add(mouseGroup);
 
@@ -269,7 +271,7 @@ export function buildIslandLandmarks(scene: THREE.Scene): IslandLandmarksHandle 
 
   const squawkGroup = buildSeagullMesh({ perched: true, pirateHat: true });
   squawkGroup.position.set(skyStationPos.x + 0.92, 0.9, skyStationPos.z - 0.15);
-  squawkGroup.scale.setScalar(1.35);
+  squawkGroup.scale.setScalar(0.76);
   squawkGroup.rotation.y = -0.35;
   root.add(squawkGroup);
 
@@ -280,6 +282,7 @@ export function buildIslandLandmarks(scene: THREE.Scene): IslandLandmarksHandle 
 
   const barnacleAnchor = new THREE.Group();
   barnacleAnchor.position.set(deepStationPos.x - 1.75, 0, deepStationPos.z + 2.25);
+  barnacleAnchor.scale.setScalar(0.82);
   barnacleAnchor.rotation.y = 0.62;
   barnacleAnchor.add(buildTurtleMesh());
   root.add(barnacleAnchor);
@@ -313,7 +316,7 @@ export function buildIslandLandmarks(scene: THREE.Scene): IslandLandmarksHandle 
       id: 'npc_buster',
       kind: 'npc',
       label: '[E] Talk to Buster',
-      position: new THREE.Vector3(0, 0.4, -1.25),
+      position: new THREE.Vector3(0, 0.34, -1.12),
       radius: 1.75,
       npcId: 'buster',
       realmId: 'sand',
@@ -388,15 +391,15 @@ export function buildIslandLandmarks(scene: THREE.Scene): IslandLandmarksHandle 
       z: SHELL_PAVILION_POS.z + oz,
       radius: 0.22,
     })),
-    { id: 'pinchy_crab', x: pinchyGroup.position.x, z: pinchyGroup.position.z, radius: 0.42 },
-    { id: 'sammy_seal', x: sealGroup.position.x, z: sealGroup.position.z, radius: 0.48 },
-    { id: 'pip_mouse', x: mouseGroup.position.x, z: mouseGroup.position.z, radius: 0.36 },
+    { id: 'pinchy_crab', x: pinchyGroup.position.x, z: pinchyGroup.position.z, radius: 0.3 },
+    { id: 'sammy_seal', x: sealGroup.position.x, z: sealGroup.position.z, radius: 0.4 },
+    { id: 'pip_mouse', x: mouseGroup.position.x, z: mouseGroup.position.z, radius: 0.22 },
     { id: 'tide_pool_center', x: deepStationPos.x, z: deepStationPos.z - 0.2, radius: 1.85 },
     {
       id: 'barnacle_turtle',
       x: barnacleAnchor.position.x,
       z: barnacleAnchor.position.z,
-      radius: 0.65,
+      radius: 0.54,
     },
     { id: 'shrine_pedestal', x: shrinePos.x, z: shrinePos.z + 0.85, radius: 0.95 },
     ...palmSpots.map(([px, pz, scale], idx) => ({
@@ -410,7 +413,7 @@ export function buildIslandLandmarks(scene: THREE.Scene): IslandLandmarksHandle 
   const update = (totalTime: number) => {
     majesticCastle.update(totalTime);
     shellPavilion.update(totalTime);
-    pinchyGroup.position.y = 0.08 + Math.sin(totalTime * 2.2) * 0.015;
+    pinchyGroup.position.y = 0.055 + Math.sin(totalTime * 2.2) * 0.012;
     sealGroup.position.y = Math.max(0, Math.sin(totalTime * 1.9)) * 0.04;
     sealGroup.rotation.y = 0.25 + Math.sin(totalTime * 1.2) * 0.14;
     mouseGroup.position.y = Math.abs(Math.sin(totalTime * 3.1)) * 0.05;

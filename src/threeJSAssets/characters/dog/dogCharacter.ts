@@ -12,6 +12,7 @@ import {
 import {
   DOG_REST_HEAD,
   DOG_REST_POS,
+  DOG_WORLD_SCALE,
   stepDogActionPhase,
   stepDogAmbientAndIdle,
   type DogActionPhase,
@@ -93,6 +94,7 @@ export class DogCharacter {
   constructor() {
     this.group = new THREE.Group();
     this.group.position.copy(DOG_REST_POS);
+    this.group.scale.setScalar(DOG_WORLD_SCALE);
 
     const parts = buildDogRigMeshes({
       group: this.group,
@@ -305,7 +307,8 @@ export class DogCharacter {
     this.actionTimer = 0;
     this.actionDuration = 0.35;
 
-    const localTarget = cellWorldPos.clone().sub(this.group.position);
+    const invScale = 1 / Math.max(0.01, this.group.scale.x);
+    const localTarget = cellWorldPos.clone().sub(this.group.position).multiplyScalar(invScale);
     this.startPawPos.copy(this.rightPaw.position);
     this.targetPawPos.set(localTarget.x, 0.42, localTarget.z - 0.16);
 
@@ -333,7 +336,8 @@ export class DogCharacter {
     this.actionTimer = 0;
     this.actionDuration = 0.34;
 
-    const localStart = startWorldPos.clone().sub(this.group.position);
+    const invScale = 1 / Math.max(0.01, this.group.scale.x);
+    const localStart = startWorldPos.clone().sub(this.group.position).multiplyScalar(invScale);
     this.startPawPos.copy(this.rightPaw.position);
     this.targetPawPos.set(localStart.x, 0.04, localStart.z - 0.06);
   }

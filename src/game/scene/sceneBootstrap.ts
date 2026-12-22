@@ -235,7 +235,7 @@ export function buildDefaultFpColliders(
   islandColliders: ObstacleCollider[]
 ): ObstacleCollider[] {
   return [
-    { id: 'dog', getPosition: (out) => out.copy(dogGroup.position), radius: 0.48 },
+    { id: 'dog', getPosition: (out) => out.copy(dogGroup.position), radius: 0.34 },
     {
       id: 'beachBall',
       getPosition: (out) => out.copy(env.props.beachBall.position),
@@ -246,8 +246,8 @@ export function buildDefaultFpColliders(
     {
       id: 'crab',
       getPosition: (out) => out.copy(env.crabGroup.position),
-      radius: 0.28,
-      clearanceHeight: 0.2,
+      radius: 0.24,
+      clearanceHeight: 0.18,
     },
     ...COVE_PALM_TREES.map(([px, pz], idx) => ({
       id: `cove_palm_${idx}`,

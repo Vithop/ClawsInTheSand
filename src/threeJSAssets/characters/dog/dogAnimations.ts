@@ -21,7 +21,8 @@ export type DogActionPhase =
   | 'eating_chew'
   | 'eating_return';
 
-export const DOG_REST_POS = new THREE.Vector3(0, 0, -1.34);
+export const DOG_WORLD_SCALE = 0.68;
+export const DOG_REST_POS = new THREE.Vector3(0, 0, -1.16);
 export const DOG_REST_HEAD = new THREE.Vector3(0, 0.74, 0.12);
 
 export interface DogAnimationContext {
@@ -147,7 +148,9 @@ export function stepDogActionPhase(
   ctx.actionTimer += actionDt;
   const progress = Math.min(1, ctx.actionTimer / Math.max(ctx.actionDuration, 0.001));
   const ease = progress * progress * (3 - 2 * progress);
-  const localCell = ctx.targetCellPos.clone().sub(ctx.group.position);
+  const groupScale = Math.max(0.01, ctx.group.scale.x);
+  const invScale = 1 / groupScale;
+  const localCell = ctx.targetCellPos.clone().sub(ctx.group.position).multiplyScalar(invScale);
 
   const updateHeadLookAtCell = () => {
     const targetYaw = THREE.MathUtils.clamp(
@@ -185,7 +188,10 @@ export function stepDogActionPhase(
 
       ctx.callbacks?.onProgress?.(progress);
       if (ctx.callbacks?.onParticleEmit && progress > 0.2 && progress < 0.85) {
-        const worldPaw = ctx.rightPaw.position.clone().add(ctx.group.position);
+        const worldPaw = ctx.rightPaw.position
+          .clone()
+          .multiplyScalar(groupScale)
+          .add(ctx.group.position);
         ctx.callbacks.onParticleEmit(worldPaw, new THREE.Vector3(0, 0.6, -1).normalize());
       }
 
@@ -223,7 +229,7 @@ export function stepDogActionPhase(
         ctx.actionTimer = 0;
         ctx.actionDuration = 0.85;
         ctx.startPawPos.copy(ctx.targetPawPos);
-        const localEnd = ctx.eatTargetPos.clone().sub(ctx.group.position);
+        const localEnd = ctx.eatTargetPos.clone().sub(ctx.group.position).multiplyScalar(invScale);
         ctx.targetPawPos.set(localEnd.x, 0.04, localEnd.z - 0.06);
         soundManager.playPawScrape(false);
       }
@@ -232,11 +238,17 @@ export function stepDogActionPhase(
 
     case 'win_draw': {
       ctx.rightPaw.position.lerpVectors(ctx.startPawPos, ctx.targetPawPos, ease);
-      ctx.targetCellPos.copy(ctx.rightPaw.position).add(ctx.group.position);
+      ctx.targetCellPos
+        .copy(ctx.rightPaw.position)
+        .multiplyScalar(groupScale)
+        .add(ctx.group.position);
       updateHeadLookAtCell();
       ctx.callbacks?.onProgress?.(ease);
       if (ctx.callbacks?.onParticleEmit && ease > 0.04 && ease < 0.96) {
-        const worldPaw = ctx.rightPaw.position.clone().add(ctx.group.position);
+        const worldPaw = ctx.rightPaw.position
+          .clone()
+          .multiplyScalar(groupScale)
+          .add(ctx.group.position);
         worldPaw.z += 0.06;
         ctx.callbacks.onParticleEmit(worldPaw, new THREE.Vector3(0, 0.85, -0.3).normalize());
       }
@@ -267,7 +279,11 @@ export function stepDogActionPhase(
 
     case 'eating_reach': {
       // Lunge Buster forward toward eatTargetPos (0, 0.15, -0.2) so mouthAnchor physically reaches it
-      const reachPos = new THREE.Vector3(ctx.eatTargetPos.x, 0, ctx.eatTargetPos.z - 0.37);
+      const reachPos = new THREE.Vector3(
+        ctx.eatTargetPos.x,
+        0,
+        ctx.eatTargetPos.z - 0.37 * groupScale
+      );
       ctx.group.position.lerpVectors(ctx.eatStartGroupPos, reachPos, ease);
       ctx.neckGroup.position.lerpVectors(DOG_REST_HEAD, new THREE.Vector3(0, 0.34, 0.16), ease);
       ctx.headGroup.rotation.x = THREE.MathUtils.lerp(0, 0.65, ease);
@@ -300,7 +316,11 @@ export function stepDogActionPhase(
 
     case 'eating_chew': {
       const liftEase = Math.min(1, progress * 3);
-      const chewPos = new THREE.Vector3(ctx.eatTargetPos.x, 0, ctx.eatTargetPos.z - 0.58);
+      const chewPos = new THREE.Vector3(
+        ctx.eatTargetPos.x,
+        0,
+        ctx.eatTargetPos.z - 0.58 * groupScale
+      );
       ctx.group.position.lerpVectors(ctx.eatStartGroupPos, chewPos, liftEase);
       ctx.neckGroup.position.lerpVectors(new THREE.Vector3(0, 0.34, 0.16), DOG_REST_HEAD, liftEase);
       ctx.headGroup.rotation.x =

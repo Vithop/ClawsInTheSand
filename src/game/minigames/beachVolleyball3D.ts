@@ -99,6 +99,7 @@ export class BeachVolleyball3D implements MinigameController {
     // Real 3D Taboon Cat avatar (replaces flat yellow cylinder!)
     this.taboon = buildTaboonVolleyballAvatar();
     this.taboon.group.position.set(0, 0, PLAYER_Z);
+    this.taboon.group.scale.setScalar(0.72);
     this.group.add(this.taboon.group);
 
     this.group.visible = false;

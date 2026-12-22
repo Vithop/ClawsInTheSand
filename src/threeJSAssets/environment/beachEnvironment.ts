@@ -194,12 +194,13 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
       child.receiveShadow = !isSoftwareGl;
     }
   });
-  crabGroup.position.set(1.74, 0.04, -0.68);
+  crabGroup.position.set(1.74, 0.034, -0.68);
+  crabGroup.scale.setScalar(0.85);
   scene.add(crabGroup);
 
   const crabObstacles: readonly CircleObstacle[] = [
     { x: 1.24, z: -1.18, radius: 0.52 }, // Sandcastle + moat
-    { x: 0, z: -1.34, radius: 0.48 }, // Buster
+    { x: 0, z: -1.16, radius: 0.35 }, // Buster (proportional scale)
     { x: -1.18, z: -1.04, radius: 0.3 }, // Beach ball
     { x: 0, z: -0.2, radius: 0.92 }, // Sand Tic-Tac-Toe board
   ];
@@ -208,7 +209,10 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
   const seagullGroups = [buildSeagullMesh(), buildSeagullMesh()];
   seagullGroups[0].position.set(-3.5, 4.2, -10);
   seagullGroups[1].position.set(4.0, 4.8, -13);
-  seagullGroups.forEach((g) => scene.add(g));
+  seagullGroups.forEach((g) => {
+    g.scale.setScalar(0.85);
+    scene.add(g);
+  });
 
   let targetMode: TimeOfDay = 'sunny';
   const shadowFocus = new THREE.Vector3(0, 0, 0);
@@ -382,7 +386,7 @@ void computeSwashState(vec3 wp, float t, float surge, out float wetMask, out flo
     crabGroup.position.x = 1.74 + Math.sin(totalTime * 1.4) * 0.2;
     crabGroup.position.z = -0.68 + Math.cos(totalTime * 0.9) * 0.12;
     resolveCircleObstacles(crabGroup.position, 0.24, crabObstacles);
-    crabGroup.position.y = 0.04 + crabHop;
+    crabGroup.position.y = 0.034 + crabHop;
     crabGroup.rotation.z = Math.sin(totalTime * (crabHopTimer > 0 ? 18 : 9)) * 0.1;
     crabGroup.rotation.y = -0.35 + Math.cos(totalTime * 1.4) * 0.15;
 

@@ -135,10 +135,12 @@ export function populateBeachProps(scene: THREE.Scene): BeachPropsHandle {
   const courtZ = -5.6;
   const octopus = buildOctopusMesh();
   octopus.position.set(courtX - 1.45, 0.05, courtZ);
+  octopus.scale.setScalar(0.76);
   scene.add(octopus);
 
   const shark = buildSharkMesh();
   shark.position.set(courtX + 1.45, 0.05, courtZ);
+  shark.scale.setScalar(0.85);
   scene.add(shark);
 
   const volleyballNet = buildVolleyballNetMesh();
@@ -146,7 +148,7 @@ export function populateBeachProps(scene: THREE.Scene): BeachPropsHandle {
   scene.add(volleyballNet);
 
   const volleyball = buildBeachBallMesh();
-  volleyball.scale.setScalar(0.9);
+  volleyball.scale.setScalar(0.78);
   volleyball.position.set(courtX, 1.2, courtZ);
   scene.add(volleyball);
 

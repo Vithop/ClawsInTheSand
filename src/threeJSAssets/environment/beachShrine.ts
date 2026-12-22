@@ -213,13 +213,13 @@ export function buildBeachShrineAndKittens(
 
   ALL_KITTENS.forEach((id) => {
     const [hx, hz] = KITTEN_SPOTS[id];
-    const hidePos = new THREE.Vector3(hx, 0.04, hz);
+    const hidePos = new THREE.Vector3(hx, 0.015, hz);
     const group = new THREE.Group();
     const rig = buildKittenSouvenirGroup(group);
     rig.shellGroup.visible = false;
     rig.setPose('stand', 1, true);
     group.position.copy(hidePos);
-    group.scale.setScalar(1.3);
+    group.scale.setScalar(0.82);
     scene.add(group);
 
     kittens.push({
@@ -268,7 +268,7 @@ export function buildBeachShrineAndKittens(
           scene.add(k.group);
         }
         k.group.visible = true;
-        k.group.scale.setScalar(1.3);
+        k.group.scale.setScalar(0.82);
         k.group.position.copy(k.hidePos);
         k.group.rotation.set(0, 0, 0);
         k.rig.setPose('stand', 1, true);
@@ -299,7 +299,7 @@ export function buildBeachShrineAndKittens(
     for (let i = 0; i < kittens.length; i++) {
       const k = kittens[i];
       if (!k.found) {
-        k.group.position.y = 0.04 + Math.abs(Math.sin(totalTime * 2.6 + i)) * 0.05;
+        k.group.position.y = 0.015 + Math.abs(Math.sin(totalTime * 2.6 + i)) * 0.04;
         k.rig.headGroup.rotation.y = Math.sin(totalTime * 1.6 + i) * 0.28;
         k.rig.tailGroup.rotation.z = Math.sin(totalTime * 3.8 + i) * 0.25;
       }
