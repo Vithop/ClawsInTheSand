@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Claws in the Sand — Tibo Feline Platforming Prototype</title>
+  <style>
+    :root {
+      --bg: #fdf8ef;
+      --card: #fffdf8;
+      --border: #e5d5bc;
+      --fg: #2b2118;
+      --muted: #6f5d4b;
+      --primary: #d97706;
+      --primary-fg: #ffffff;
+      --secondary: #fef3c7;
+      --secondary-fg: #78350f;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #16181f;
+        --card: #1f232d;
+        --border: #323846;
+        --fg: #f3efe7;
+        --muted: #a69f93;
+        --primary: #f59e0b;
+        --primary-fg: #1b140c;
+        --secondary: #31271a;
+        --secondary-fg: #fde68a;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.45;
+    }
+    .wrap { max-width: 1020px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0 0 4px 0; font-size: 20px; }
+    .sub { margin: 0; font-size: 13px; color: var(--muted); }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .between { justify-content: space-between; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    button {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--fg);
+      cursor: pointer;
+    }
+    button.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: transparent;
+    }
+    button.secondary {
+      background: var(--secondary);
+      color: var(--secondary-fg);
+    }
+    .badge {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 7px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .canvas-box {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    canvas { display: block; width: 100%; height: auto; outline: none; cursor: pointer; }
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .controls-bar strong { color: var(--fg); }
+    .beats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .beat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 12px;
+    }
+    .beat-title { font-weight: 700; margin-bottom: 4px; color: var(--fg); }
+    .beat-desc { color: var(--muted); }
+    label.toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <h1>Tibo Feline Platforming Prototype</h1>
+        <p class="sub">
+          Offline playable prototype using exact <code>src/game/fpMovementPhysics.ts</code> constants:
+          0.38m/0.22m cat scale, 110ms coyote time, 0.34m stalk crawl-arches, &amp; charged Power Pounce.
+        </p>
+      </div>
+      <div class="row">
+        <button id="btn-pier" class="active">Course A: Broken Ocean Pier</button>
+        <button id="btn-shrine">Course B: Hidden Beach Shrine</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row between">
+        <div class="row">
+          <button id="btn-demo" class="secondary">▶ Auto-Demo Run</button>
+          <button id="btn-reset">↺ Reset Start</button>
+          <label class="toggle">
+            <input id="chk-arcs" type="checkbox" checked />
+            Show Jump / Pounce Arcs
+          </label>
+        </div>
+        <div id="status-badge" class="badge">Standing · 0.38m eyes</div>
+      </div>
+
+      <div class="canvas-box">
+        <canvas id="sim" width="960" height="420" tabindex="0"></canvas>
+      </div>
+
+      <div class="controls-bar">
+        <div class="row" style="gap: 14px;">
+          <span><strong>A / D</strong> or <strong>← / →</strong> Walk</span>
+          <span><strong>Shift</strong> Sprint</span>
+          <span><strong>C</strong> Toggle Stalk (0.22m)</span>
+          <span><strong>Space</strong> Hop (Hold while Stalking = Power Pounce!)</span>
+        </div>
+        <span id="telemetry" class="badge" style="padding: 2px 8px;">x: 0.0m · y: 0.00m</span>
+      </div>
+    </div>
+
+    <div id="beats-grid" class="beats"></div>
+  </div>
+
+  <script>
+    const CFG = {
+      standingHeight: 0.42,
+      crouchHeight: 0.25,
+      walkSpeed: 3.6,
+      sprintSpeed: 5.4,
+      crouchSpeed: 1.9,
+      gravity: -14.5,
+      jumpVelocity: 4.6,
+      coyoteTimeSec: 0.11,
+      jumpBufferSec: 0.12,
+      pounceChargeSec: 0.55,
+      pounceMinCharge: 0.2,
+      pounceMinHoriz: 5.0,
+      pounceMaxHoriz: 7.8,
+      pounceMinUp: 3.9,
+      pounceMaxUp: 3.6,
+      pounceAirDrag: 1.8,
+      mantleTolerance: 0.20,
+    };
+
+    const COURSES = {
+      pier: {
+        name: 'Course A: Broken Ocean Pier -> Captain Squawk',
+        worldWidth: 16.5,
+        waterY: 0.05,
+        goalX: 14.8,
+        goalY: 0.52,
+        spawn: { x: 0.8, y: 0.0 },
+        platforms: [
+          { x1: 0.0, x2: 2.3, y1: 0.0, y2: 0.0, kind: 'sand', label: 'Beach Shore' },
+          { x1: 2.3, x2: 3.9, y1: 0.0, y2: 0.42, kind: 'ramp', label: 'Driftwood Ramp' },
+          { x1: 3.9, x2: 5.4, y1: 0.42, y2: 0.42, kind: 'wood', label: 'Safe Deck 1', checkpoint: true },
+          { x1: 6.45, x2: 7.55, y1: 0.42, y2: 0.52, kind: 'wood', label: 'Tilted Plank (1.05m hop)' },
+          { x1: 7.55, x2: 9.25, y1: 0.52, y2: 0.52, kind: 'beam', label: 'Narrow Driftwood Beam' },
+          { x1: 10.65, x2: 11.45, y1: 0.30, y2: 0.30, kind: 'crate', label: 'Bobbing Crate (1.4m hop)', bob: true, checkpoint: true },
+          { x1: 12.15, x2: 12.75, y1: 0.62, y2: 0.62, kind: 'piling', label: 'Sturdy Piling (+0.32m)' },
+          { x1: 13.75, x2: 16.1, y1: 0.52, y2: 0.52, kind: 'wood', label: 'Squawk Ocean Deck' },
+        ],
+        ceilings: [],
+        beats: [
+          { title: '1. Warmup Gap (1.05m)', desc: 'Simple walk-hop over missing planks. Teaches water-gap sightline with zero stress.' },
+          { title: '2. Narrow Beam Balance', desc: 'Inspired by the GoPro stone-wall walk (02:28). Tight plank over shimmering caustics.' },
+          { title: '3. Bobbing Crate -> Piling', desc: 'Drop onto a gently bobbing floating crate (+0.04m swell), then cat-hop up onto a piling.' },
+          { title: '4. Ocean Deck Finale', desc: 'Land beside Captain Squawk & the 4 pastel conches. Falling splashes cozily back to last deck.' },
+        ],
+        demoScript: [
+          { x: 0, right: true },
+          { x: 5.15, right: true, jump: true },
+          { x: 6.6, right: true },
+          { x: 9.05, right: true, jump: true },
+          { x: 11.2, right: true, jump: true },
+          { x: 12.55, right: true, jump: true },
+          { x: 14.5, stop: true },
+        ],
+      },
+      shrine: {
+        name: 'Course B: Hidden Cliffside Beach Shrine',
+        worldWidth: 17.5,
+        waterY: -0.25,
+        goalX: 15.6,
+        goalY: 1.75,
+        spawn: { x: 0.8, y: 0.0 },
+        platforms: [
+          { x1: 0.0, x2: 5.5, y1: 0.0, y2: 0.0, kind: 'sand', label: 'Hidden Cove Entrance', checkpoint: true },
+          { x1: 5.5, x2: 6.7, y1: 0.36, y2: 0.36, kind: 'stone', label: 'Boulder Step 1 (+0.36m)' },
+          { x1: 7.0, x2: 8.3, y1: 0.78, y2: 0.78, kind: 'stone', label: 'Mossy Ledge 2 (+0.42m)', checkpoint: true },
+          { x1: 8.6, x2: 10.6, y1: 1.22, y2: 1.22, kind: 'stone', label: 'Cliff Launch Pad (+0.44m)', checkpoint: true },
+          { x1: 12.65, x2: 14.0, y1: 1.48, y2: 1.48, kind: 'stone', label: 'Sea-Stack Overlook (2.05m Pounce!)' },
+          { x1: 14.0, x2: 17.2, y1: 1.75, y2: 1.75, kind: 'shrine', label: 'Hidden Shrine Terrace' },
+        ],
+        ceilings: [
+          { x1: 2.3, x2: 4.2, bottomY: 0.34, topY: 1.15, label: '0.34m Driftwood Crawl Arch [C]' },
+        ],
+        beats: [
+          { title: '1. Stalk Under Driftwood (0.34m)', desc: 'Inspired by GoPro under-table/bush creeping (04:28). Standing 0.42m bumps; [C] Stalk 0.25m glides right through.' },
+          { title: '2. Stepped Sandstone Scramble', desc: 'Rhythmic feline wall-hops (+0.36m -> +0.42m -> +0.44m) with forgiving 0.20m paw-mantle grab.' },
+          { title: '3. Sea-Stack Power Pounce (2.05m)', desc: 'Wide +0.26m upward chasm! Coil [Hold C + Hold Space] and release to arc across the sunlit gap.' },
+          { title: '4. Elevated Shrine Overlook', desc: 'Arrive 1.75m above the cove with a panoramic vista of Buster, Sandcastle, and Ocean Pier below.' },
+        ],
+        demoScript: [
+          { x: 0, right: true },
+          { x: 1.6, right: true, crouch: true },
+          { x: 4.5, right: true, crouch: false },
+          { x: 5.1, right: true, jump: true },
+          { x: 6.45, right: true, jump: true },
+          { x: 8.05, right: true, jump: true },
+          { x: 10.15, crouch: true, chargePounce: true },
+          { x: 13.75, right: true, jump: true },
+          { x: 15.2, stop: true },
+        ],
+      },
+    };
+
+    let courseKey = 'pier';
+    let showArcs = true;
+    let demoActive = false;
+    let demoChargeTimer = 0;
+    let simTime = 0;
+    let splashBanner = '';
+    let splashTimer = 0;
+
+    const keys = { left: false, right: false, shift: false, space: false };
+    let crouchToggled = false;
+    let spaceJustPressed = false;
+    let spaceJustReleased = false;
+
+    const cat = {
+      x: 0.8, y: 0, vx: 0, vy: 0, grounded: true, facing: 1,
+      coyote: 0, jumpBuf: 0, crouchBlend: 0, charging: false, charge: 0,
+      pounceVx: 0, pouncing: false, mantling: 0, reachedGoal: false,
+      checkpoint: { x: 0.8, y: 0 },
+    };
+
+    const canvas = document.getElementById('sim');
+    const ctx = canvas.getContext('2d');
+    const statusBadge = document.getElementById('status-badge');
+    const telemetry = document.getElementById('telemetry');
+    const beatsGrid = document.getElementById('beats-grid');
+
+    function resetCourse(key = courseKey) {
+      courseKey = key;
+      const c = COURSES[courseKey];
+      cat.x = c.spawn.x; cat.y = c.spawn.y; cat.vx = 0; cat.vy = 0;
+      cat.grounded = true; cat.facing = 1; cat.coyote = 0; cat.jumpBuf = 0;
+      cat.crouchBlend = 0; cat.charging = false; cat.charge = 0;
+      cat.pounceVx = 0; cat.pouncing = false; cat.mantling = 0; cat.reachedGoal = false;
+      cat.checkpoint = { ...c.spawn };
+      crouchToggled = false; demoActive = false; demoChargeTimer = 0; splashTimer = 0;
+      document.getElementById('btn-pier').className = key === 'pier' ? 'active' : '';
+      document.getElementById('btn-shrine').className = key === 'shrine' ? 'active' : '';
+      beatsGrid.innerHTML = c.beats.map(b => `
+        <div class="beat">
+          <div class="beat-title">${b.title}</div>
+          <div class="beat-desc">${b.desc}</div>
+        </div>
+      `).join('');
+    }
+
+    function platformYAt(p, x, t) {
+      const u = Math.max(0, Math.min(1, (x - p.x1) / Math.max(0.01, p.x2 - p.x1)));
+      const base = p.y1 + (p.y2 - p.y1) * u;
+      return p.bob ? base + Math.sin(t * 2.4) * 0.045 : base;
+    }
+
+    function getSupportAt(x, feetY, t) {
+      const c = COURSES[courseKey];
+      let best = null;
+      for (const p of c.platforms) {
+        if (x >= p.x1 - 0.14 && x <= p.x2 + 0.14) {
+          const py = platformYAt(p, x, t);
+          if (py <= feetY + 0.16 && (best === null || py > best.y)) {
+            best = { y: py, platform: p };
+          }
+        }
+      }
+      return best;
+    }
+
+    function isCeilingBlocked(x, height) {
+      const c = COURSES[courseKey];
+      for (const ceil of c.ceilings) {
+        if (x + 0.16 > ceil.x1 && x - 0.16 < ceil.x2 && height > ceil.bottomY) {
+          return ceil;
+        }
+      }
+      return null;
+    }
+
+    function stepSim(dt) {
+      simTime += dt;
+      const c = COURSES[courseKey];
+      let moveRight = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      let sprinting = keys.shift;
+      let crouchDesired = crouchToggled;
+      let spHeld = keys.space;
+      let spPress = spaceJustPressed;
+      let spRel = spaceJustReleased;
+      spaceJustPressed = false;
+      spaceJustReleased = false;
+
+      if (demoActive) {
+        moveRight = 0; sprinting = false; spHeld = false; spPress = false; spRel = false;
+        let step = c.demoScript[0];
+        for (const s of c.demoScript) { if (cat.x >= s.x) step = s; }
+        if (step.stop) {
+          demoActive = false;
+        } else if (step.chargePounce) {
+          crouchDesired = true;
+          crouchToggled = true;
+          if (!cat.charging && cat.grounded) {
+            spPress = true; spHeld = true; demoChargeTimer = 0;
+          } else if (cat.charging) {
+            demoChargeTimer += dt;
+            if (demoChargeTimer >= 0.56) { spRel = true; spHeld = false; }
+            else { spHeld = true; }
+          }
+        } else {
+          moveRight = step.right ? 1 : 0;
+          if (step.crouch !== undefined) { crouchDesired = step.crouch; crouchToggled = step.crouch; }
+          if (step.jump && cat.grounded) { spPress = true; spHeld = true; }
+        }
+      }
+
+      if (moveRight !== 0) cat.facing = Math.sign(moveRight);
+
+      const forcedCrouch = isCeilingBlocked(cat.x, CFG.standingHeight) !== null;
+      const effCrouch = crouchDesired || forcedCrouch;
+
+      if (cat.grounded) cat.coyote = CFG.coyoteTimeSec;
+      else cat.coyote = Math.max(0, cat.coyote - dt);
+      cat.jumpBuf = Math.max(0, cat.jumpBuf - dt);
+
+      const canPounce = effCrouch && !forcedCrouch && (cat.grounded || cat.coyote > 0);
+      if (spPress) {
+        if (canPounce) { cat.charging = true; cat.charge = 0; }
+        else if (!forcedCrouch) { cat.jumpBuf = CFG.jumpBufferSec; }
+      }
+
+      if (cat.charging) {
+        if (!effCrouch || (!cat.grounded && cat.coyote <= 0)) {
+          cat.charging = false; cat.charge = 0;
+        } else if (spRel || !spHeld) {
+          const ch = Math.max(0, Math.min(1, cat.charge));
+          cat.charging = false; cat.charge = 0; crouchToggled = false;
+          if (ch >= CFG.pounceMinCharge) {
+            const t = (ch - CFG.pounceMinCharge) / (1 - CFG.pounceMinCharge);
+            cat.pounceVx = cat.facing * (CFG.pounceMinHoriz + (CFG.pounceMaxHoriz - CFG.pounceMinHoriz) * t);
+            cat.vy = CFG.pounceMinUp + (CFG.pounceMaxUp - CFG.pounceMinUp) * t;
+            cat.grounded = false; cat.coyote = 0; cat.pouncing = true;
+          } else {
+            cat.vy = CFG.jumpVelocity; cat.grounded = false; cat.coyote = 0;
+          }
+        } else {
+          cat.charge = Math.min(1, cat.charge + dt / CFG.pounceChargeSec);
+        }
+      }
+
+      if (!cat.charging && cat.jumpBuf > 0 && (cat.grounded || cat.coyote > 0)) {
+        cat.vy = CFG.jumpVelocity; cat.grounded = false; cat.coyote = 0; cat.jumpBuf = 0; cat.pouncing = false;
+      }
+
+      const targetC = effCrouch && !cat.pouncing ? 1 : 0;
+      cat.crouchBlend += (targetC - cat.crouchBlend) * (1 - Math.exp(-12 * dt));
+      const catHeight = CFG.standingHeight + (CFG.crouchHeight - CFG.standingHeight) * cat.crouchBlend;
+
+      const baseSpd = (sprinting ? CFG.sprintSpeed : CFG.walkSpeed) * (1 - cat.crouchBlend) + CFG.crouchSpeed * cat.crouchBlend;
+      const spd = baseSpd * (cat.charging ? 0.25 : 1);
+      const airCtrl = cat.grounded ? 1 : cat.pouncing ? 0.35 : 0.85;
+      const targetVx = moveRight * spd;
+      cat.vx += (targetVx - cat.vx) * (1 - Math.exp(-(dt / (moveRight ? 0.08 : 0.11)) * airCtrl));
+
+      const nextX = Math.max(0.25, Math.min(c.worldWidth - 0.3, cat.x + (cat.vx + cat.pounceVx) * dt));
+      const ceilHit = isCeilingBlocked(nextX, cat.y + catHeight);
+      if (ceilHit) {
+        cat.vx = 0; cat.pounceVx = 0;
+        splashBanner = 'Too tall! Press [C] to Stalk low under the driftwood arch';
+        splashTimer = 1.6;
+      } else {
+        cat.x = nextX;
+      }
+
+      cat.pounceVx *= Math.exp(-(cat.grounded ? 12 : CFG.pounceAirDrag) * dt);
+      if (Math.abs(cat.pounceVx) < 0.04) cat.pounceVx = 0;
+
+      const sup = getSupportAt(cat.x, cat.y, simTime);
+      if (cat.grounded) {
+        if (!sup || cat.y - sup.y > 0.16) {
+          cat.grounded = false;
+        } else {
+          cat.y += (sup.y - cat.y) * (1 - Math.exp(-18 * dt));
+          cat.vy = 0;
+          if (sup.platform.checkpoint) {
+            cat.checkpoint = { x: (sup.platform.x1 + sup.platform.x2) * 0.5, y: sup.y };
+          }
+        }
+      }
+
+      if (!cat.grounded) {
+        cat.vy += CFG.gravity * dt;
+        cat.y += cat.vy * dt;
+        if (sup && cat.y <= sup.y && cat.vy <= 0) {
+          cat.y = sup.y; cat.vy = 0; cat.grounded = true; cat.pouncing = false;
+        } else {
+          for (const p of c.platforms) {
+            const nearLeftEdge = Math.abs(cat.x - p.x1) < 0.24 && cat.facing > 0;
+            const py = platformYAt(p, p.x1, simTime);
+            if (nearLeftEdge && cat.y >= py - CFG.mantleTolerance && cat.y < py && cat.vy <= 1.2) {
+              cat.y = py; cat.x = p.x1 + 0.14; cat.vy = 0; cat.grounded = true; cat.pouncing = false;
+              cat.mantling = 0.25;
+              splashBanner = 'Paw-scramble mantle!';
+              splashTimer = 0.9;
+              break;
+            }
+          }
+        }
+      }
+
+      if (cat.mantling > 0) cat.mantling = Math.max(0, cat.mantling - dt);
+      if (splashTimer > 0) splashTimer = Math.max(0, splashTimer - dt);
+
+      if (cat.y < c.waterY - 0.12) {
+        cat.x = cat.checkpoint.x; cat.y = cat.checkpoint.y + 0.05;
+        cat.vx = 0; cat.vy = 0; cat.pounceVx = 0; cat.grounded = true; cat.pouncing = false;
+        splashBanner = courseKey === 'pier' ? 'Splash! Shook off wet paws -> hopped back to last deck' : 'Soft sand tumble -> back to ledge!';
+        splashTimer = 2.0;
+      }
+
+      if (!cat.reachedGoal && Math.abs(cat.x - c.goalX) < 0.8 && Math.abs(cat.y - c.goalY) < 0.4) {
+        cat.reachedGoal = true;
+        splashBanner = courseKey === 'pier' ? 'Reached Captain Squawk & the 4 Conches!' : 'Discovered the Hidden Beach Shrine Overlook!';
+        splashTimer = 3.5;
+      }
+
+      const eyeH = (0.38 * (1 - cat.crouchBlend) + 0.22 * cat.crouchBlend - (cat.charging ? 0.04 * cat.charge : 0)).toFixed(2);
+      const modeText = cat.charging ? `Coiling Pounce ${Math.round(cat.charge * 100)}%` : cat.pouncing ? 'Power Pouncing!' : !cat.grounded ? 'Airborne' : cat.crouchBlend > 0.5 ? 'Stalking Low' : 'Standing';
+      statusBadge.textContent = `${modeText} · ${eyeH}m eyes`;
+      telemetry.textContent = `x: ${cat.x.toFixed(1)}m · y: ${cat.y.toFixed(2)}m`;
+    }
+
+    function draw() {
+      const c = COURSES[courseKey];
+      const W = canvas.width, H = canvas.height;
+      const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const sx = (x) => 28 + (x / c.worldWidth) * (W - 56);
+      const sy = (y) => H - 92 - y * 112;
+      const scaleX = (W - 56) / c.worldWidth;
+
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      if (courseKey === 'pier') {
+        sky.addColorStop(0, isDark ? '#0f2942' : '#7dd3fc');
+        sky.addColorStop(0.7, isDark ? '#1e3a5f' : '#bae6fd');
+        sky.addColorStop(1, isDark ? '#164e63' : '#e0f2fe');
+      } else {
+        sky.addColorStop(0, isDark ? '#2e1d35' : '#fcd34d');
+        sky.addColorStop(0.55, isDark ? '#4a2c3a' : '#fde68a');
+        sky.addColorStop(1, isDark ? '#1e3a5f' : '#bae6fd');
+      }
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      const wy = sy(c.waterY);
+      ctx.fillStyle = isDark ? 'rgba(14, 165, 233, 0.32)' : 'rgba(14, 165, 233, 0.42)';
+      ctx.fillRect(0, wy, W, H - wy);
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let px = 0; px <= W; px += 18) {
+        const waveY = wy + Math.sin(px * 0.04 + simTime * 3) * 3;
+        if (px === 0) ctx.moveTo(px, waveY); else ctx.lineTo(px, waveY);
+      }
+      ctx.stroke();
+
+      for (const p of c.platforms) {
+        const x1 = sx(p.x1), x2 = sx(p.x2);
+        const y1 = sy(platformYAt(p, p.x1, simTime));
+        const y2 = sy(platformYAt(p, p.x2, simTime));
+
+        if (p.kind === 'wood' || p.kind === 'piling' || p.kind === 'beam') {
+          ctx.fillStyle = '#6c4a28';
+          ctx.fillRect(x1 + 4, y1, 8, H - y1);
+          if (x2 - x1 > 28) ctx.fillRect(x2 - 12, y2, 8, H - y2);
+        } else if (p.kind === 'stone' || p.kind === 'shrine' || p.kind === 'sand') {
+          ctx.fillStyle = p.kind === 'sand' ? '#f5deb3' : p.kind === 'shrine' ? '#e7cba0' : '#c7a477';
+          ctx.beginPath();
+          ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x2, H); ctx.lineTo(x1, H);
+          ctx.closePath(); ctx.fill();
+        }
+
+        ctx.strokeStyle = p.kind === 'beam' ? '#92400e' : p.kind === 'crate' ? '#b45309' : p.kind === 'wood' || p.kind === 'ramp' ? '#8b5a2b' : p.kind === 'shrine' ? '#d97757' : '#8c6d46';
+        ctx.lineWidth = p.kind === 'beam' ? 7 : 10;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x1, y1 + 4); ctx.lineTo(x2, y2 + 4); ctx.stroke();
+
+        if (p.kind === 'crate') {
+          ctx.fillStyle = '#b45309';
+          ctx.fillRect(x1, y1 + 4, x2 - x1, 28);
+          ctx.strokeStyle = '#78350f';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x1, y1 + 4, x2 - x1, 28);
+        }
+
+        ctx.fillStyle = isDark ? '#f1f5f9' : '#1e293b';
+        ctx.font = '600 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.label, (x1 + x2) * 0.5, Math.min(y1, y2) - 10);
+      }
+
+      for (const ceil of c.ceilings) {
+        const x1 = sx(ceil.x1), x2 = sx(ceil.x2);
+        const yBot = sy(ceil.bottomY), yTop = sy(ceil.topY);
+        ctx.fillStyle = '#7c4d2b';
+        ctx.fillRect(x1, yTop, x2 - x1, yBot - yTop);
+        ctx.strokeStyle = '#fde68a';
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(x1, yBot); ctx.lineTo(x2, yBot); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#fef3c7';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ceil.label, (x1 + x2) * 0.5, (yTop + yBot) * 0.5 + 4);
+      }
+
+      const gx = sx(c.goalX), gy = sy(c.goalY);
+      if (courseKey === 'pier') {
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath(); ctx.arc(gx, gy - 18, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath(); ctx.moveTo(gx - 12, gy - 28); ctx.lineTo(gx, gy - 40); ctx.lineTo(gx + 12, gy - 28); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(gx - 18, gy - 18, 8, 4);
+      } else {
+        ctx.fillStyle = '#d6b588';
+        ctx.fillRect(gx - 28, gy - 68, 10, 68);
+        ctx.fillRect(gx + 18, gy - 68, 10, 68);
+        ctx.fillRect(gx - 34, gy - 78, 68, 14);
+        ctx.beginPath(); ctx.moveTo(gx - 28, gy - 78); ctx.lineTo(gx - 16, gy - 98); ctx.lineTo(gx - 4, gy - 78); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(gx + 4, gy - 78); ctx.lineTo(gx + 16, gy - 98); ctx.lineTo(gx + 28, gy - 78); ctx.fill();
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath(); ctx.arc(gx, gy - 32, 8, 0, Math.PI * 2); ctx.fill();
+      }
+
+      if (showArcs && cat.grounded) {
+        const drawArc = (vx0, vy0, drag, color) => {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          let px = cat.x, py = cat.y, vx = vx0, vy = vy0;
+          ctx.moveTo(sx(px), sy(py));
+          for (let i = 0; i < 42; i++) {
+            const dtA = 0.02;
+            vy += CFG.gravity * dtA;
+            vx *= Math.exp(-drag * dtA);
+            px += vx * dtA; py += vy * dtA;
+            if (py < c.waterY - 0.1) break;
+            ctx.lineTo(sx(px), sy(py));
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+        };
+        drawArc(cat.facing * CFG.walkSpeed, CFG.jumpVelocity, 0, 'rgba(56, 189, 248, 0.75)');
+        drawArc(cat.facing * CFG.pounceMaxHoriz, CFG.pounceMaxUp, CFG.pounceAirDrag, 'rgba(249, 115, 22, 0.9)');
+      }
+
+      const cx = sx(cat.x), cy = sy(cat.y);
+      const hPx = (CFG.standingHeight + (CFG.crouchHeight - CFG.standingHeight) * cat.crouchBlend) * 112;
+      const wPx = 0.46 * scaleX;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(cat.facing, 1);
+
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-wPx * 0.45, -hPx * 0.55);
+      ctx.quadraticCurveTo(-wPx * 0.85, -hPx * (0.9 + Math.sin(simTime * 5) * 0.1), -wPx * 0.65, -hPx * 1.15);
+      ctx.stroke();
+
+      ctx.fillStyle = '#e2a866';
+      ctx.beginPath();
+      ctx.ellipse(0, -hPx * 0.48, wPx * 0.52, hPx * 0.34, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const headX = wPx * 0.45, headY = -hPx * 0.8;
+      ctx.beginPath(); ctx.arc(headX, headY, hPx * 0.28, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(headX - 6, headY - hPx * 0.18);
+      ctx.lineTo(headX - 2, headY - hPx * 0.48);
+      ctx.lineTo(headX + 5, headY - hPx * 0.2);
+      ctx.fill();
+
+      ctx.fillStyle = '#faf0df';
+      const stride = Math.abs(cat.vx) > 0.2 && cat.grounded ? Math.sin(simTime * 11) * 7 : 0;
+      ctx.beginPath(); ctx.arc(wPx * 0.32 + stride, -4, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(-wPx * 0.3 - stride, -4, 5, 0, Math.PI * 2); ctx.fill();
+
+      if (cat.charging) {
+        ctx.strokeStyle = '#f97316';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, -hPx * 0.6, 26, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * cat.charge);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      if (showArcs) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+        ctx.fillRect(12, 12, 268, 26);
+        ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText('--- Walk Hop (~2.2m)', 20, 29);
+        ctx.fillStyle = '#fb923c';
+        ctx.fillText('--- Power Pounce (~2.5m)', 145, 29);
+      }
+
+      if (splashTimer > 0 && splashBanner) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+        ctx.fillRect(W * 0.5 - 220, 14, 440, 28);
+        ctx.fillStyle = '#fef3c7';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(splashBanner, W * 0.5, 32);
+      }
+    }
+
+    document.getElementById('btn-pier').onclick = () => resetCourse('pier');
+    document.getElementById('btn-shrine').onclick = () => resetCourse('shrine');
+    document.getElementById('btn-reset').onclick = () => resetCourse(courseKey);
+    document.getElementById('btn-demo').onclick = () => { resetCourse(courseKey); demoActive = true; };
+    document.getElementById('chk-arcs').onchange = (e) => { showArcs = e.target.checked; };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') { keys.left = true; demoActive = false; }
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') { keys.right = true; demoActive = false; }
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.shift = true;
+      if (e.code === 'KeyC' && !e.repeat) { crouchToggled = !crouchToggled; demoActive = false; }
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (!e.repeat) spaceJustPressed = true;
+        keys.space = true;
+        demoActive = false;
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.shift = false;
+      if (e.code === 'Space') {
+        if (keys.space) spaceJustReleased = true;
+        keys.space = false;
+      }
+    });
+    canvas.addEventListener('click', () => canvas.focus());
+
+    resetCourse('pier');
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.033, (now - last) / 1000);
+      last = now;
+      stepSim(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
