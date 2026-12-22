@@ -60,6 +60,16 @@ export class FpInputController {
   private prevGamepadJump = false;
   private prevGamepadCrouch = false;
   private prevGamepadScratch = false;
+  private readonly _gpOut = { moveForward: 0, moveRight: 0, sprinting: false, jumpHeld: false };
+  private readonly _frameOut: FpInputFrame = {
+    moveForward: 0,
+    moveRight: 0,
+    sprinting: false,
+    crouchDesired: false,
+    spaceHeld: false,
+    spaceJustPressed: false,
+    spaceJustReleased: false,
+  };
 
   private isDraggingLook = false;
   private activeLookPointerId: number | null = null;
@@ -231,8 +241,13 @@ export class FpInputController {
     sprinting: boolean;
     jumpHeld: boolean;
   } {
+    const out = this._gpOut;
+    out.moveForward = 0;
+    out.moveRight = 0;
+    out.sprinting = false;
+    out.jumpHeld = false;
     if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') {
-      return { moveForward: 0, moveRight: 0, sprinting: false, jumpHeld: false };
+      return out;
     }
     const pads = navigator.getGamepads();
     let pad: Gamepad | null = null;
@@ -246,7 +261,7 @@ export class FpInputController {
       this.prevGamepadJump = false;
       this.prevGamepadCrouch = false;
       this.prevGamepadScratch = false;
-      return { moveForward: 0, moveRight: 0, sprinting: false, jumpHeld: false };
+      return out;
     }
 
     const moveRight = applyDeadzone(pad.axes[0] ?? 0);
@@ -279,10 +294,13 @@ export class FpInputController {
     }
     this.prevGamepadScratch = scratchPressed;
 
-    const sprinting = Boolean(
+    out.moveForward = moveForward;
+    out.moveRight = moveRight;
+    out.sprinting = Boolean(
       pad.buttons[4]?.pressed || pad.buttons[6]?.pressed || pad.buttons[10]?.pressed
     );
-    return { moveForward, moveRight, sprinting, jumpHeld };
+    out.jumpHeld = jumpHeld;
+    return out;
   }
 
   public sampleFrame(dt = 0): FpInputFrame {
@@ -310,15 +328,14 @@ export class FpInputController {
       gp.sprinting ||
       virtualMag >= VIRTUAL_SPRINT_THRESHOLD;
 
-    const frame: FpInputFrame = {
-      moveForward,
-      moveRight,
-      sprinting,
-      crouchDesired,
-      spaceHeld: anyJumpHeld,
-      spaceJustPressed: this.spaceJustPressed,
-      spaceJustReleased: this.spaceJustReleased,
-    };
+    const frame = this._frameOut;
+    frame.moveForward = moveForward;
+    frame.moveRight = moveRight;
+    frame.sprinting = sprinting;
+    frame.crouchDesired = crouchDesired;
+    frame.spaceHeld = anyJumpHeld;
+    frame.spaceJustPressed = this.spaceJustPressed;
+    frame.spaceJustReleased = this.spaceJustReleased;
     this.spaceJustPressed = false;
     this.spaceJustReleased = false;
     return frame;

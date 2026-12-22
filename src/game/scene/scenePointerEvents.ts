@@ -38,6 +38,35 @@ export function bindBeachScenePointerEvents(ctx: ScenePointerContext): () => voi
   const sandPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const sandHitPoint = new THREE.Vector3();
 
+  let cachedRect: DOMRect | null = null;
+  let lastCursor = '';
+  let lastHoverCell: number | null = null;
+  let moveRafId: number | null = null;
+  let pendingClientX = 0;
+  let pendingClientY = 0;
+
+  const setCursor = (cursor: string) => {
+    if (lastCursor === cursor) return;
+    lastCursor = cursor;
+    dom.style.cursor = cursor;
+  };
+
+  const setHoverCell = (cell: number | null) => {
+    if (lastHoverCell === cell) return;
+    lastHoverCell = cell;
+    ctx.onHoverCellChange(cell);
+  };
+
+  const invalidateRect = () => {
+    cachedRect = null;
+  };
+
+  let ro: ResizeObserver | null = null;
+  if (typeof ResizeObserver !== 'undefined') {
+    ro = new ResizeObserver(invalidateRect);
+    ro.observe(dom);
+  }
+
   const getEmptyCellAtPointer = (): number | null => {
     const boardHits = raycaster.intersectObject(ctx.boardPlane);
     if (boardHits.length > 0 && boardHits[0].uv) {
@@ -53,42 +82,36 @@ export function bindBeachScenePointerEvents(ctx: ScenePointerContext): () => voi
     return null;
   };
 
-  const updateMouseNDC = (e: MouseEvent): boolean => {
-    const rect = dom.getBoundingClientRect();
+  const updateMouseNDCFromCoords = (clientX: number, clientY: number): boolean => {
+    const rect = cachedRect ?? dom.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return false;
-    mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    cachedRect = rect;
+    mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(mouse, camera);
     return true;
   };
 
-  const handlePointerMove = (e: MouseEvent) => {
+  const processBoardPointerMove = (clientX: number, clientY: number) => {
     if (ctx.getCameraMode?.() === 'firstPersonCat') {
-      ctx.onHoverCellChange(null);
-      dom.style.cursor = 'crosshair';
+      setHoverCell(null);
+      setCursor('crosshair');
       return;
     }
-    if (!updateMouseNDC(e)) return;
+    if (!updateMouseNDCFromCoords(clientX, clientY)) return;
     const interactive = ctx.isInteractive();
     const hoveredCell = interactive ? getEmptyCellAtPointer() : null;
-    ctx.onHoverCellChange(hoveredCell);
+    setHoverCell(hoveredCell);
 
-    const dogHits = raycaster.intersectObjects(ctx.dog.group.children, true);
-    const pawHits = raycaster.intersectObjects(ctx.catPaws.group.children, true);
-    const crabHits = raycaster.intersectObjects(ctx.env.crabGroup.children, true);
-    const ballHits = raycaster.intersectObjects(ctx.env.props.beachBall.children, true);
-
-    if (
+    // Short-circuit recursive character/prop raycasts as soon as any interactive target hits
+    const hasClickableTarget =
       (hoveredCell !== null && interactive) ||
-      dogHits.length > 0 ||
-      pawHits.length > 0 ||
-      crabHits.length > 0 ||
-      ballHits.length > 0
-    ) {
-      dom.style.cursor = 'pointer';
-    } else {
-      dom.style.cursor = 'default';
-    }
+      raycaster.intersectObjects(ctx.dog.group.children, true).length > 0 ||
+      raycaster.intersectObjects(ctx.catPaws.group.children, true).length > 0 ||
+      raycaster.intersectObjects(ctx.env.crabGroup.children, true).length > 0 ||
+      raycaster.intersectObjects(ctx.env.props.beachBall.children, true).length > 0;
+
+    setCursor(hasClickableTarget ? 'pointer' : 'default');
 
     if (interactive) {
       const hit = raycaster.ray.intersectPlane(sandPlane, sandHitPoint);
@@ -103,15 +126,35 @@ export function bindBeachScenePointerEvents(ctx: ScenePointerContext): () => voi
     ctx.dog.setCursorLookTarget(null);
   };
 
+  const handlePointerMove = (e: MouseEvent) => {
+    if (ctx.getCameraMode?.() === 'firstPersonCat') {
+      setHoverCell(null);
+      setCursor('crosshair');
+      return;
+    }
+    pendingClientX = e.clientX;
+    pendingClientY = e.clientY;
+    if (moveRafId !== null) return;
+    moveRafId = window.requestAnimationFrame(() => {
+      moveRafId = null;
+      processBoardPointerMove(pendingClientX, pendingClientY);
+    });
+  };
+
   const handlePointerLeave = () => {
-    ctx.onHoverCellChange(null);
+    if (moveRafId !== null) {
+      window.cancelAnimationFrame(moveRafId);
+      moveRafId = null;
+    }
+    setHoverCell(null);
     ctx.catPaws.setMouseTrackPoint(null, false);
     ctx.dog.setCursorLookTarget(null);
   };
 
   const handlePointerDown = (e: MouseEvent) => {
     if (ctx.getCameraMode?.() === 'firstPersonCat') return;
-    if (!updateMouseNDC(e)) return;
+    cachedRect = null;
+    if (!updateMouseNDCFromCoords(e.clientX, e.clientY)) return;
 
     const activeSouvenir = ctx.getActiveSouvenir();
     if (activeSouvenir) {
@@ -158,8 +201,15 @@ export function bindBeachScenePointerEvents(ctx: ScenePointerContext): () => voi
   dom.addEventListener('pointermove', handlePointerMove);
   dom.addEventListener('pointerleave', handlePointerLeave);
   dom.addEventListener('mousedown', handlePointerDown);
+  window.addEventListener('resize', invalidateRect);
 
   return () => {
+    if (moveRafId !== null) {
+      window.cancelAnimationFrame(moveRafId);
+      moveRafId = null;
+    }
+    ro?.disconnect();
+    window.removeEventListener('resize', invalidateRect);
     dom.removeEventListener('pointermove', handlePointerMove);
     dom.removeEventListener('pointerleave', handlePointerLeave);
     dom.removeEventListener('mousedown', handlePointerDown);

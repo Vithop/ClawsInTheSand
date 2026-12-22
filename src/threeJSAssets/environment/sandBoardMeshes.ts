@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { freezeStaticTransform } from '../shared/geometryBatcher';
 import { DynamicSandBoardTexture } from '../textures/beachTextures';
 
 export interface SandParticle3D {
@@ -17,6 +18,7 @@ export interface SandParticle3D {
 export interface SandParticlePool3D {
   mesh: THREE.InstancedMesh;
   particles: SandParticle3D[];
+  activeCount: number;
 }
 
 const _particleMatrix = new THREE.Matrix4();
@@ -63,12 +65,18 @@ export function createParticlePool3D(scene: THREE.Scene): SandParticlePool3D {
   mesh.instanceMatrix.needsUpdate = true;
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   scene.add(mesh);
+  freezeStaticTransform(mesh);
 
-  return { mesh, particles };
+  return { mesh, particles, activeCount: 0 };
 }
 
 export function updateParticlePool3D(pool: SandParticlePool3D, dt: number) {
-  let anyActive = false;
+  if (pool.activeCount <= 0) {
+    if (pool.mesh.visible) pool.mesh.visible = false;
+    return;
+  }
+
+  let activeRemaining = 0;
   let dirty = false;
 
   for (let i = 0; i < pool.particles.length; i++) {
@@ -84,7 +92,7 @@ export function updateParticlePool3D(pool: SandParticlePool3D, dt: number) {
       continue;
     }
 
-    anyActive = true;
+    activeRemaining++;
     p.vy -= 4.2 * dt;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
@@ -105,10 +113,11 @@ export function updateParticlePool3D(pool: SandParticlePool3D, dt: number) {
     pool.mesh.setMatrixAt(i, _particleMatrix);
   }
 
+  pool.activeCount = activeRemaining;
   if (dirty) {
     pool.mesh.instanceMatrix.needsUpdate = true;
   }
-  pool.mesh.visible = anyActive;
+  pool.mesh.visible = activeRemaining > 0;
 }
 
 export const SAND_BOARD_SIZE = 1.24;
@@ -154,6 +163,7 @@ export function buildSandBoardMeshes(
     box.position.set(worldX, 0.05, worldZ);
     box.userData = { cellIndex: i };
     scene.add(box);
+    freezeStaticTransform(box);
     cellBoxes.push(box);
   }
 

@@ -100,6 +100,7 @@ export class SandEffectsController {
       p.scale = 0;
       this.particlePool.mesh.setMatrixAt(i, this._zeroMatrix);
     }
+    this.particlePool.activeCount = 0;
     this.particlePool.mesh.instanceMatrix.needsUpdate = true;
     this.particlePool.mesh.visible = false;
   }
@@ -141,6 +142,9 @@ export class SandEffectsController {
       this.particleIndex = (this.particleIndex + 1) % particles.length;
       const p = particles[slot];
 
+      if (!p.active) {
+        this.particlePool.activeCount++;
+      }
       p.active = true;
       p.life = 0;
       p.maxLife = 0.35 + Math.random() * 0.35;

@@ -14,6 +14,7 @@ import {
   SAND_BOARD_SIZE,
   buildSandBoardMeshes,
 } from '../../threeJSAssets/environment/sandBoardMeshes';
+import { freezeStaticTransform } from '../../threeJSAssets/shared/geometryBatcher';
 import {
   DynamicSandBoardTexture,
   createSandTexture,
@@ -121,8 +122,9 @@ export function initBeachSceneWorld(
   const env = createBeachEnvironment(scene, isSoftwareGl);
   const boardTexture = new DynamicSandBoardTexture();
   const { boardPlane, cellBoxes } = buildSandBoardMeshes(scene, boardTexture, isSoftwareGl);
-  applySandBoardBumpTexture(boardPlane);
+  applySandBoardBumpTexture(boardPlane, env.sandBumpMap);
   scene.add(boardPlane);
+  freezeStaticTransform(boardPlane);
   boardTexture.drawGrid(1.0);
 
   const hoverIndicator = createCellHoverIndicator(scene, SAND_BOARD_CELL_SIZE);
@@ -218,9 +220,16 @@ export function registerScenePointerHandlers(params: {
   });
 }
 
-export function applySandBoardBumpTexture(boardPlane: THREE.Mesh): void {
-  const { colorMap, bumpMap } = createSandTexture(512);
-  colorMap.dispose();
+export function applySandBoardBumpTexture(
+  boardPlane: THREE.Mesh,
+  sharedBumpMap?: THREE.Texture
+): void {
+  let bumpMap = sharedBumpMap;
+  if (!bumpMap) {
+    const generated = createSandTexture(512);
+    generated.colorMap.dispose();
+    bumpMap = generated.bumpMap;
+  }
   const boardMat = boardPlane.material as THREE.MeshStandardMaterial;
   boardMat.bumpMap = bumpMap;
   boardMat.bumpScale = 0.04;
