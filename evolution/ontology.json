@@ -1,0 +1,761 @@
+{
+  "version": 1,
+  "title": "Claws in the Sand — Metaphorical Game Ontology",
+  "updatedAt": "2026-12-22T19:42:00.000Z",
+  "purpose": "Maps every individual character, guardian, mini-game, escaped kitten, ambient creature, landmark, collectible, and system as its own conceptual node with metaphorical relationships, animal-authentic physical interactions, and hidden investigation chains leading from rewards to the Beach Shrine.",
+  "workflowIntegration": {
+    "selectionRule": "Each daily evolution run inspects evolution/ontology.json during OBSERVE/DIAGNOSE and selects a thin or gap edge inside the target pillar, developing each NPC's character itself (not checkbox milestones), deepening physical Taboon-to-character reactions, and layering hidden discovery around how mini-game rewards lead to the Beach Shrine.",
+    "physicalInteractionContract": {
+      "inputParity": "Support direct paw-tap/click and keyboard interaction in both Board and First-Person modes without breaking dialogue or mini-game entry.",
+      "reactionChannels": ["articulated animation", "particle/ripple cue", "species-appropriate audio", "short mood/body tell"]
+    },
+    "discoveryChain": {
+      "pattern": "Taboon -> Character (personality & physical bond) -> Mini-Game -> Reward (Shell Rune / Souvenir) -> [HIDDEN CLUES] -> Beach Shrine",
+      "designPrinciple": "Never spoil what a reward is for or point straight to the Beach Shrine with an explicit waypoint arrow; scatter diegetic clues across NPC hints, landmarks, sky lighting, and physical carvings so Taboon investigates and pieces the mystery together.",
+      "currentGap": "getIslandQuestGuide() in src/game/worldProgress.ts currently states exact realm locations and 'Socket N Rune(s) · Shrine (SE)' directly in the HUD.",
+      "rewardClues": {
+        "amber_sand": "Buried sun-amber grooves beneath Buster's cove board mirror the pattern on the Shrine terrace.",
+        "coral_castle": "A coral spiral motif under Pinchy's pavilion points along the eastern ruins toward the temple steps.",
+        "azure_surf": "The Azure shell gleams only against wet tide-foam angles, tracing the shoreline arc toward the Shrine.",
+        "pearl_sky": "Captain Squawk's conch pitch resonates softly with a distant hum from the Shrine columns at dusk/Starlight.",
+        "emerald_deep": "Barnacle recalls half-forgotten Sunken Cat Kingdom verses linking all five symbols without giving directions."
+      }
+    },
+    "ratchetRule": "Promote an edge from gap -> thin -> strong only after Tier-A verification, live visual inspection, and independent Blind Judge confirmation."
+  },
+  "statusLegend": {
+    "strong": "Realized with distinct mechanics, feedback, and verification in current code.",
+    "thin": "Present in code, but shallow, uniform, or lacking cross-system resonance.",
+    "gap": "Missing or purely numeric/disconnected; prime target for future evolution runs."
+  },
+  "nodes": [
+    {
+      "id": "taboon",
+      "label": "Taboon",
+      "kind": "hero",
+      "archetype": "The Curious Seeker",
+      "metaphor": "Playful innocence growing into quiet stewardship of the cove.",
+      "source": "src/game/scene/firstPersonCatController.ts"
+    },
+    {
+      "id": "buster",
+      "label": "Buster",
+      "kind": "guardian",
+      "realmId": "sand",
+      "archetype": "The Faithful First Rival",
+      "metaphor": "Warm hearth and honest friendship — teaches Taboon that play is joy, not conquest.",
+      "physicalInteraction": {
+        "status": "thin",
+        "current": "Board-mode click triggers performCharacterPetReaction (bounce, wag, particles); no distinct FP pet action yet.",
+        "verb": "Head-pat / ear scratch",
+        "reaction": "Excited hop, rapid tail wag, happy bark, and warm sand puff — extended to FP mode."
+      },
+      "source": "src/game/ai/npcPersonas.ts"
+    },
+    {
+      "id": "pinchy",
+      "label": "Pinchy",
+      "kind": "guardian",
+      "realmId": "castle",
+      "archetype": "The Trickster Steward",
+      "metaphor": "Sharp wit guarding fading sandcastles — rewards steady attention over haste.",
+      "physicalInteraction": {
+        "status": "gap",
+        "current": "Proximity [E] opens dialogue only; no physical touch reaction.",
+        "verb": "Claw high-five / shell boop",
+        "reaction": "Snappy pincer raise, sideways scuttle hop, bubbly click-clack, and proud wiggle."
+      },
+      "source": "src/game/ai/npcPersonas.ts"
+    },
+    {
+      "id": "sammy",
+      "label": "Sammy",
+      "kind": "guardian",
+      "realmId": "surf",
+      "archetype": "The Buoyant Companion",
+      "metaphor": "Effortless coastal flow — balances strength with exuberant silliness.",
+      "physicalInteraction": {
+        "status": "gap",
+        "current": "Articulated rig used inside Volleyball only; no direct FP greeting reaction.",
+        "verb": "Nose boop / flipper clap",
+        "reaction": "Double flipper clap, playful arf-bark, joyful belly bounce, and visor bob."
+      },
+      "source": "src/threeJSAssets/characters/seal/sealMeshBuilder.ts"
+    },
+    {
+      "id": "pip",
+      "label": "Pip",
+      "kind": "guardian",
+      "realmId": "surf",
+      "archetype": "The Nimble Spark",
+      "metaphor": "Small stature with fearless energy — reminds Taboon that agility meets might.",
+      "physicalInteraction": {
+        "status": "gap",
+        "current": "Articulated rig used inside Volleyball only; no direct FP greeting reaction.",
+        "verb": "Gentle ear scritch",
+        "reaction": "Quick ear twitch, eager tiptoe hop, curling tail swish, and bright squeak."
+      },
+      "source": "src/threeJSAssets/characters/mouse/mouseMeshBuilder.ts"
+    },
+    {
+      "id": "squawk",
+      "label": "Captain Squawk",
+      "kind": "guardian",
+      "realmId": "sky",
+      "archetype": "The Horizon Keeper",
+      "metaphor": "Weathered storyteller of tide and wind — asks Taboon to listen before speaking.",
+      "physicalInteraction": {
+        "status": "gap",
+        "current": "Idle yaw sway on pier post only; no physical touch reaction.",
+        "verb": "Hat salute / wing ruffle",
+        "reaction": "Crisp wing ruffle, pirate hat bob, proud squawk salute, and feather puff."
+      },
+      "source": "src/game/ai/npcPersonas.ts"
+    },
+    {
+      "id": "barnacle",
+      "label": "Barnacle",
+      "kind": "guardian",
+      "realmId": "deep",
+      "archetype": "The Still Ancestor",
+      "metaphor": "Deep patience beneath ripples — remembers the Sunken Cat Kingdom with gentle grace.",
+      "physicalInteraction": {
+        "status": "gap",
+        "current": "Static beside tidepool except dialogue; no physical touch reaction.",
+        "verb": "Slow shell tap",
+        "reaction": "Unhurried wise nod, calm slow blink, soft hum, and shimmering tidepool ripple."
+      },
+      "source": "src/game/ai/npcPersonas.ts"
+    },
+    {
+      "id": "mg_tictactoe",
+      "label": "Sand Tic-Tac-Toe",
+      "kind": "minigame",
+      "realmId": "sand",
+      "archetype": "Ritual of Fair Play",
+      "metaphor": "Shared lines drawn in impermanent sand — every tide resets the chance to begin again.",
+      "source": "src/game/roundStateMachine.ts"
+    },
+    {
+      "id": "mg_shell_shuffle",
+      "label": "3D Shell Shuffle",
+      "kind": "minigame",
+      "realmId": "castle",
+      "archetype": "Discernment Beneath Illusion",
+      "metaphor": "Holding sight of what truly matters while outer shells spin and trade places.",
+      "source": "src/game/minigames/shellShuffle3D.ts"
+    },
+    {
+      "id": "mg_volleyball",
+      "label": "Beach Volleyball Pong",
+      "kind": "minigame",
+      "realmId": "surf",
+      "archetype": "Dance of Momentum",
+      "metaphor": "Mutual give-and-take across the boundary rope; timing and angle beat brute chase.",
+      "source": "src/game/minigames/beachVolleyball3D.ts"
+    },
+    {
+      "id": "mg_conch_melody",
+      "label": "Conch Shell Melody",
+      "kind": "minigame",
+      "realmId": "sky",
+      "archetype": "Attentive Echo",
+      "metaphor": "Learning to absorb a voice completely before answering in kind.",
+      "source": "src/game/minigames/conchMelody3D.ts"
+    },
+    {
+      "id": "mg_connect4",
+      "label": "3D Sand Connect-4",
+      "kind": "minigame",
+      "realmId": "deep",
+      "archetype": "Layered Foresight",
+      "metaphor": "Gravity turns every small choice into foundation for what rises above it.",
+      "source": "src/game/minigames/connect4Game3D.ts"
+    },
+    {
+      "id": "kitten_dunes",
+      "label": "Saffron (Dunes Kitten)",
+      "proposedName": "Saffron",
+      "kind": "kitten",
+      "realmId": "sand",
+      "archetype": "The Wanderer",
+      "metaphor": "Drifted past familiar footprints — echoes Taboon's urge to roam beyond the board.",
+      "hidingSpot": {
+        "coords": [-5.5, 11.5],
+        "environment": "Soft southern sand dunes past the cove board",
+        "environmentalTell": "Tiny pawprint arc fading into a sheltered hollow behind sea-grass/shells",
+        "natureProp": {
+          "status": "gap",
+          "current": "Bare open sand; no dune-bush or sea-oat prop exists yet at [-5.5, 11.5].",
+          "targetProp": "Swaying coastal sea-oat / beach bush that Saffron genuinely hides inside & peeks out from."
+        },
+        "guardianHintFrom": "buster",
+        "guardianHintIdea": "Buster sniffs warm tracks heading behind the board toward the rustling dune bushes."
+      },
+      "physicalInteraction": {
+        "status": "gap",
+        "current": "Instant pickup via [E] with no distinct greeting animation or name.",
+        "verb": "Head-bump greeting",
+        "reaction": "Perky tail rise, tiny sand-paw bounce, and chirpy purr."
+      },
+      "source": "src/threeJSAssets/environment/beachShrine.ts"
+    },
+    {
+      "id": "kitten_castle",
+      "label": "Pebble (Castle Kitten)",
+      "proposedName": "Pebble",
+      "kind": "kitten",
+      "realmId": "castle",
+      "archetype": "The Curious Historian",
+      "metaphor": "Drawn to quiet battlements — symbolizes wonder at stories built before us.",
+      "hidingSpot": {
+        "coords": [14.2, 6.8],
+        "environment": "Shadowed wall beside the Grand Sandcastle ruins",
+        "environmentalTell": "Displaced tiny shells & a flickering ear peeking around the southern turret base",
+        "natureProp": {
+          "status": "gap",
+          "current": "Standing visibly beside the wall with no dedicated rubble/shell alcove.",
+          "targetProp": "Crumbled sandcastle arch & piled shell-treasure nook matching Pebble's curiosity for history."
+        },
+        "guardianHintFrom": "pinchy",
+        "guardianHintIdea": "Pinchy complains something small keeps sneaking behind the fallen towers and rattling his shells."
+      },
+      "physicalInteraction": {
+        "status": "gap",
+        "current": "Instant pickup via [E] with no distinct greeting animation or name.",
+        "verb": "Peek & chin rub",
+        "reaction": "Curious head-tilt, eager stretch, and soft bell-like meow."
+      },
+      "source": "src/threeJSAssets/environment/beachShrine.ts"
+    },
+    {
+      "id": "kitten_pier",
+      "label": "Drift (Pier Kitten)",
+      "proposedName": "Drift",
+      "kind": "kitten",
+      "realmId": "sky",
+      "archetype": "The Brave Lookout",
+      "metaphor": "Perched near open water — embodies courage to face wide horizons.",
+      "hidingSpot": {
+        "coords": [-15.8, 4.4],
+        "environment": "Beside the western Driftwood Pier timbers facing open surf",
+        "environmentalTell": "Faint soft trill carried on the wind past the seaward bollard",
+        "natureProp": {
+          "status": "gap",
+          "current": "Standing in the open beside the pier; no coiled rope or crate nook yet.",
+          "targetProp": "Coiled sailor's rope nest & weathered drift-crate facing the open horizon for Drift."
+        },
+        "guardianHintFrom": "squawk",
+        "guardianHintIdea": "Captain Squawk squints down saying bright ears watch the waves right where the gulls turn."
+      },
+      "physicalInteraction": {
+        "status": "gap",
+        "current": "Instant pickup via [E] with no distinct greeting animation or name.",
+        "verb": "Nose-boop salute",
+        "reaction": "Ear swivel from ocean to Taboon, confident chest puff, and brisk trill."
+      },
+      "source": "src/threeJSAssets/environment/beachShrine.ts"
+    },
+    {
+      "id": "kitten_surf",
+      "label": "Splash (Surf Kitten)",
+      "proposedName": "Splash",
+      "kind": "kitten",
+      "realmId": "surf",
+      "archetype": "The Joyful Sprinter",
+      "metaphor": "Chasing sea spray by the court — pure unguarded play.",
+      "hidingSpot": {
+        "coords": [-9.2, 2.2],
+        "environment": "Wet shoreline edge right alongside the Volleyball Pong court",
+        "environmentalTell": "Scampering damp paw-dashes near stray ball tracks and foamy swash",
+        "natureProp": {
+          "status": "gap",
+          "current": "Bare wet sand without driftwood/kelp play cover.",
+          "targetProp": "Washed-up hollow driftwood log & sea-kelp ribbons Splash darts around near the surf."
+        },
+        "guardianHintFrom": "sammy",
+        "guardianHintIdea": "Sammy & Pip laugh that a tiny blur keeps chasing foam wherever their wild spikes roll."
+      },
+      "physicalInteraction": {
+        "status": "gap",
+        "current": "Instant pickup via [E] with no distinct greeting animation or name.",
+        "verb": "Play-pounce tap",
+        "reaction": "Zoomie side-hop, playful bat at air, and excited squeak."
+      },
+      "source": "src/threeJSAssets/environment/beachShrine.ts"
+    },
+    {
+      "id": "kitten_tidepool",
+      "label": "Ripple (Tidepool Kitten)",
+      "proposedName": "Ripple",
+      "kind": "kitten",
+      "realmId": "deep",
+      "archetype": "The Quiet Dreamer",
+      "metaphor": "Gazing into still pools beside Barnacle — reflection and calm wonder.",
+      "hidingSpot": {
+        "coords": [19.8, 5.8],
+        "environment": "Sheltered tidepool rocks near Barnacle's eastern pool",
+        "environmentalTell": "Soft concentric pool rings where a paw gently taps the water's mirror",
+        "natureProp": {
+          "status": "gap",
+          "current": "Placed near generic rock geometry without mossy reeds or mirror-pool nook.",
+          "targetProp": "Moss-tufted flat stone alcove ringed by gentle coastal reeds & rippling shallow pool."
+        },
+        "guardianHintFrom": "barnacle",
+        "guardianHintIdea": "Barnacle smiles slowly about a quiet shadow resting on the flattest stone to watch the sky sit still."
+      },
+      "physicalInteraction": {
+        "status": "gap",
+        "current": "Instant pickup via [E] with no distinct greeting animation or name.",
+        "verb": "Gentle back stroke",
+        "reaction": "Slow blink, cozy curl-up settle, and warm low purr."
+      },
+      "source": "src/threeJSAssets/environment/beachShrine.ts"
+    },
+    {
+      "id": "octopus",
+      "label": "Octopus",
+      "kind": "wildlife",
+      "archetype": "Improvisational Grace",
+      "metaphor": "Many limbs moving in playful harmony offshore without keeping score.",
+      "physicalInteraction": {
+        "status": "gap",
+        "current": "Ambient offshore volley loop only.",
+        "verb": "Nearby wave / splash",
+        "reaction": "Waving tentacle flourish and celebratory beach-ball spin."
+      },
+      "source": "src/threeJSAssets/characters/octopus/octopusMeshBuilder.ts"
+    },
+    {
+      "id": "shark",
+      "label": "Shark",
+      "kind": "wildlife",
+      "archetype": "Gentle Strength",
+      "metaphor": "Softens a feared silhouette into a friendly surf-volley partner.",
+      "physicalInteraction": {
+        "status": "gap",
+        "current": "Ambient offshore volley loop only.",
+        "verb": "Nearby fin wave",
+        "reaction": "Friendly dorsal fin bob and playful water splash."
+      },
+      "source": "src/threeJSAssets/characters/shark/sharkMeshBuilder.ts"
+    },
+    {
+      "id": "seagull",
+      "label": "Seagull",
+      "kind": "wildlife",
+      "archetype": "Breath of the Horizon",
+      "metaphor": "Freedom circling above the cove, linking every landmark in one sweep.",
+      "physicalInteraction": {
+        "status": "gap",
+        "current": "Fixed sky flight circle.",
+        "verb": "Call / look up",
+        "reaction": "Wing-dip swoop guiding gaze toward the next unsocketed realm."
+      },
+      "source": "src/threeJSAssets/characters/seagull/seagullMeshBuilder.ts"
+    },
+    {
+      "id": "runes",
+      "label": "5 Shell Runes",
+      "kind": "artifact",
+      "archetype": "Tokens of Earned Trust",
+      "metaphor": "Amber, Coral, Azure, Pearl & Emerald — each realm's gift given only when met with care.",
+      "source": "src/game/worldProgress.ts"
+    },
+    {
+      "id": "souvenirs",
+      "label": "Board Souvenirs",
+      "kind": "artifact",
+      "archetype": "Mementos of Rivalry",
+      "metaphor": "Fish, Bone & Kitten — keeping wins, losses, and ties equally treasured.",
+      "source": "src/game/souvenirs.ts"
+    },
+    {
+      "id": "beach_shrine",
+      "label": "Beach Shrine",
+      "kind": "landmark",
+      "archetype": "Hearth of Integration",
+      "metaphor": "Gathers separate realm lessons into one living memory.",
+      "source": "src/threeJSAssets/environment/beachShrine.ts"
+    },
+    {
+      "id": "coronation",
+      "label": "Royal Coronation",
+      "kind": "state",
+      "archetype": "Caretaker of the Cove",
+      "metaphor": "A crown of shared joy and raised Pirate Hoard, not lonely rule.",
+      "source": "src/components/SandCoronationScreen.tsx"
+    },
+    {
+      "id": "atmosphere",
+      "label": "Sky Cycle",
+      "kind": "system",
+      "archetype": "Emotional Tide of Time",
+      "metaphor": "Sunny, Sunset & Starlight shift the cove's mood, light, and rest.",
+      "source": "src/threeJSAssets/environment/atmospherePresets.ts"
+    },
+    {
+      "id": "checkpoints",
+      "label": "Checkpoint Ledger",
+      "kind": "system",
+      "archetype": "Integrity of the Journey",
+      "metaphor": "Ensures every crown was honestly walked, listened to, and earned.",
+      "source": "src/game/coronationCheckpoints.ts"
+    }
+  ],
+  "edges": [
+    {
+      "from": "taboon",
+      "to": "buster",
+      "relation": "warm_rivalry",
+      "label": "meets as an equal",
+      "status": "strong",
+      "evolutionTarget": "Deepen post-streak banter and bone/fish souvenir acknowledgements."
+    },
+    {
+      "from": "taboon",
+      "to": "pinchy",
+      "relation": "sharp_curiosity",
+      "label": "sees through bluster",
+      "status": "thin",
+      "evolutionTarget": "Let Pinchy reference Taboon's Buster streak & rescued kittens dynamically."
+    },
+    {
+      "from": "taboon",
+      "to": "sammy",
+      "relation": "shared_flow",
+      "label": "matches buoyant rhythm",
+      "status": "strong",
+      "evolutionTarget": "Celebrate close rallies and rematch invites with seal flipper emotes."
+    },
+    {
+      "from": "taboon",
+      "to": "pip",
+      "relation": "kindred_agility",
+      "label": "honors nimble courage",
+      "status": "strong",
+      "evolutionTarget": "Give Pip distinct solo dialogue separate from Sammy."
+    },
+    {
+      "from": "taboon",
+      "to": "squawk",
+      "relation": "apprentice_listener",
+      "label": "learns from horizon tales",
+      "status": "thin",
+      "evolutionTarget": "Unlock sea-shanty lore fragments as more runes/kittens are gathered."
+    },
+    {
+      "from": "taboon",
+      "to": "barnacle",
+      "relation": "patient_reflection",
+      "label": "inherits quiet memory",
+      "status": "thin",
+      "evolutionTarget": "Reveal Sunken Cat Kingdom memories progressively per socketed rune."
+    },
+    {
+      "from": "taboon",
+      "to": "mg_tictactoe",
+      "relation": "begins_ritual",
+      "label": "draws first mark",
+      "status": "strong",
+      "evolutionTarget": "Add subtle victory/tie paw celebrations with Buster."
+    },
+    {
+      "from": "taboon",
+      "to": "mg_shell_shuffle",
+      "relation": "tests_focus",
+      "label": "tracks truth in motion",
+      "status": "strong",
+      "evolutionTarget": "Have rescued kittens peek excitedly when the pearl hides."
+    },
+    {
+      "from": "taboon",
+      "to": "mg_volleyball",
+      "relation": "finds_rhythm",
+      "label": "trades playful momentum",
+      "status": "strong",
+      "evolutionTarget": "Add post-crown rally challenge or rally-streak celebratory VFX."
+    },
+    {
+      "from": "taboon",
+      "to": "mg_conch_melody",
+      "relation": "practices_listening",
+      "label": "answers the tide's echo",
+      "status": "strong",
+      "evolutionTarget": "Include ambient harmony echoes on Starlight nights."
+    },
+    {
+      "from": "taboon",
+      "to": "mg_connect4",
+      "relation": "builds_foresight",
+      "label": "stacks quiet intention",
+      "status": "strong",
+      "evolutionTarget": "Highlight winning 4-in-a-row line with tidepool glow reflection."
+    },
+    {
+      "from": "taboon",
+      "to": "kitten_dunes",
+      "relation": "gathers_wanderer",
+      "label": "calls home from roaming",
+      "status": "thin",
+      "evolutionTarget": "Add tiny pawprint clue trail + distinct coat/idle pose."
+    },
+    {
+      "from": "taboon",
+      "to": "kitten_castle",
+      "relation": "gathers_curious",
+      "label": "shares wonder in ruins",
+      "status": "thin",
+      "evolutionTarget": "Give a playful peek-behind-turret animation & distinct chime."
+    },
+    {
+      "from": "taboon",
+      "to": "kitten_pier",
+      "relation": "gathers_lookout",
+      "label": "greets beside open sea",
+      "status": "thin",
+      "evolutionTarget": "Pose gazing out past pier bollards with ear twitch toward waves."
+    },
+    {
+      "from": "taboon",
+      "to": "kitten_surf",
+      "relation": "gathers_sprinter",
+      "label": "joins joyful chasing",
+      "status": "thin",
+      "evolutionTarget": "Add playful hop reaction when Taboon walks or pounces nearby."
+    },
+    {
+      "from": "taboon",
+      "to": "kitten_tidepool",
+      "relation": "gathers_dreamer",
+      "label": "shares still reflection",
+      "status": "thin",
+      "evolutionTarget": "Have it curl/blink calmly beside the tidepool rocks."
+    },
+    {
+      "from": "buster",
+      "to": "mg_tictactoe",
+      "relation": "stewards",
+      "label": "keeps fair lines",
+      "status": "strong"
+    },
+    {
+      "from": "pinchy",
+      "to": "mg_shell_shuffle",
+      "relation": "stewards",
+      "label": "spins illusion",
+      "status": "strong"
+    },
+    {
+      "from": "sammy",
+      "to": "mg_volleyball",
+      "relation": "stewards",
+      "label": "leads joyful rally",
+      "status": "strong"
+    },
+    {
+      "from": "pip",
+      "to": "mg_volleyball",
+      "relation": "stewards",
+      "label": "keeps scrappy tempo",
+      "status": "strong"
+    },
+    {
+      "from": "squawk",
+      "to": "mg_conch_melody",
+      "relation": "stewards",
+      "label": "sounds first tune",
+      "status": "strong"
+    },
+    {
+      "from": "barnacle",
+      "to": "mg_connect4",
+      "relation": "stewards",
+      "label": "invites patience",
+      "status": "strong"
+    },
+    {
+      "from": "taboon",
+      "to": "octopus",
+      "relation": "observes_play",
+      "label": "watches fearless flow",
+      "status": "thin",
+      "evolutionTarget": "Wave tentacle or toss celebratory ball when Taboon wins nearby."
+    },
+    {
+      "from": "taboon",
+      "to": "shark",
+      "relation": "reframes_fear",
+      "label": "discovers gentle play",
+      "status": "thin",
+      "evolutionTarget": "Give Shark a friendly fin wave during Starlight/board idle."
+    },
+    {
+      "from": "taboon",
+      "to": "seagull",
+      "relation": "follows_horizon",
+      "label": "guided from above",
+      "status": "thin",
+      "evolutionTarget": "Circle subtly over the next unsocketed realm landmark."
+    },
+    {
+      "from": "runes",
+      "to": "beach_shrine",
+      "relation": "hidden_key_to_hearth",
+      "label": "obscured clue path to Shrine",
+      "status": "thin",
+      "hidden": true,
+      "evolutionTarget": "Replace explicit 'Socket N Rune(s) · Shrine (SE)' HUD text with progressive diegetic clues (sand grooves, coral motif, tide glint, conch hum, Barnacle riddle) so Taboon discovers how rewards unlock the Shrine."
+    },
+    {
+      "from": "mg_tictactoe",
+      "to": "runes",
+      "relation": "rewards_artifact",
+      "label": "yields Amber Sand Rune",
+      "status": "strong",
+      "hidden": true,
+      "evolutionTarget": "Reveal only the rune's mysterious symbol/warmth at first rather than naming its Shrine use."
+    },
+    {
+      "from": "mg_shell_shuffle",
+      "to": "runes",
+      "relation": "rewards_artifact",
+      "label": "yields Coral Castle Rune",
+      "status": "strong",
+      "hidden": true,
+      "evolutionTarget": "Pair win with Pinchy's cryptic fragment about the coral spiral."
+    },
+    {
+      "from": "mg_volleyball",
+      "to": "runes",
+      "relation": "rewards_artifact",
+      "label": "yields Azure Surf Rune",
+      "status": "strong",
+      "hidden": true,
+      "evolutionTarget": "Add wet-sand glint hinting eastward along the surf line."
+    },
+    {
+      "from": "mg_conch_melody",
+      "to": "runes",
+      "relation": "rewards_artifact",
+      "label": "yields Pearl Sky Rune",
+      "status": "strong",
+      "hidden": true,
+      "evolutionTarget": "Echo the final chord faintly from the Shrine columns at dusk/Starlight."
+    },
+    {
+      "from": "mg_connect4",
+      "to": "runes",
+      "relation": "rewards_artifact",
+      "label": "yields Emerald Deep Rune",
+      "status": "strong",
+      "hidden": true,
+      "evolutionTarget": "Have Barnacle offer a partial riddle connecting the five carved symbols."
+    },
+    {
+      "from": "beach_shrine",
+      "to": "coronation",
+      "relation": "crowns",
+      "label": "raises Pirate Hoard",
+      "status": "strong"
+    },
+    {
+      "from": "checkpoints",
+      "to": "coronation",
+      "relation": "authenticates",
+      "label": "guards honest journey",
+      "status": "strong"
+    },
+    {
+      "from": "atmosphere",
+      "to": "taboon",
+      "relation": "colors_mood",
+      "label": "shifts inner tide",
+      "status": "strong"
+    },
+    {
+      "from": "souvenirs",
+      "to": "beach_shrine",
+      "relation": "honors_mementos",
+      "label": "missing physical display",
+      "status": "gap",
+      "evolutionTarget": "Display earned fish, bone & kitten trophies around the Shrine altar."
+    },
+    {
+      "from": "runes",
+      "to": "mg_tictactoe",
+      "relation": "transforms_realm",
+      "label": "missing landmark bloom",
+      "status": "gap",
+      "evolutionTarget": "Visibly brighten/animate each realm landmark once its rune is earned."
+    },
+    {
+      "from": "coronation",
+      "to": "mg_volleyball",
+      "relation": "invites_encore",
+      "label": "missing remix mode",
+      "status": "gap",
+      "evolutionTarget": "Unlock friendly post-crown master/remix modes across mini-games."
+    },
+    {
+      "from": "kitten_surf",
+      "to": "mg_volleyball",
+      "relation": "cheers_on",
+      "label": "roots from Taboon's back",
+      "status": "strong"
+    },
+    {
+      "from": "kitten_dunes",
+      "to": "mg_tictactoe",
+      "relation": "missing_cheer",
+      "label": "absent from board play",
+      "status": "gap",
+      "evolutionTarget": "Have rescued kittens lounge and react beside the Sand Tic-Tac-Toe board."
+    },
+    {
+      "from": "buster",
+      "to": "kitten_dunes",
+      "relation": "hints_hiding_spot",
+      "label": "sniffs Saffron's dune tracks",
+      "status": "gap",
+      "hidden": true,
+      "evolutionTarget": "Have Buster drop a warm environmental hint pointing toward the soft southern dune hollow."
+    },
+    {
+      "from": "pinchy",
+      "to": "kitten_castle",
+      "relation": "hints_hiding_spot",
+      "label": "hears Pebble by the towers",
+      "status": "gap",
+      "hidden": true,
+      "evolutionTarget": "Have Pinchy mention tiny shells rattling behind the Grand Sandcastle battlements."
+    },
+    {
+      "from": "squawk",
+      "to": "kitten_pier",
+      "relation": "hints_hiding_spot",
+      "label": "spots Drift past the pier",
+      "status": "gap",
+      "hidden": true,
+      "evolutionTarget": "Have Captain Squawk reference bright ears peering out past the western driftwood timbers."
+    },
+    {
+      "from": "sammy",
+      "to": "kitten_surf",
+      "relation": "hints_hiding_spot",
+      "label": "spots Splash chasing foam",
+      "status": "gap",
+      "hidden": true,
+      "evolutionTarget": "Have Sammy & Pip laugh about a tiny kitten chasing stray spikes along the wet swash line."
+    },
+    {
+      "from": "barnacle",
+      "to": "kitten_tidepool",
+      "relation": "hints_hiding_spot",
+      "label": "watches Ripple by the pool",
+      "status": "gap",
+      "hidden": true,
+      "evolutionTarget": "Have Barnacle describe a quiet shadow curling on the flattest pool rock to watch the sky sit still."
+    }
+  ]
+}

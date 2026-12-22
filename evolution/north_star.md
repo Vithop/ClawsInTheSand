@@ -22,3 +22,10 @@ Elevate **Claws in the Sand** into an unforgettable, studio-grade cozy 3D beach 
 
 ## Active Anti-Pattern Guardrails (Updated from Human `-1` RL Feedback)
 - *(None yet — human `-1` course corrections will be promoted here automatically.)*
+
+## Game Ontology & Relationship Targeting
+- Track every Guardian, Mini-Game, Escaped Kitten, Wildlife species, Landmark, Collectible, and Integrity System individually in `evolution/ontology.json`, with metaphorical relationships to **Taboon** (`strong` / `thin` / `gap`) so hypotheses deepen specific underdeveloped bonds rather than generic polish.
+- **Developing NPC Character Itself (Workflow Rule):** During `OBSERVE -> DIAGNOSE -> HYPOTHESIZE`, develop each character's personality directly through physical, species-authentic interactions (`Taboon ↔ character` reactions with animation, particle/ripple, audio, and body/mood tells) — extending beyond Buster's Board-mode `performCharacterPetReaction` to Pinchy, Sammy, Pip, Captain Squawk, Barnacle, all 5 kittens, and offshore wildlife.
+- **Hidden Discovery Chain (`Character → Mini-Game → Reward → [Clues] → Beach Shrine`):** Keep the meaning of each reward and its link to the Beach Shrine layered behind investigation, environmental storytelling, and cryptic character hints rather than explicit HUD waypoint spoilers (`getIslandQuestGuide`).
+- **Named Kitten Ecologies (No Mini-Game):** Give each escaped kitten its own character name (`Saffron`, `Pebble`, `Drift`, `Splash`, `Ripple` proposed in `evolution/ontology.json`), build a **real 3D micro-habitat/prop** matching each kitten's nature (e.g., swaying dune bush for Saffron, shell alcove for Pebble, coiled rope nest for Drift, driftwood/kelp cover for Splash, mossy tidepool reeds for Ripple), and tie each Guardian's dialogue hint directly to that physical place.
+- Promote an ontology edge (`gap -> thin -> strong`) only after Tier-A checks, live visual inspection, and independent Blind Judge confirmation.

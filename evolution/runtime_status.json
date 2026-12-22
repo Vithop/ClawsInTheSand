@@ -1,15 +1,15 @@
 {
-  "runId": "run_010",
-  "status": "PAUSED_HANDOFF",
-  "currentStage": "PAUSED_HANDOFF",
-  "activeHypothesisId": "hyp_010",
-  "startedAt": "2026-12-22T17:12:13.802Z",
-  "updatedAt": "2026-12-22T17:43:15.199Z",
+  "runId": "sim_1797968411281",
+  "status": "RUNNING",
+  "currentStage": "RATCHET",
+  "activeHypothesisId": "hyp_demo_01",
+  "startedAt": "2026-12-22T19:40:11.285Z",
+  "updatedAt": "2026-12-22T19:40:15.791Z",
   "budget": {
-    "elapsedMinutes": 35,
+    "elapsedMinutes": 51,
     "softWindowMinutes": 60,
     "hardCutoffMinutes": 120,
-    "dailyUsagePct": 12,
+    "dailyUsagePct": 15,
     "metaToolingPivotTriggered": false,
     "metaToolingReason": null
   },
@@ -19,48 +19,47 @@
       "role": "Observer / Eval Pack",
       "model": "none",
       "state": "done",
-      "currentTask": "Audited Director Review notes, Volleyball static seal/mouse rigs, deep_playthrough.ts, and starlight draw calls",
-      "updatedAt": "2026-12-22T17:12:31.431Z"
+      "currentTask": "Eval Pack ready (0-token capture)",
+      "updatedAt": "2026-12-22T19:40:12.184Z"
     },
     {
       "id": "critic",
       "role": "Critic Director",
       "model": "pro",
       "state": "done",
-      "currentTask": "Locked hyp_010 experiment card covering Volleyball fairness/rigs, Connect-4 drop guide, Conch/Starlight polish, frame-1 warmup, and deep_playthrough checkpoint enforcement",
-      "updatedAt": "2026-12-22T17:13:26.289Z"
+      "currentTask": "Selected Sunset silhouette contrast gap",
+      "updatedAt": "2026-12-22T19:40:13.088Z"
     },
     {
       "id": "builder",
       "role": "Builder",
       "model": "pro",
       "state": "done",
-      "currentTask": "Implemented Volleyball fairness/rigs, Connect-4 drop guide, Conch/Starlight polish, frame-1 warmup, and deep_playthrough ledger checks",
-      "updatedAt": "2026-12-22T17:17:57.481Z"
+      "currentTask": "Committed scoped shader update",
+      "updatedAt": "2026-12-22T19:40:13.989Z"
     },
     {
       "id": "verifier",
       "role": "Deterministic Verifier",
       "model": "none",
       "state": "done",
-      "currentTask": "All Tier-A gates green: lint, typecheck, format, 94.77% coverage, build, prod-bundle, 7/7 E2E, 10/10 scorecard gates, drawCalls 113/113 Starlight, latency p95 336ms->41.1ms",
-      "updatedAt": "2026-12-22T17:39:23.662Z"
+      "currentTask": "All hard gates passed (0 leaks, 104 draws)",
+      "updatedAt": "2026-12-22T19:40:14.890Z"
     },
     {
       "id": "explorer",
       "role": "Full-Playthrough Explorer",
       "model": "flash",
-      "state": "done",
-      "currentTask": "7/7 stations visited in deep_playthrough hyp_010; route1IntegrityVerified=true, route2TamperGuardTriggered=true, 0 errors",
-      "updatedAt": "2026-12-22T17:39:23.664Z"
+      "state": "inactive",
+      "currentTask": null
     },
     {
       "id": "judge",
       "role": "Blind Multimodal Judge",
       "model": "flash",
       "state": "done",
-      "currentTask": "Unanimous Blind Judge ACCEPT: R1 +0.675 (4.335 vs 3.660) & swapped R2 +0.85 (4.66 vs 3.81), 0 regressions",
-      "updatedAt": "2026-12-22T17:43:15.196Z"
+      "currentTask": "Unanimous candidate win (+0.6 visual_craft)",
+      "updatedAt": "2026-12-22T19:40:15.788Z"
     }
   ]
 }
