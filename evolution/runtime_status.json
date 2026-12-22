@@ -1,15 +1,15 @@
 {
-  "runId": "run_009",
-  "status": "COMPLETED",
-  "currentStage": "RATCHET",
-  "activeHypothesisId": "hyp_009",
-  "startedAt": "2026-12-21T13:52:25.403Z",
-  "updatedAt": "2026-12-21T14:22:57.353Z",
+  "runId": "run_010",
+  "status": "PAUSED_HANDOFF",
+  "currentStage": "PAUSED_HANDOFF",
+  "activeHypothesisId": "hyp_010",
+  "startedAt": "2026-12-22T17:12:13.802Z",
+  "updatedAt": "2026-12-22T17:43:15.199Z",
   "budget": {
-    "elapsedMinutes": 33,
+    "elapsedMinutes": 35,
     "softWindowMinutes": 60,
     "hardCutoffMinutes": 120,
-    "dailyUsagePct": 8,
+    "dailyUsagePct": 12,
     "metaToolingPivotTriggered": false,
     "metaToolingReason": null
   },
@@ -19,47 +19,48 @@
       "role": "Observer / Eval Pack",
       "model": "none",
       "state": "done",
-      "currentTask": "Inspected hyp_008 baseline pack (17 shots) and playtest dump 2026-12-03T03-18-56_zs6h (no unread notes)",
-      "updatedAt": "2026-12-21T13:54:01.658Z"
+      "currentTask": "Audited Director Review notes, Volleyball static seal/mouse rigs, deep_playthrough.ts, and starlight draw calls",
+      "updatedAt": "2026-12-22T17:12:31.431Z"
     },
     {
       "id": "critic",
       "role": "Critic Director",
       "model": "pro",
       "state": "done",
-      "currentTask": "Locked hyp_009 (tactile_juice): deterministic GPU warmup + board instant cell-press rings/hover corners, Conch sonic chime ripples, Shell Shuffle reveal tilt/settle squash/tap ring, Connect-4 pointer hover + target slot glow + rack thud, Volleyball speed trails & sand bursts.",
-      "updatedAt": "2026-12-21T13:54:20.714Z"
+      "currentTask": "Locked hyp_010 experiment card covering Volleyball fairness/rigs, Connect-4 drop guide, Conch/Starlight polish, frame-1 warmup, and deep_playthrough checkpoint enforcement",
+      "updatedAt": "2026-12-22T17:13:26.289Z"
     },
     {
       "id": "builder",
       "role": "Builder",
       "model": "pro",
       "state": "done",
-      "currentTask": "Implemented hyp_009 tactile juice & deterministic GPU warmup across board VFX, Conch, Shell Shuffle, Connect-4, and Volleyball",
-      "updatedAt": "2026-12-21T13:57:22.477Z"
+      "currentTask": "Implemented Volleyball fairness/rigs, Connect-4 drop guide, Conch/Starlight polish, frame-1 warmup, and deep_playthrough ledger checks",
+      "updatedAt": "2026-12-22T17:17:57.481Z"
     },
     {
       "id": "verifier",
       "role": "Deterministic Verifier",
       "model": "none",
       "state": "done",
-      "currentTask": "All Tier A gates passed (22/22 unit files 113/113 tests, 7/7 E2E, 0 leaks, 108 board draws, prod-bundle clean, 17/17 eval-pack 0 errors & 0px overflow)",
-      "updatedAt": "2026-12-21T14:21:07.730Z"
+      "currentTask": "All Tier-A gates green: lint, typecheck, format, 94.77% coverage, build, prod-bundle, 7/7 E2E, 10/10 scorecard gates, drawCalls 113/113 Starlight, latency p95 336ms->41.1ms",
+      "updatedAt": "2026-12-22T17:39:23.662Z"
     },
     {
       "id": "explorer",
       "role": "Full-Playthrough Explorer",
       "model": "flash",
-      "state": "inactive",
-      "currentTask": null
+      "state": "done",
+      "currentTask": "7/7 stations visited in deep_playthrough hyp_010; route1IntegrityVerified=true, route2TamperGuardTriggered=true, 0 errors",
+      "updatedAt": "2026-12-22T17:39:23.664Z"
     },
     {
       "id": "judge",
       "role": "Blind Multimodal Judge",
       "model": "flash",
       "state": "done",
-      "currentTask": "Blind Multimodal Judge unanimous ACCEPT (+0.55 R1, +0.44 R2, 0 regressions > 0.1)",
-      "updatedAt": "2026-12-21T14:22:57.349Z"
+      "currentTask": "Unanimous Blind Judge ACCEPT: R1 +0.675 (4.335 vs 3.660) & swapped R2 +0.85 (4.66 vs 3.81), 0 regressions",
+      "updatedAt": "2026-12-22T17:43:15.196Z"
     }
   ]
 }

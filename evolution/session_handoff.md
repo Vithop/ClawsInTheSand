@@ -1,41 +1,45 @@
 # Session Handoff — Claws in the Sand Daily Evolution
 
-- **Status:** `IDLE`
-- **Last Updated:** `2026-12-21T14:25:00.000Z`
-- **Last Completed Run / Hypothesis:** `run_009` / `hyp_009` — **ACCEPTED**
-- **mergesSinceDeepPlaythrough:** `2 / 3` (1 merge remaining — **next accepted run hits `3 / 3` mandatory `npm run evolution:deep-playthrough`**)
-- **lastDeepPlaythroughSha:** `2fc2452`
+- **Status:** `IN_PROGRESS`
+- **Last Updated:** `2026-12-22T17:45:00.000Z`
+- **Active Run / Hypothesis:** `run_010` / `hyp_010` (`diegetic_clarity` + Director Review priorities) — **Tier-A & Tier-B PASSED, Paused at `RATCHET`**
+- **mergesSinceDeepPlaythrough:** `2 / 3` (`deep_playthrough` `hyp_010` PASSED cleanly across all 7 stations + ledger checks; awaiting final git commit / digest update)
+- **lastDeepPlaythroughSha:** `2fc2452` (will advance upon `hyp_010` commit)
 
-## Completed Checklist (`run_009` / `hyp_009`)
-- [x] Checked `evolution/feedback.jsonl`, `evolution/state_digest.json`, `evolution/judge_anchors.json`, and `claws-playtest_companion/get_latest_playtest_dump` (latest remained `2026-12-03T03-18-56_zs6h`, no unread human notes).
-- [x] Diagnosed `tactile_juice` gaps and deferred WebGL warmup invariant: lazy `+1` GPU upload risk on hidden pooled meshes (`waveMesh`, `particlePool`, `hoverIndicator`, `ripplePool`), 0.48s delay before visual feedback on Sand Tic-Tac-Toe move press, Conch Melody shells lacking expanding sonic chime rings, Shell Shuffle lacking reveal tilt/landing squash/tap rings, Connect-4 lacking desktop hover tracking & landing target slot indicator, and Beach Volleyball single shock-ring overwriting Power Spikes plus missing motion trails & sand splashes.
-- [x] Implemented `hyp_009`: `warmupPooledSceneEffects` (`round1 = round3 = remount = 234` geometries cleanly), `SandEffectsController` 4-slot pooled `boardRipples`, batched corner-bracket `CellHoverIndicator` snap pops, `ConchMelody3D` luminous `chimeRings` + hover highlight + wrong-note shudder + glide-synced `0.56s` lead-in, `ShellShuffle3D` reveal cup tilt + settle squash/tap ring + hover perk, `Connect4Game3D` pointer column hover + high-contrast amber `targetSlotRing` + damped plinth bounce + `connect4TokenBuilder.ts` extraction, `BeachVolleyball3D` & `VolleyballVfxController` separate bounce/spike shock-rings + motion trail ghosts + pooled sand splashes + glide-synced `0.62s` serve pause, plus `tactileJuice.test.ts`.
-- [x] Verified Tier A after final edit: `npm run format`, `npm run verify` (`22` files / `113` tests passing, `94.71%` stmts, `88.31%` branches, AI balance `3600` games monotonic), `vite build` clean, `npm run verify:prod-bundle` (`2` JS bundles, `0` leaked devtools symbols), `npm run test:e2e` (`7 passed (6.8m)`), `npm run scorecard:promote -- --label hyp_009` (`10/10` hard gates, `filesOver500Lines: 0`, `maxFileLines: 499`), and `npm run evolution:eval-pack -- --label hyp_009` (`17/17` shots, `totalConsoleErrors: 0`, `overflowPx: 0`).
-- [x] Verified Tier B via independent position-swapped Blind Multimodal Judge: **Round 1** (`option_b` won `8.68 vs 8.13`, `+0.55`, `tactile_juice 8.7 vs 7.2`, `diegetic_clarity 8.9 vs 8.4`, `gameplay_depth 8.8 vs 8.4`, `0` regressions > `0.1`) & **Round 2** (`option_a` won `8.62 vs 8.185`, `+0.44`, `tactile_juice 8.8 vs 7.6`, `0` regressions).
+## Completed Checklist (`run_010` / `hyp_010`)
+- [x] Read `evolution/session_handoff.md`, `evolution/north_star.md`, `evolution/state_digest.json`, `evolution/judge_anchors.json`, `evolution/feedback.jsonl`, and `claws-playtest_companion/get_latest_playtest_dump` (`2026-12-03T03-18-56_zs6h`, no unread notes).
+- [x] Implemented `hyp_010` (`diegetic_clarity` + Director priorities):
+  - Volleyball Pong fairness & pluralization (`src/game/minigames/volleyballFairness.ts`, `src/game/minigames/beachVolleyball3D.ts`): CPU reaction latency (`0.21s` base / `0.26s` spike), smoothed `2.1 u/s` tracking speed, corner-clamped directional player aiming inside `±2.12`, CPU return velocity + sand bursts, diegetic corner-aim subtitle copy, and `"1 kitten cheers!"` / `"N kittens cheer!"` pluralization.
+  - Articulated animal volleyball rigs (`src/threeJSAssets/characters/seal/sealMeshBuilder.ts`, `src/threeJSAssets/characters/mouse/mouseMeshBuilder.ts`, `src/threeJSAssets/characters/taboon/taboonVolleyballAvatar.ts`): articulated `SealRigController`, `MouseRigController`, and `TaboonVolleyballAvatar` ready scoop / bow-and-arrow spike whip / bump-set / dive lean phases + clean `resetPose()` on `dispose()`.
+  - Connect-4 drop destination clarity (`src/threeJSAssets/environment/connect4TokenBuilder.ts`, `src/game/minigames/connect4Game3D.ts`): added `buildConnect4TargetOverlay` with pulsing landing ring, center crosshair dot, and dynamic translucent vertical column drop beam from top crossbar down to the target row.
+  - Conch Melody dock clearance (`src/game/minigames/conchMelody3D.ts`): shifted 4 conches & concentric chime rings cleanly (`-0.12 + (i - 1.5) * 0.47`) clear of Captain Squawk's right dock post.
+  - Starlight draw calls & Frame-1 GPU warmup (`src/threeJSAssets/environment/beachProps.ts`, `src/game/scene/sceneLoopHelpers.ts`, `src/game/scene/beachScene3D.ts`): single vertex-alpha radial halo `BufferGeometry` for Sunset sun & Starlight moon (`<= 113` idle board draw calls), `stars.visible` daylight culling, and `withPooledWarmupRender` moved into Frame 1 inside `startLoop`.
+  - Anti-spoof `PlaythroughCheckpointLedger` enforcement (`scripts/deep_playthrough.ts`): added genuine `kitten_castle` FP rescue + `window.__CLAWS_CHECKPOINTS__` assertions verifying Route 1 genuine integrity (`tamperDetected === false`, `realmWins.sand.verifiedInSession === true`, `kittensRescuedAtMs.kitten_castle`) and Route 2 seeded-storage detection (`tamperDetected === true`, `isVerifiedCompleteRun === false`).
+  - Added tests (`src/game/scene/tactileJuice.test.ts`, `src/game/minigames/volleyballFairness.test.ts`).
+- [x] Verified clean `hyp_010` codebase (`17:20–17:39 UTC`, prior to concurrent FP working-tree edits):
+  - `npm run format`, `npm run verify` (`23` test files / `118` tests passing, `94.77%` stmts, `88.39%` branches, `3600` monotonic AI games), `npm run build` (`1.06s`), `npm run verify:prod-bundle` (`0` leaked devtools symbols).
+  - `npm run test:e2e`: `7 passed (6.0m)`.
+  - `npm run evolution:deep-playthrough -- --label hyp_010`: `"passed": true`, `7/7` stations, `route1IntegrityVerified: true`, `route2TamperGuardTriggered: true`, `0` console errors, `0px` overflow.
+  - `npm run evolution:eval-pack -- --label hyp_010`: `17/17` shots (`board_starlight: 113`, `board_sunset: 111`, `board_sunny: 110`, `0` console errors, `0px` overflow).
+  - `npm run scorecard -- --label hyp_010`: `10/10` Hard Zero-Regression Gates pass; `Input-to-DOM latency p95: 336ms -> 41.1ms (-294.9ms)`; `Board 3D frame p95: 206.4ms -> 167.1ms`; `Cat POV 3D frame p95: 259.8ms -> 163.8ms`; `Board draw calls: 108 -> 107`; `Source files > 500 lines: 0` (`maxFileLines: 499`).
+- [x] Verified Tier B via independent position-swapped Blind Multimodal Judges (`Model: "flash"`):
+  - **Round 1** (`hyp_009` vs `hyp_010`): `WINNER_BUILD_B` (`4.335` vs `3.660`, `+0.675`, `diegetic_clarity: 4.5 vs 3.6`, `tactile_juice: 4.2 vs 3.4`, `visual_craft: 4.4 vs 3.7`, `gameplay_depth: 4.2 vs 4.0`, `0` regressions).
+  - **Round 2** (`hyp_010` vs `hyp_009`, position swapped): `WINNER_BUILD_A` (`4.66` vs `3.81`, `+0.85`, `diegetic_clarity: 4.8 vs 3.9`, `tactile_juice: 4.6 vs 3.5`, `visual_craft: 4.7 vs 3.8`, `gameplay_depth: 4.5 vs 4.1`, `0` regressions).
 
-## Files Modified / Added in `run_009`
-- `src/threeJSAssets/environment/connect4TokenBuilder.ts` (new)
-- `src/game/minigames/minigameTypes.ts`
-- `src/game/minigames/minigameStationManager.ts`
-- `src/game/minigames/conchMelody3D.ts`
-- `src/game/minigames/shellShuffle3D.ts`
-- `src/game/minigames/connect4Game3D.ts`
-- `src/game/minigames/volleyballVfx.ts`
-- `src/game/minigames/beachVolleyball3D.ts`
-- `src/game/scene/hoverIndicator.ts`
-- `src/game/scene/sandEffectsController.ts`
-- `src/game/scene/islandRuntimeController.ts`
-- `src/game/scene/sceneBootstrap.ts`
-- `src/game/scene/sceneLoopHelpers.ts`
-- `src/game/scene/beachScene3D.ts`
-- `src/game/scene/tactileJuice.test.ts` (new)
-- `src/App.tsx`
-- `metrics/baseline.json` & `metrics/history.jsonl`
-- `evolution/ledger.jsonl`, `evolution/state_digest.json`, `evolution/session_handoff.md`
+## Pause Blocker (Concurrent Working-Tree Edits at `12:40–12:42 PM`)
+- While preparing `scorecard:promote`, concurrent edits landed in the shared working tree on 6 First-Person movement/camera files:
+  - `src/game/__tests__/fpMovementPhysics.test.ts` (`12:40:10 PM`)
+  - `src/game/fpMovementPhysics.ts` (`12:41:34 PM`, split into `src/game/fpCameraPoseHelpers.ts` at `12:41:41 PM` preserving all exports; all `12` tests in `fpMovementPhysics.test.ts` pass)
+  - `src/threeJSAssets/characters/taboon/taboonFpBodyBuilder.ts`, `src/game/scene/fpViewmodelRig.ts`, `src/game/scene/fpInputController.ts`, `src/game/scene/firstPersonCatController.ts` (`12:42:07 PM`)
+- Current working tree failures caused by those concurrent FP changes (untouched to avoid overwriting parallel work):
+  - `src/game/scene/firstPersonCatController.ts` is `522` lines (`> 500` LOC cap).
+  - `npx vitest run src/game/__tests__/inputAndLifecycle.test.ts` fails 1 of 4 tests at line 99 (`expected 74 to be 68` on `camera.fov`; near also changed from `0.06` to `0.04`).
+- Note: `metrics/baseline.json` and `metrics/history.jsonl` were restored via `git checkout -- metrics/baseline.json metrics/history.jsonl`.
 
-## Next Immediate Step (for `run_010`)
-- **Primary Pillar Target:** `diegetic_clarity` (`banditScore: 0.578`, weight `0.25`; ahead of `gameplay_depth` weight `0.20` and both `visual_craft`/`tactile_juice` at `0.726`).
-- **Judge Follow-Up Candidates for `diegetic_clarity` (`run_010`):**
-  1. Connect-4 `targetSlotRing` looks close to a halo around row 0 when col 4 holds 1 piece (`mg_connect4_sunny.png`) — add a faint dashed/translucent vertical column guide line or subtle center crosshair dot inside `targetSlotRing` so empty destination row vs. occupied piece below reads unmistakably.
-  2. Trim `board_starlight.png` draw calls from `114` back to `<= 113` (`north_star.md` idle board target) and verify input latency (`inputLatencyP95Ms` pre-warming Web Audio / first-click overhead if applicable).
-  3. **Mandatory Cadence Gate:** `mergesSinceDeepPlaythrough` is now `2 / 3` — `run_010` MUST run `npm run evolution:deep-playthrough` across all 7 stations (`>= 7` passed, `0` console/page errors) before ratcheting!
+## Next Immediate Step (to Complete `run_010` Ratchet)
+1. Either finish/reconcile the concurrent FP edits (`firstPersonCatController.ts` <= 500 LOC, `inputAndLifecycle.test.ts` updated for new FOV/near, re-verify + eval), **or** verify/promote `hyp_010` cleanly from an isolated index/worktree excluding the concurrent FP files.
+2. Once `npm run verify && npm run scorecard:promote -- --label hyp_010` passes cleanly with `filesOver500Lines: 0`:
+   - Append `hyp_010` entry to `evolution/ledger.jsonl`
+   - Update `evolution/state_digest.json` (`acceptedCount: 10`, update `diegetic_clarity` banditScore, reset `mergesSinceDeepPlaythrough: 0` and set `lastDeepPlaythroughSha`)
+   - Commit on `main` (`--author="Vithuran Sadagopan <vithuran.sada@gmail.com>"`, semver commit message) leaving untracked `claws-in-the-sand-cover.png` untouched
+   - Transition `evolution/runtime_status.json` to `COMPLETED` / `RATCHET` via `scripts/evolution_trace.ts` and reset `evolution/session_handoff.md` to `IDLE` (`0 / 3`).
