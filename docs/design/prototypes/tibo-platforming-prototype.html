@@ -235,38 +235,43 @@
       },
       shrine: {
         name: 'Course B: Hidden Cliffside Beach Shrine',
-        worldWidth: 17.5,
-        waterY: -0.25,
-        goalX: 15.6,
+        worldWidth: 17.8,
+        waterY: -0.18,
+        goalX: 16.0,
         goalY: 1.75,
         spawn: { x: 0.8, y: 0.0 },
         platforms: [
-          { x1: 0.0, x2: 5.5, y1: 0.0, y2: 0.0, kind: 'sand', label: 'Hidden Cove Entrance', checkpoint: true },
-          { x1: 5.5, x2: 6.7, y1: 0.36, y2: 0.36, kind: 'stone', label: 'Boulder Step 1 (+0.36m)' },
-          { x1: 7.0, x2: 8.3, y1: 0.78, y2: 0.78, kind: 'stone', label: 'Mossy Ledge 2 (+0.42m)', checkpoint: true },
-          { x1: 8.6, x2: 10.6, y1: 1.22, y2: 1.22, kind: 'stone', label: 'Cliff Launch Pad (+0.44m)', checkpoint: true },
-          { x1: 12.65, x2: 14.0, y1: 1.48, y2: 1.48, kind: 'stone', label: 'Sea-Stack Overlook (2.05m Pounce!)' },
-          { x1: 14.0, x2: 17.2, y1: 1.75, y2: 1.75, kind: 'shrine', label: 'Hidden Shrine Terrace' },
+          { x1: 0.0, x2: 5.55, y1: 0.0, y2: 0.0, kind: 'sand', label: 'Hidden Cove Entrance', checkpoint: true },
+          { x1: 5.4, x2: 6.85, y1: 0.38, y2: 0.38, kind: 'stone', solid: true, label: 'Boulder Step 1 (+0.38m)' },
+          { x1: 6.95, x2: 8.45, y1: 0.78, y2: 0.78, kind: 'stone', solid: true, label: 'Mossy Ledge 2 (+0.40m)', checkpoint: true },
+          { x1: 8.55, x2: 10.7, y1: 1.20, y2: 1.20, kind: 'stone', solid: true, label: 'Cliff Launch Pad (+0.42m)', checkpoint: true },
+          { x1: 12.5, x2: 14.3, y1: 1.40, y2: 1.40, kind: 'stone', solid: true, label: 'Sea-Stack Overlook (1.80m Pounce!)' },
+          { x1: 14.3, x2: 17.5, y1: 1.75, y2: 1.75, kind: 'shrine', solid: true, label: 'Hidden Shrine Terrace (+0.35m)' },
         ],
         ceilings: [
-          { x1: 2.3, x2: 4.2, bottomY: 0.34, topY: 1.15, label: '0.34m Driftwood Crawl Arch [C]' },
+          { x1: 2.2, x2: 4.0, bottomY: 0.34, topY: 1.12, label: '0.34m Driftwood Crawl Arch [C]' },
         ],
         beats: [
           { title: '1. Stalk Under Driftwood (0.34m)', desc: 'Inspired by GoPro under-table/bush creeping (04:28). Standing 0.42m bumps; [C] Stalk 0.25m glides right through.' },
-          { title: '2. Stepped Sandstone Scramble', desc: 'Rhythmic feline wall-hops (+0.36m -> +0.42m -> +0.44m) with forgiving 0.20m paw-mantle grab.' },
-          { title: '3. Sea-Stack Power Pounce (2.05m)', desc: 'Wide +0.26m upward chasm! Coil [Hold C + Hold Space] and release to arc across the sunlit gap.' },
-          { title: '4. Elevated Shrine Overlook', desc: 'Arrive 1.75m above the cove with a panoramic vista of Buster, Sandcastle, and Ocean Pier below.' },
+          { title: '2. Stepped Sandstone Scramble', desc: 'Solid cat-scale sandstone steps (+0.38m -> +0.40m -> +0.42m) with forgiving 0.20m paw-mantle grab.' },
+          { title: '3. Sea-Stack Power Pounce (1.80m)', desc: 'Jumpable ~3.3 cat-length sunlit tide-cleft (+0.20m rise). Coil [Hold C + Hold Space] to land cleanly on the overlook.' },
+          { title: '4. Elevated Shrine Overlook', desc: 'Final +0.35m hop onto the +1.75m Cat-Ear Shrine terrace overlooking Grand Sandcastle, Buster, and the Broken Pier.' },
         ],
         demoScript: [
           { x: 0, right: true },
-          { x: 1.6, right: true, crouch: true },
-          { x: 4.5, right: true, crouch: false },
-          { x: 5.1, right: true, jump: true },
-          { x: 6.45, right: true, jump: true },
-          { x: 8.05, right: true, jump: true },
-          { x: 10.15, crouch: true, chargePounce: true },
-          { x: 13.75, right: true, jump: true },
-          { x: 15.2, stop: true },
+          { x: 1.5, right: true, crouch: true },
+          { x: 4.25, right: true, crouch: false },
+          { x: 4.95, right: true, jump: true },
+          { x: 5.7, right: true },
+          { x: 6.35, right: true, jump: true },
+          { x: 7.2, right: true },
+          { x: 7.95, right: true, jump: true },
+          { x: 8.9, right: true },
+          { x: 10.25, crouch: true, chargePounce: true },
+          { x: 12.45, right: true, crouch: false },
+          { x: 13.75, right: true, jump: true, crouch: false },
+          { x: 14.5, right: true, crouch: false },
+          { x: 15.7, stop: true },
         ],
       },
     };
@@ -365,8 +370,10 @@
         if (step.stop) {
           demoActive = false;
         } else if (step.chargePounce) {
-          crouchDesired = true;
-          crouchToggled = true;
+          if (cat.grounded) {
+            crouchDesired = true;
+            crouchToggled = true;
+          }
           if (!cat.charging && cat.grounded) {
             spPress = true; spHeld = true; demoChargeTimer = 0;
           } else if (cat.charging) {
@@ -431,11 +438,32 @@
 
       const nextX = Math.max(0.25, Math.min(c.worldWidth - 0.3, cat.x + (cat.vx + cat.pounceVx) * dt));
       const ceilHit = isCeilingBlocked(nextX, cat.y + catHeight);
+      let solidWallHit = false;
+      for (const p of c.platforms) {
+        if (!p.solid) continue;
+        const py = platformYAt(p, p.x1, simTime);
+        if (cat.y < py - 0.16) {
+          if (cat.x <= p.x1 - 0.14 && nextX > p.x1 - 0.16) {
+            cat.x = p.x1 - 0.16;
+            cat.vx = 0;
+            cat.pounceVx = 0;
+            solidWallHit = true;
+            break;
+          }
+          if (cat.x >= p.x2 + 0.14 && nextX < p.x2 + 0.16) {
+            cat.x = p.x2 + 0.16;
+            cat.vx = 0;
+            cat.pounceVx = 0;
+            solidWallHit = true;
+            break;
+          }
+        }
+      }
       if (ceilHit) {
         cat.vx = 0; cat.pounceVx = 0;
         splashBanner = 'Too tall! Press [C] to Stalk low under the driftwood arch';
         splashTimer = 1.6;
-      } else {
+      } else if (!solidWallHit) {
         cat.x = nextX;
       }
 
