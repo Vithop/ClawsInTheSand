@@ -3,6 +3,7 @@ import { soundManager } from '../../audio/soundEffects';
 import { getIslandSurfaceHeight } from '../../threeJSAssets/environment/islandLandmarks';
 import {
   DEFAULT_FP_MOVEMENT_CONFIG,
+  computeFpGaitCameraOffsets,
   computeFpPostureSnapshot,
   createInitialFpMovementState,
   isSameFpPosture,
@@ -32,18 +33,16 @@ export interface FirstPersonCatOptions {
   onPostureChange?: (posture: FpPostureState | null) => void;
 }
 
-const CAT_RADIUS = 0.24;
+const CAT_RADIUS = 0.22;
 const PAW_STEP_DIST = 0.42;
-const ISLAND_MIN_X = -21.5;
-const ISLAND_MAX_X = 21.5;
-const ISLAND_MIN_Z = -6.4;
-const ISLAND_MAX_Z = 16.5;
+const ISLAND_BOUNDS = { minX: -21.5, maxX: 21.5, minZ: -6.4, maxZ: 16.5 } as const;
 const SHALLOW_WATER_Z = -2.35;
-const FP_CAMERA_NEAR = 0.06;
+const FP_CAMERA_NEAR = 0.04;
 
 /**
- * Orchestrates Taboon's first-person beach exploration by composing DOM inputs,
- * pure feline movement physics, pooled sand decals, and the viewmodel/body rig.
+ * Orchestrates Taboon's (Tibo's) first-person beach exploration at authentic cat head/eye height:
+ * composes DOM inputs, pure feline movement & head-stabilized camera physics, pooled sand decals,
+ * and the unified world-grounded 4-legged cat body rig.
  */
 export class FirstPersonCatController {
   private readonly camera: THREE.PerspectiveCamera;
@@ -73,6 +72,10 @@ export class FirstPersonCatController {
   private scratchPendingStrike = false;
   private swipeRecoilTimer = 0;
   private reducedMotion = false;
+  private prevYaw = 0;
+  private activeCameraRoll = 0;
+  private activeCameraPitchOffset = 0;
+  private activeLateralSway = 0;
 
   private readonly _colliderPos = new THREE.Vector3();
   private readonly _forward = new THREE.Vector3();
@@ -108,22 +111,22 @@ export class FirstPersonCatController {
   private executeScratchStrike(): void {
     const yaw = this.input.yaw;
     const targetX = THREE.MathUtils.clamp(
-      this.position.x - Math.sin(yaw) * 0.78,
-      ISLAND_MIN_X,
-      ISLAND_MAX_X
+      this.position.x - Math.sin(yaw) * 0.68,
+      ISLAND_BOUNDS.minX,
+      ISLAND_BOUNDS.maxX
     );
     const targetZ = THREE.MathUtils.clamp(
-      this.position.z - Math.cos(yaw) * 0.78,
-      ISLAND_MIN_Z,
-      ISLAND_MAX_Z
+      this.position.z - Math.cos(yaw) * 0.68,
+      ISLAND_BOUNDS.minZ,
+      ISLAND_BOUNDS.maxZ
     );
     this.decals.stamp(targetX, targetZ, yaw - 0.16, true);
     const surfaceY = getIslandSurfaceHeight(targetX, targetZ);
 
-    for (const sideOffset of [-0.07, 0.07] as const) {
+    for (const sideOffset of [-0.06, 0.06] as const) {
       this._emitPos.set(
         targetX + Math.cos(yaw) * sideOffset,
-        surfaceY + 0.05,
+        surfaceY + 0.045,
         targetZ - Math.sin(yaw) * sideOffset
       );
       this._emitDir
@@ -136,29 +139,7 @@ export class FirstPersonCatController {
       this.onScratchEmit?.(this._emitPos, this._emitDir);
     }
 
-    if (!this.reducedMotion) {
-      this.swipeRecoilTimer = 0.18;
-    }
-  }
-
-  private stampLandingPawScuffs(): void {
-    const yaw = this.input.yaw;
-    const fwdX = -Math.sin(yaw) * 0.16;
-    const fwdZ = -Math.cos(yaw) * 0.16;
-    for (const side of [-1, 1] as const) {
-      const lateral = side * 0.13;
-      const px = THREE.MathUtils.clamp(
-        this.position.x + Math.cos(yaw) * lateral + fwdX,
-        ISLAND_MIN_X,
-        ISLAND_MAX_X
-      );
-      const pz = THREE.MathUtils.clamp(
-        this.position.z - Math.sin(yaw) * lateral + fwdZ,
-        ISLAND_MIN_Z,
-        ISLAND_MAX_Z
-      );
-      this.decals.stamp(px, pz, yaw, false);
-    }
+    if (!this.reducedMotion) this.swipeRecoilTimer = 0.18;
   }
 
   private emitTwinSandPuffs(upwardBoost: number, backwardBias: number): void {
@@ -166,10 +147,12 @@ export class FirstPersonCatController {
     const yaw = this.input.yaw;
     const groundY = getIslandSurfaceHeight(this.position.x, this.position.z);
     for (const side of [-1, 1] as const) {
-      const lateral = side * 0.14;
-      const px = this.position.x + Math.cos(yaw) * lateral + Math.sin(yaw) * backwardBias;
-      const pz = this.position.z - Math.sin(yaw) * lateral + Math.cos(yaw) * backwardBias;
-      this._emitPos.set(px, groundY + 0.04, pz);
+      const lateral = side * 0.12;
+      this._emitPos.set(
+        this.position.x + Math.cos(yaw) * lateral + Math.sin(yaw) * backwardBias,
+        groundY + 0.035,
+        this.position.z - Math.sin(yaw) * lateral + Math.cos(yaw) * backwardBias
+      );
       this._emitDir
         .set(
           Math.cos(yaw) * side * 0.45 + Math.sin(yaw) * 0.5,
@@ -206,8 +189,12 @@ export class FirstPersonCatController {
       this.position.set(0, DEFAULT_FP_MOVEMENT_CONFIG.standingEyeHeight, 1.06);
       this.walkCycle = 0;
       this.stepAccumDist = 0;
-      this.input.resetPose(0, -0.06);
+      this.input.resetPose(0, -0.07);
     }
+    this.prevYaw = this.input.yaw;
+    this.activeCameraRoll = 0;
+    this.activeCameraPitchOffset = 0;
+    this.activeLateralSway = 0;
     this.hasActivatedOnce = true;
 
     this.viewmodel.reset();
@@ -222,6 +209,9 @@ export class FirstPersonCatController {
     this.scratchTimer = 0;
     this.scratchPendingStrike = false;
     this.swipeRecoilTimer = 0;
+    this.activeCameraRoll = 0;
+    this.activeCameraPitchOffset = 0;
+    this.activeLateralSway = 0;
     this.input.consumeCrouchToggle();
     this.input.clearTransientInputs(true);
     this.viewmodel.reset();
@@ -236,6 +226,27 @@ export class FirstPersonCatController {
   public isActive(): boolean {
     return this.active;
   }
+  public setViewmodelVisible(visible: boolean): void {
+    this.viewmodel.setVisible(this.active && visible);
+  }
+  public getPosition(out = new THREE.Vector3()): THREE.Vector3 {
+    return out.copy(this.position);
+  }
+  public getYawPitch(): { yaw: number; pitch: number } {
+    return { yaw: this.input.yaw, pitch: this.input.pitch };
+  }
+  public setVirtualMove(moveRight: number, moveForward: number): void {
+    this.input.setVirtualMove(moveRight, moveForward);
+  }
+  public setVirtualJump(held: boolean): void {
+    this.input.setVirtualJump(held);
+  }
+  public toggleCrouch(): void {
+    this.input.toggleCrouch();
+  }
+  public applyLookDelta(deltaYaw: number, deltaPitch: number): void {
+    this.input.applyLookDelta(deltaYaw, deltaPitch);
+  }
 
   public setInputPaused(paused: boolean): void {
     this.inputPaused = paused;
@@ -243,6 +254,8 @@ export class FirstPersonCatController {
       this.scratchTimer = 0;
       this.scratchPendingStrike = false;
       this.swipeRecoilTimer = 0;
+      this.physics.velX = 0;
+      this.physics.velZ = 0;
       this.input.clearTransientInputs(true);
     }
   }
@@ -251,35 +264,10 @@ export class FirstPersonCatController {
     this.reducedMotion = reduced;
     if (reduced) {
       this.swipeRecoilTimer = 0;
+      this.activeCameraRoll = 0;
+      this.activeCameraPitchOffset = 0;
+      this.activeLateralSway = 0;
     }
-  }
-
-  public setViewmodelVisible(visible: boolean): void {
-    this.viewmodel.setVisible(this.active && visible);
-  }
-
-  public getPosition(out = new THREE.Vector3()): THREE.Vector3 {
-    return out.copy(this.position);
-  }
-
-  public getYawPitch(): { yaw: number; pitch: number } {
-    return { yaw: this.input.yaw, pitch: this.input.pitch };
-  }
-
-  public setVirtualMove(moveRight: number, moveForward: number): void {
-    this.input.setVirtualMove(moveRight, moveForward);
-  }
-
-  public setVirtualJump(held: boolean): void {
-    this.input.setVirtualJump(held);
-  }
-
-  public toggleCrouch(): void {
-    this.input.toggleCrouch();
-  }
-
-  public applyLookDelta(deltaYaw: number, deltaPitch: number): void {
-    this.input.applyLookDelta(deltaYaw, deltaPitch);
   }
 
   public update(dt: number, totalTime: number): void {
@@ -288,12 +276,19 @@ export class FirstPersonCatController {
 
     if (!this.active || this.inputPaused) return;
 
+    const frame = this.input.sampleFrame(clampedDt);
     const yaw = this.input.yaw;
     const pitch = this.input.pitch;
+    const yawDelta = yaw - this.prevYaw;
+    this.prevYaw = yaw;
+
     this._forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
     this._right.set(Math.cos(yaw), 0, -Math.sin(yaw));
 
-    const frame = this.input.sampleFrame(clampedDt);
+    this._moveDir.set(0, 0, 0);
+    if (frame.moveForward !== 0) this._moveDir.addScaledVector(this._forward, frame.moveForward);
+    if (frame.moveRight !== 0) this._moveDir.addScaledVector(this._right, frame.moveRight);
+
     const isWading = this.position.z < SHALLOW_WATER_Z;
     const preGroundY = getIslandSurfaceHeight(this.position.x, this.position.z);
 
@@ -308,6 +303,10 @@ export class FirstPersonCatController {
       spaceJustReleased: frame.spaceJustReleased,
       sprinting: frame.sprinting,
       isWading,
+      moveInputX: this._moveDir.x,
+      moveInputZ: this._moveDir.z,
+      yawDelta,
+      strafeInput: frame.moveRight,
     });
 
     if (step.consumedCrouchToggle) {
@@ -324,7 +323,7 @@ export class FirstPersonCatController {
       soundManager.playSandLand(step.landingImpactStrength);
       this.emitTwinSandPuffs(0.55 + step.landingImpactStrength * 0.35, 0.04);
       if (step.landingImpactStrength > 0.35) {
-        this.stampLandingPawScuffs();
+        this.decals.stampLandingScuffs(this.position.x, this.position.z, yaw, ISLAND_BOUNDS);
       }
     }
 
@@ -340,26 +339,10 @@ export class FirstPersonCatController {
       this.swipeRecoilTimer = Math.max(0, this.swipeRecoilTimer - clampedDt);
     }
 
-    this._moveDir.set(0, 0, 0);
-    if (frame.moveForward !== 0) this._moveDir.addScaledVector(this._forward, frame.moveForward);
-    if (frame.moveRight !== 0) this._moveDir.addScaledVector(this._right, frame.moveRight);
-
-    const inputMagSq = this._moveDir.lengthSq();
-    const isInputMoving = inputMagSq > 0.001;
-    let stepX = step.pounceStepX;
-    let stepZ = step.pounceStepZ;
-    if (isInputMoving) {
-      const analogScale = Math.min(1, Math.sqrt(inputMagSq));
-      this._moveDir.normalize();
-      const speed = step.moveSpeed * step.airControlFactor * analogScale;
-      stepX += this._moveDir.x * speed * clampedDt;
-      stepZ += this._moveDir.z * speed * clampedDt;
-    }
-
-    const movedHoriz = Math.abs(stepX) + Math.abs(stepZ) > 1e-6;
+    const movedHoriz = Math.abs(step.stepX) + Math.abs(step.stepZ) > 1e-6;
     if (movedHoriz) {
-      this.position.x += stepX;
-      this.position.z += stepZ;
+      this.position.x += step.stepX;
+      this.position.z += step.stepZ;
     }
 
     const groundY = getIslandSurfaceHeight(this.position.x, this.position.z);
@@ -368,25 +351,36 @@ export class FirstPersonCatController {
       this.resolveObstaclesAndBounds(feetClearance);
     }
 
-    const isWalkingOnGround = isInputMoving && this.physics.grounded;
+    const speedRatio = THREE.MathUtils.clamp(
+      step.horizSpeed / DEFAULT_FP_MOVEMENT_CONFIG.walkSpeed,
+      0,
+      1.35
+    );
+    const isWalkingOnGround = step.horizSpeed > 0.12 && this.physics.grounded;
     if (isWalkingOnGround) {
-      this.stepFootprints(clampedDt, Math.hypot(stepX, stepZ), frame.sprinting);
+      this.stepFootprints(clampedDt, Math.hypot(step.stepX, step.stepZ), frame.sprinting);
     }
 
-    const bobMultiplier = this.reducedMotion ? 0 : 1 - this.physics.crouchBlend * 0.55;
-    const waterWaveBob =
-      !this.reducedMotion && this.physics.grounded && this.position.z < SHALLOW_WATER_Z
-        ? Math.sin(totalTime * 2.4 + this.position.x * 0.4) * 0.025
-        : 0;
-    const walkBob = isWalkingOnGround
-      ? Math.sin(this.walkCycle * 2) * 0.018 * bobMultiplier
-      : this.physics.grounded
-        ? Math.sin(totalTime * 2.2) * 0.004 * bobMultiplier
-        : 0;
-    const swipeDip =
-      this.swipeRecoilTimer > 0 ? -Math.sin((this.swipeRecoilTimer / 0.18) * Math.PI) * 0.018 : 0;
+    const gaitOffsets = this.reducedMotion
+      ? { verticalBob: 0, lateralSway: 0, gaitRoll: 0 }
+      : computeFpGaitCameraOffsets({
+          walkCycle: this.walkCycle,
+          totalTime,
+          speedRatio,
+          sprintBlend: step.sprintBlend,
+          crouchBlend: this.physics.crouchBlend,
+          grounded: this.physics.grounded,
+          isWading: this.position.z < SHALLOW_WATER_Z,
+          playerX: this.position.x,
+        });
 
-    this.position.y = this.physics.feetY + step.eyeHeight + walkBob + waterWaveBob + swipeDip;
+    const swipeDip =
+      this.swipeRecoilTimer > 0 ? -Math.sin((this.swipeRecoilTimer / 0.18) * Math.PI) * 0.015 : 0;
+
+    this.position.y = this.physics.feetY + step.eyeHeight + gaitOffsets.verticalBob + swipeDip;
+    this.activeLateralSway = gaitOffsets.lateralSway;
+    this.activeCameraRoll = this.reducedMotion ? 0 : step.cameraBankRoll + gaitOffsets.gaitRoll;
+    this.activeCameraPitchOffset = this.reducedMotion ? 0 : step.cameraPitchOffset;
 
     if (Math.abs(this.camera.fov - step.targetFov) > 0.04) {
       this.camera.fov = THREE.MathUtils.lerp(
@@ -404,6 +398,8 @@ export class FirstPersonCatController {
       dt: clampedDt,
       totalTime,
       isMoving: isWalkingOnGround,
+      speedRatio,
+      sprintBlend: step.sprintBlend,
       walkCycle: this.walkCycle,
       playerX: this.position.x,
       cameraY: this.position.y,
@@ -437,13 +433,21 @@ export class FirstPersonCatController {
         this.position.z += dz * push;
       }
     }
-    this.position.x = THREE.MathUtils.clamp(this.position.x, ISLAND_MIN_X, ISLAND_MAX_X);
-    this.position.z = THREE.MathUtils.clamp(this.position.z, ISLAND_MIN_Z, ISLAND_MAX_Z);
+    this.position.x = THREE.MathUtils.clamp(
+      this.position.x,
+      ISLAND_BOUNDS.minX,
+      ISLAND_BOUNDS.maxX
+    );
+    this.position.z = THREE.MathUtils.clamp(
+      this.position.z,
+      ISLAND_BOUNDS.minZ,
+      ISLAND_BOUNDS.maxZ
+    );
   }
 
   private stepFootprints(dt: number, horizDist: number, sprinting: boolean): void {
     const isStalking = this.physics.crouchBlend > 0.55;
-    const cycleRate = isStalking ? 7.2 : sprinting ? 14 : 10;
+    const cycleRate = isStalking ? 7.2 : sprinting ? 14.5 : 10.2;
     this.walkCycle += dt * cycleRate;
     this.stepAccumDist += horizDist;
 
@@ -451,7 +455,7 @@ export class FirstPersonCatController {
     if (this.stepAccumDist >= PAW_STEP_DIST && !isStalking) {
       this.stepAccumDist = 0;
       const yaw = this.input.yaw;
-      const lateral = (this.stepLeftNext ? -1 : 1) * 0.09;
+      const lateral = (this.stepLeftNext ? -1 : 1) * 0.085;
       this.stepLeftNext = !this.stepLeftNext;
       const px = this.position.x + Math.cos(yaw) * lateral;
       const pz = this.position.z - Math.sin(yaw) * lateral;
@@ -468,12 +472,22 @@ export class FirstPersonCatController {
   }
 
   private syncCamera(): void {
-    this.camera.position.copy(this.position);
+    const yaw = this.input.yaw;
+    this.camera.position.set(
+      this.position.x + Math.cos(yaw) * this.activeLateralSway,
+      this.position.y,
+      this.position.z - Math.sin(yaw) * this.activeLateralSway
+    );
     const swipePitch =
       this.swipeRecoilTimer > 0 ? -Math.sin((this.swipeRecoilTimer / 0.18) * Math.PI) * 0.022 : 0;
     const swipeRoll =
-      this.swipeRecoilTimer > 0 ? Math.sin((this.swipeRecoilTimer / 0.18) * Math.PI) * 0.028 : 0;
-    this._euler.set(this.input.pitch + swipePitch, this.input.yaw, swipeRoll, 'YXZ');
+      this.swipeRecoilTimer > 0 ? Math.sin((this.swipeRecoilTimer / 0.18) * Math.PI) * 0.026 : 0;
+    this._euler.set(
+      this.input.pitch + this.activeCameraPitchOffset + swipePitch,
+      yaw,
+      this.activeCameraRoll + swipeRoll,
+      'YXZ'
+    );
     this.camera.quaternion.setFromEuler(this._euler);
   }
 

@@ -18,8 +18,8 @@ export interface FpInputControllerOptions {
   onPrimaryClick: () => void;
 }
 
-const MIN_PITCH_RAD = -1.18;
-const MAX_PITCH_RAD = 0.75;
+const MIN_PITCH_RAD = -1.22;
+const MAX_PITCH_RAD = 0.88;
 const LOOK_SENSITIVITY = 0.0024;
 const GAMEPAD_DEADZONE = 0.16;
 const GAMEPAD_LOOK_SPEED = 2.4;
@@ -43,7 +43,7 @@ export class FpInputController {
   private readonly onPrimaryClick: () => void;
 
   public yaw = 0;
-  public pitch = -0.06;
+  public pitch = -0.07;
 
   private readonly keys = new Set<string>();
   private crouchToggled = false;
@@ -141,6 +141,9 @@ export class FpInputController {
   private readonly onPointerMove = (e: PointerEvent) => {
     if (!this.isActive() || this.isPaused()) return;
     if (document.pointerLockElement === this.domElement) {
+      if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) {
+        this.dragMoved = true;
+      }
       this.yaw -= e.movementX * LOOK_SENSITIVITY;
       this.pitch = THREE.MathUtils.clamp(
         this.pitch - e.movementY * LOOK_SENSITIVITY,
@@ -321,7 +324,7 @@ export class FpInputController {
     return frame;
   }
 
-  public resetPose(yaw = 0, pitch = -0.06): void {
+  public resetPose(yaw = 0, pitch = -0.07): void {
     this.yaw = yaw;
     this.pitch = pitch;
     this.crouchToggled = false;

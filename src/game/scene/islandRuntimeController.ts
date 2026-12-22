@@ -10,6 +10,7 @@ import {
   findNearestInteractable,
 } from './islandInteractionManager';
 import { type ObstacleCollider } from './firstPersonCatController';
+import { DEFAULT_FP_MOVEMENT_CONFIG } from '../fpMovementPhysics';
 import { MinigameStationManager } from '../minigames/minigameStationManager';
 import { type MinigameHudState } from '../minigames/minigameTypes';
 import { type RealmId, type WorldProgressState } from '../worldProgress';
@@ -91,7 +92,11 @@ export class IslandRuntimeController {
       );
       this.glideCameraTo(
         camera,
-        { position: pos, lookAt: pos.clone().addScaledVector(lookDir, 3), fov: 68 },
+        {
+          position: pos,
+          lookAt: pos.clone().addScaledVector(lookDir, 3),
+          fov: DEFAULT_FP_MOVEMENT_CONFIG.standingFov,
+        },
         0.45,
         () => fpCat.setInputPaused(false)
       );

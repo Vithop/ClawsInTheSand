@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_FP_MOVEMENT_CONFIG,
+  computeFpGaitCameraOffsets,
   computeFpPostureSnapshot,
   computeLookDownTailWag,
   computeViewmodelGroundLift,
@@ -267,9 +268,59 @@ describe('fpMovementPhysics', () => {
       if (state.landingDip < minDip) minDip = state.landingDip;
     }
 
-    expect(minDip).toBeLessThan(-0.045);
-    expect(minDip).toBeGreaterThan(-0.07);
+    expect(minDip).toBeLessThan(-0.04);
+    expect(minDip).toBeGreaterThan(-0.065);
     expect(Math.abs(state.landingDip)).toBeLessThan(0.002);
+  });
+
+  it('applies authentic cat eye height (0.38m walk / 0.34m sprint / 0.22m stalk), glide inertia, and head-stabilized banking', () => {
+    const state = createInitialFpMovementState(0);
+    // Standing rest starts at 0.38m eye height and 74 deg FOV
+    const idle = stepFpMovement(state, baseInput({ dt: 1 / 60 }));
+    expect(idle.eyeHeight).toBeCloseTo(0.38, 3);
+    expect(idle.targetFov).toBeCloseTo(74, 1);
+
+    // Sprinting accelerates smoothly (glide inertia) and lowers head height toward 0.34m with 78 deg FOV
+    let sprintRes = idle;
+    for (let i = 0; i < 45; i++) {
+      sprintRes = stepFpMovement(
+        state,
+        baseInput({
+          dt: 1 / 60,
+          sprinting: true,
+          moveInputX: 0,
+          moveInputZ: -1,
+          yawDelta: 0.04,
+          strafeInput: -1,
+        })
+      );
+    }
+    expect(sprintRes.horizSpeed).toBeGreaterThan(4.9);
+    expect(sprintRes.eyeHeight).toBeLessThan(0.355);
+    expect(sprintRes.eyeHeight).toBeGreaterThan(0.335);
+    expect(sprintRes.targetFov).toBeGreaterThan(77.2);
+    expect(Math.abs(sprintRes.cameraBankRoll)).toBeGreaterThan(0.015);
+    expect(Math.abs(sprintRes.cameraBankRoll)).toBeLessThanOrEqual(0.045);
+
+    // Releasing movement glides cleanly to a stop rather than teleport-halting in 1 frame
+    const decel1 = stepFpMovement(state, baseInput({ dt: 1 / 60 }));
+    expect(decel1.horizSpeed).toBeGreaterThan(2.0);
+    expect(decel1.horizSpeed).toBeLessThan(sprintRes.horizSpeed);
+
+    // Neck-stabilized gait offsets stay low-bounce with figure-8 sway and subtle stride roll
+    const gait = computeFpGaitCameraOffsets({
+      walkCycle: Math.PI / 2,
+      totalTime: 1.0,
+      speedRatio: 1,
+      sprintBlend: 0,
+      crouchBlend: 0,
+      grounded: true,
+      isWading: false,
+      playerX: 0,
+    });
+    expect(Math.abs(gait.verticalBob)).toBeLessThan(0.015);
+    expect(gait.lateralSway).toBeCloseTo(0.01, 3);
+    expect(gait.gaitRoll).toBeCloseTo(0.012, 3);
   });
 
   it('produces discrete, quantized HUD posture snapshots and detects equality cleanly', () => {

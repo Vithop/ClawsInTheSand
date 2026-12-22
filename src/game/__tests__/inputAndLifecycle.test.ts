@@ -96,8 +96,8 @@ describe('FirstPersonCatController unconditional teardown lifecycle', () => {
 
     controller.activate();
     expect(controller.isActive()).toBe(true);
-    expect(camera.fov).toBe(68);
-    expect(camera.near).toBeCloseTo(0.06, 5);
+    expect(camera.fov).toBe(74);
+    expect(camera.near).toBeCloseTo(0.04, 5);
     expect(rigSetVisibleSpy).toHaveBeenLastCalledWith(true);
 
     // Simulate React pausing FP input before switching cameraMode to 'menu' (Esc Pause Menu)

@@ -1,7 +1,9 @@
 /**
- * Pure, WebGL-free first-person feline movement physics for Taboon:
- * vertical jump integration, coyote time, jump input buffering,
- * smooth crouch/stalk posture scaling, charged pounce arc, and landing impact spring.
+ * Pure, WebGL-free first-person feline movement physics for Taboon (Tibo):
+ * authentic cat eye height (0.38m standing / 0.34m sprint / 0.22m stalk),
+ * silky feline acceleration/deceleration glide, vertical jump integration,
+ * coyote time, jump input buffering, charged pounce arc, head-stabilized
+ * gait/turn banking roll, and jump/landing pitch choreography.
  */
 
 export type FpPostureMode = 'standing' | 'stalking' | 'charging' | 'airborne' | 'pouncing';
@@ -15,13 +17,17 @@ export interface FpPostureState {
 
 export interface FpMovementConfig {
   standingEyeHeight: number;
+  sprintEyeHeightDrop: number;
   crouchEyeHeight: number;
   standingFov: number;
+  sprintFov: number;
   crouchFov: number;
   walkSpeed: number;
   sprintSpeed: number;
   crouchSpeed: number;
   wadeSpeedMultiplier: number;
+  accelTauSec: number;
+  decelTauSec: number;
   gravity: number;
   jumpVelocity: number;
   coyoteTimeSec: number;
@@ -40,14 +46,18 @@ export interface FpMovementConfig {
 }
 
 export const DEFAULT_FP_MOVEMENT_CONFIG: FpMovementConfig = {
-  standingEyeHeight: 0.5,
-  crouchEyeHeight: 0.31,
-  standingFov: 68,
-  crouchFov: 64,
+  standingEyeHeight: 0.38,
+  sprintEyeHeightDrop: 0.04,
+  crouchEyeHeight: 0.22,
+  standingFov: 74,
+  sprintFov: 78,
+  crouchFov: 66,
   walkSpeed: 3.6,
   sprintSpeed: 5.4,
   crouchSpeed: 1.9,
   wadeSpeedMultiplier: 0.78,
+  accelTauSec: 0.08,
+  decelTauSec: 0.11,
   gravity: -14.5,
   jumpVelocity: 4.6,
   coyoteTimeSec: 0.11,
@@ -61,7 +71,7 @@ export const DEFAULT_FP_MOVEMENT_CONFIG: FpMovementConfig = {
   pounceMaxUpVelocity: 3.6,
   pounceAirDrag: 1.8,
   pounceGroundDrag: 12.0,
-  landingDipMax: 0.06,
+  landingDipMax: 0.055,
   landingSpringOmega: 16.0,
 };
 
@@ -72,6 +82,11 @@ export interface FpMovementState {
   coyoteTimer: number;
   jumpBufferTimer: number;
   crouchBlend: number;
+  sprintBlend: number;
+  velX: number;
+  velZ: number;
+  bankRoll: number;
+  takeoffPitchKick: number;
   isChargingPounce: boolean;
   pounceCharge: number;
   pounceVelX: number;
@@ -92,6 +107,13 @@ export interface FpMovementStepInput {
   spaceJustReleased: boolean;
   sprinting: boolean;
   isWading: boolean;
+  /** Desired world-space movement vector (length 0..1) for smooth feline glide acceleration. */
+  moveInputX?: number;
+  moveInputZ?: number;
+  /** Change in camera yaw this frame (radians) for subtle turn banking. */
+  yawDelta?: number;
+  /** Signed lateral strafe input (-1 left .. +1 right) for subtle strafe banking. */
+  strafeInput?: number;
 }
 
 export interface FpMovementStepResult {
@@ -99,6 +121,12 @@ export interface FpMovementStepResult {
   targetFov: number;
   moveSpeed: number;
   airControlFactor: number;
+  stepX: number;
+  stepZ: number;
+  horizSpeed: number;
+  sprintBlend: number;
+  cameraBankRoll: number;
+  cameraPitchOffset: number;
   pounceStepX: number;
   pounceStepZ: number;
   jumped: boolean;
@@ -109,8 +137,18 @@ export interface FpMovementStepResult {
   consumedCrouchToggle: boolean;
 }
 
+export interface FpGaitCameraOffsets {
+  verticalBob: number;
+  lateralSway: number;
+  gaitRoll: number;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
 function clamp01(value: number): number {
-  return Math.max(0, Math.min(1, value));
+  return clamp(value, 0, 1);
 }
 
 function lerp(a: number, b: number, t: number): number {
@@ -125,6 +163,11 @@ export function createInitialFpMovementState(groundY = 0): FpMovementState {
     coyoteTimer: 0,
     jumpBufferTimer: 0,
     crouchBlend: 0,
+    sprintBlend: 0,
+    velX: 0,
+    velZ: 0,
+    bankRoll: 0,
+    takeoffPitchKick: 0,
     isChargingPounce: false,
     pounceCharge: 0,
     pounceVelX: 0,
@@ -137,7 +180,8 @@ export function createInitialFpMovementState(groundY = 0): FpMovementState {
 
 /**
  * Advances feline jump/gravity, coyote time, jump buffer, crouch blend,
- * charged pounce coil & launch, and critically-damped landing dip by dt seconds.
+ * smooth feline glide velocity, charged pounce coil & launch, head-stabilized
+ * banking roll, and critically-damped landing dip by dt seconds.
  */
 export function stepFpMovement(
   state: FpMovementState,
@@ -173,7 +217,6 @@ export function stepFpMovement(
 
   if (state.isChargingPounce) {
     if (!input.crouchDesired || (!state.grounded && state.coyoteTimer <= 0)) {
-      // Cancelled crouch or walked off ledge while coiling
       state.isChargingPounce = false;
       state.pounceCharge = 0;
     } else if (input.spaceJustReleased || !input.spaceHeld) {
@@ -196,15 +239,16 @@ export function stepFpMovement(
         state.coyoteTimer = 0;
         state.jumpBufferTimer = 0;
         state.isPouncing = true;
+        state.takeoffPitchKick = 0.055;
         pounced = true;
         pounceChargeUsed = charge;
       } else {
-        // Quick tap while crouched performs an agile hop out of crouch
         state.verticalVelocity = cfg.jumpVelocity;
         state.grounded = false;
         state.coyoteTimer = 0;
         state.jumpBufferTimer = 0;
         state.isPouncing = false;
+        state.takeoffPitchKick = 0.035;
         jumped = true;
       }
     } else {
@@ -223,6 +267,7 @@ export function stepFpMovement(
     state.coyoteTimer = 0;
     state.jumpBufferTimer = 0;
     state.isPouncing = false;
+    state.takeoffPitchKick = 0.035;
     jumped = true;
   }
 
@@ -231,7 +276,6 @@ export function stepFpMovement(
   if (state.grounded) {
     const drop = state.feetY - input.groundY;
     if (drop > cfg.stepDownSnap) {
-      // Walked off elevated ledge (e.g., Driftwood Pier edge) -> become airborne with coyote time
       state.grounded = false;
     } else {
       const groundLerp = 1 - Math.exp(-18 * dt);
@@ -258,7 +302,7 @@ export function stepFpMovement(
     }
   }
 
-  // 5. Critically-damped landing dip spring recovery (unconditionally stable for any dt)
+  // 5. Critically-damped landing dip spring recovery
   if (Math.abs(state.landingDip) > 1e-5 || Math.abs(state.landingDipVelocity) > 1e-5) {
     const w = cfg.landingSpringOmega;
     const exp = Math.exp(-w * dt);
@@ -283,7 +327,7 @@ export function stepFpMovement(
     state.pounceVelZ = 0;
   }
 
-  // 7. Smooth crouch blend, eye height, FOV, and horizontal movement speed
+  // 7. Smooth crouch blend, feline glide velocity, sprint posture drop, eye height & FOV
   const targetCrouch = input.crouchDesired && !consumedCrouchToggle && !state.isPouncing ? 1 : 0;
   const crouchLerp = 1 - Math.exp(-12 * dt);
   state.crouchBlend = lerp(state.crouchBlend, targetCrouch, crouchLerp);
@@ -291,31 +335,80 @@ export function stepFpMovement(
     state.crouchBlend = targetCrouch;
   }
 
-  const pounceSpeed = Math.hypot(state.pounceVelX, state.pounceVelZ);
-  const coilDip = state.isChargingPounce ? 0.045 * state.pounceCharge : 0;
-  const eyeHeight =
-    lerp(cfg.standingEyeHeight, cfg.crouchEyeHeight, state.crouchBlend) -
-    coilDip +
-    state.landingDip;
-
-  const targetFov =
-    lerp(cfg.standingFov, cfg.crouchFov, state.crouchBlend) -
-    (state.isChargingPounce ? 1.5 * state.pounceCharge : 0) +
-    Math.min(2.4, pounceSpeed * 0.3);
-
   const standOrSprint = input.sprinting ? cfg.sprintSpeed : cfg.walkSpeed;
   const baseSpeed = lerp(standOrSprint, cfg.crouchSpeed, state.crouchBlend);
   const chargeSlowdown = state.isChargingPounce ? 0.35 : 1.0;
   const wadeFactor = input.isWading ? cfg.wadeSpeedMultiplier : 1.0;
   const moveSpeed = baseSpeed * chargeSlowdown * wadeFactor;
-
   const airControlFactor = state.grounded ? 1.0 : state.isPouncing ? 0.35 : 0.85;
+
+  const rawInX = input.moveInputX ?? 0;
+  const rawInZ = input.moveInputZ ?? 0;
+  const rawInMag = Math.hypot(rawInX, rawInZ);
+  const clampedMag = Math.min(1, rawInMag);
+  const targetVelX = rawInMag > 1e-5 ? (rawInX / rawInMag) * clampedMag * moveSpeed : 0;
+  const targetVelZ = rawInMag > 1e-5 ? (rawInZ / rawInMag) * clampedMag * moveSpeed : 0;
+
+  const tau = rawInMag > 1e-3 ? cfg.accelTauSec : cfg.decelTauSec;
+  const velLerp = 1 - Math.exp(-(dt / Math.max(0.01, tau)) * airControlFactor);
+  state.velX = lerp(state.velX, targetVelX, velLerp);
+  state.velZ = lerp(state.velZ, targetVelZ, velLerp);
+  if (Math.hypot(state.velX, state.velZ) < 0.015 && rawInMag <= 1e-3) {
+    state.velX = 0;
+    state.velZ = 0;
+  }
+
+  const stepX = state.velX * dt + pounceStepX;
+  const stepZ = state.velZ * dt + pounceStepZ;
+  const horizSpeed = Math.hypot(state.velX + state.pounceVelX, state.velZ + state.pounceVelZ);
+
+  const isActiveSprint =
+    input.sprinting && state.crouchBlend < 0.3 && (rawInMag > 0.25 || horizSpeed > cfg.walkSpeed);
+  const sprintTarget = isActiveSprint ? 1 : 0;
+  state.sprintBlend = lerp(state.sprintBlend, sprintTarget, 1 - Math.exp(-8 * dt));
+  if (Math.abs(state.sprintBlend - sprintTarget) < 0.002) {
+    state.sprintBlend = sprintTarget;
+  }
+
+  const pounceSpeed = Math.hypot(state.pounceVelX, state.pounceVelZ);
+  const coilDip = state.isChargingPounce ? 0.04 * state.pounceCharge : 0;
+  const sprintDrop = cfg.sprintEyeHeightDrop * state.sprintBlend * (1 - state.crouchBlend);
+  const eyeHeight =
+    lerp(cfg.standingEyeHeight - sprintDrop, cfg.crouchEyeHeight, state.crouchBlend) -
+    coilDip +
+    state.landingDip;
+
+  const standingTargetFov = lerp(cfg.standingFov, cfg.sprintFov, state.sprintBlend);
+  const targetFov =
+    lerp(standingTargetFov, cfg.crouchFov, state.crouchBlend) -
+    (state.isChargingPounce ? 3.0 * state.pounceCharge : 0) +
+    Math.min(3.5, pounceSpeed * 0.45);
+
+  // 8. Head-stabilized turn/strafe banking roll & jump/landing pitch choreography
+  const yawRate = dt > 1e-4 ? (input.yawDelta ?? 0) / dt : 0;
+  const moveScale = clamp01(horizSpeed / Math.max(0.1, cfg.walkSpeed));
+  const turnBank = clamp(yawRate * 0.014 * (0.35 + 0.65 * moveScale), -0.036, 0.036);
+  const strafeBank = clamp(-(input.strafeInput ?? 0) * 0.018 * moveScale, -0.02, 0.02);
+  const targetBank = clamp(turnBank + strafeBank, -0.045, 0.045);
+  state.bankRoll = lerp(state.bankRoll, targetBank, 1 - Math.exp(-10 * dt));
+
+  state.takeoffPitchKick *= Math.exp(-9 * dt);
+  if (Math.abs(state.takeoffPitchKick) < 1e-4) state.takeoffPitchKick = 0;
+  const airPitch = !state.grounded ? clamp(state.verticalVelocity * 0.007, -0.038, 0.032) : 0;
+  const landingPitch = state.landingDip * 0.82;
+  const cameraPitchOffset = clamp(state.takeoffPitchKick + airPitch + landingPitch, -0.065, 0.065);
 
   return {
     eyeHeight,
     targetFov,
     moveSpeed,
     airControlFactor,
+    stepX,
+    stepZ,
+    horizSpeed,
+    sprintBlend: state.sprintBlend,
+    cameraBankRoll: state.bankRoll,
+    cameraPitchOffset,
     pounceStepX,
     pounceStepZ,
     jumped,
@@ -327,87 +420,10 @@ export function stepFpMovement(
   };
 }
 
-/**
- * Computes a discrete, quantized HUD posture snapshot so React only re-renders on meaningful transitions.
- */
-export function computeFpPostureSnapshot(
-  state: FpMovementState,
-  crouchDesired: boolean
-): FpPostureState {
-  const isCrouched = crouchDesired || state.crouchBlend > 0.45;
-  const pounceChargePct = state.isChargingPounce
-    ? Math.min(100, Math.round((state.pounceCharge * 100) / 5) * 5)
-    : 0;
-
-  let mode: FpPostureMode = 'standing';
-  if (state.isChargingPounce) {
-    mode = 'charging';
-  } else if (state.isPouncing) {
-    mode = 'pouncing';
-  } else if (!state.grounded) {
-    mode = 'airborne';
-  } else if (isCrouched) {
-    mode = 'stalking';
-  }
-
-  return { mode, pounceChargePct, isCrouched };
-}
-
-export function isSameFpPosture(a: FpPostureState | null, b: FpPostureState | null): boolean {
-  if (a === b) return true;
-  if (!a || !b) return false;
-  return (
-    a.mode === b.mode && a.pounceChargePct === b.pounceChargePct && a.isCrouched === b.isCrouched
-  );
-}
-
-/**
- * Computes the local camera-space Y lift needed so neither the viewmodel paws nor
- * spotted forearms can dip below the sand surface during crouch, pounce coil,
- * landing dips, or downward gaze.
- */
-export function computeViewmodelGroundLift(
-  cameraY: number,
-  pitch: number,
-  sandFloorY: number,
-  pawY: number,
-  pawZ: number,
-  armY: number,
-  armZ: number,
-  armLowestRadius = 0.038
-): number {
-  const cosP = Math.cos(pitch);
-  if (cosP <= 0.25) return 0;
-  const sinP = Math.sin(pitch);
-  const pawWorldBottom = cameraY + (pawY - armLowestRadius) * cosP - pawZ * sinP;
-  const armWorldBottom = cameraY + (armY - armLowestRadius) * cosP - armZ * sinP;
-  const minWorldY = Math.min(pawWorldBottom, armWorldBottom);
-  if (minWorldY >= sandFloorY) return 0;
-  return (sandFloorY - minWorldY) / cosP;
-}
-
-/**
- * Computes Tabby's 2-joint look-down tail wag angles (base + phase-lagged sinuous tip)
- * across calm idle, walking stride, taut stalk, and excited pounce coil states.
- */
-export function computeLookDownTailWag(
-  totalTime: number,
-  isMoving: boolean,
-  walkCycle: number,
-  crouchBlend: number,
-  pounceCharge: number
-): { baseYaw: number; tipYaw: number; tipPitch: number } {
-  const calmAmp = lerp(0.28, 0.14, crouchBlend);
-  const walkSway = isMoving ? Math.sin(walkCycle) * 0.16 : 0;
-  const stalkTipFlick = crouchBlend > 0.2 ? Math.sin(totalTime * 4.6) * 0.22 * crouchBlend : 0;
-  const pounceTwitch = pounceCharge > 0.04 ? Math.sin(totalTime * 16.5) * 0.34 * pounceCharge : 0;
-
-  const baseYaw = Math.sin(totalTime * 2.6) * calmAmp + walkSway * 0.75 + pounceTwitch * 0.55;
-  const tipYaw =
-    Math.sin(totalTime * 2.6 - 0.85) * (calmAmp + 0.1) +
-    walkSway * 0.9 +
-    stalkTipFlick +
-    pounceTwitch;
-  const tipPitch = Math.sin(totalTime * 1.9 - 0.4) * 0.055 + pounceCharge * 0.08;
-  return { baseYaw, tipYaw, tipPitch };
-}
+export {
+  computeFpGaitCameraOffsets,
+  computeFpPostureSnapshot,
+  computeLookDownTailWag,
+  computeViewmodelGroundLift,
+  isSameFpPosture,
+} from './fpCameraPoseHelpers';

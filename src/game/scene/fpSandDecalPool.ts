@@ -73,6 +73,30 @@ export class FpSandDecalPool {
     slot.mesh.visible = true;
   }
 
+  public stampLandingScuffs(
+    worldX: number,
+    worldZ: number,
+    yaw: number,
+    bounds: { minX: number; maxX: number; minZ: number; maxZ: number }
+  ): void {
+    const fwdX = -Math.sin(yaw) * 0.14;
+    const fwdZ = -Math.cos(yaw) * 0.14;
+    for (const side of [-1, 1] as const) {
+      const lateral = side * 0.11;
+      const px = THREE.MathUtils.clamp(
+        worldX + Math.cos(yaw) * lateral + fwdX,
+        bounds.minX,
+        bounds.maxX
+      );
+      const pz = THREE.MathUtils.clamp(
+        worldZ - Math.sin(yaw) * lateral + fwdZ,
+        bounds.minZ,
+        bounds.maxZ
+      );
+      this.stamp(px, pz, yaw, false);
+    }
+  }
+
   public update(dt: number): void {
     for (const slot of this.pool) {
       if (!slot.active) continue;
