@@ -14,7 +14,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['src/**/*.test.{ts,tsx}', 'devtools/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'devtools/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
     environment: 'node',
     coverage: {
       provider: 'v8',
